@@ -2435,7 +2435,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-11-30-1";
+  const BUILD = "2026-11-30-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -2839,7 +2839,9 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     // A Gemini text call that hasn't answered in a minute is not about to.
     // Bail well before the platform's own ~150s kill, which closes the socket
     // with no status and no CORS header — i.e. silently, with nothing to show.
-    const timer = setTimeout(() => ctl.abort(), 60000);
+    // a day plan is the longest answer the AI writes, and a busy model is slow
+    const waitMs = body.action === "day-plan" ? 120000 : 60000;
+    const timer = setTimeout(() => ctl.abort(), waitMs);
     let res;
     try {
       // hours and ratings go through trip-import, which keeps Google's
@@ -2852,7 +2854,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       res = await fetch(kept ? SUPABASE_URL + "/functions/v1/trip-import" : FUNCTIONS_URL, { method:"POST", headers: sbHeaders(), body: JSON.stringify(body), signal: ctl.signal });
     } catch (e){
       if (e && e.name === "AbortError"){
-        throw new Error("AI 諗咗超過 60 秒都未有回音，可能係 Gemini 塞緊車。等一陣再撳多次。");
+        throw new Error(`AI 諗咗超過 ${waitMs / 1000} 秒都未有回音，可能係 Gemini 塞緊車。等一陣再撳多次。`);
       }
       if (e instanceof TypeError){
         // NOT the same story as a dead database — the page itself is clearly
@@ -13153,6 +13155,67 @@ ${stayBlock}${dayBlocks}${secBlocks}
   const RAIN_ASK = "落雨或者太凍版：將呢日戶外嘅站（公園、街道、觀景台、市集）換做附近室內嘅（商場、博物館、水族館、室內市場、溫泉），用 edit 換，matchTitle 照抄原本個站；室內嘅、餐廳同酒店唔使郁；區域同順序盡量唔變";
   // what kind of day, one tap each (added to the box, which can still be typed in)
   const DAY_WANTS = ["多啲景點", "想食好嘢", "行街購物", "自然風景", "文化／寺廟", "輕鬆啲、唔好太趕", "啱小朋友", "室內為主（落雨／太凍）", "影相打卡", "夜景", "慳錢：免費同平價優先"];
+  // Two things the AI can't do by adding places, so typing them used to get a
+  // pile of extra stops instead: swapping two days, and redoing the whole
+  // trip. Spotted in what was typed and done directly.
+  function tripIntent(text, here){
+    const t = String(text || "").trim();
+    if (!t) return null;
+    const ids = [];
+    const add = n => { const id = "day" + Number(n); if (dayById(id) && !ids.includes(id)) ids.push(id); };
+    for (const m of t.matchAll(/(?:day|d|第)\s*(\d{1,2})/gi)) add(m[1]);
+    const pair = t.match(/(\d{1,2})\s*(?:日|號)?\s*(?:同|與|和|跟|及|、|<->|↔|&)\s*(?:day|d|第)?\s*(\d{1,2})/i);
+    if (pair){ add(pair[1]); add(pair[2]); }
+    if (/對調|調轉|調換|交換|互換|掉轉|掉換|swap/i.test(t)){
+      if (ids.length === 1 && here && here.id !== ids[0]) ids.unshift(here.id);
+      if (ids.length === 2) return { kind: "swap", a: dayById(ids[0]), b: dayById(ids[1]) };
+    }
+    const asking = /[?？]|有冇|使唔使|好唔好|點樣|會唔會|得唔得|係咪/.test(t);
+    if (!asking && /全程|成個行程|全個行程|全部日子|所有日子|每一日|全部日|全部行程|成個trip/i.test(t)
+        && /重新|改晒|改曬|重排|重做|再諗|換晒|換曬|全部改|改做|改成|改為|改去|砌過|排過/.test(t))
+      return { kind: "redo" };
+    return null;
+  }
+  async function runTripIntent(intent, text){
+    if (intent.kind === "swap"){
+      const { a, b } = intent, an = a.id.replace("day", ""), bn = b.id.replace("day", "");
+      if (!await askConfirm(`將 Day ${an}「${plain(a.title)}」同 Day ${bn}「${plain(b.title)}」成日對調？\n日期唔變，淨係兩日嘅內容（標題、全部地點）搬位。`)) return false;
+      swapDayContent(a, b);
+      closeLayer(); state.open.clear(); render();
+      await saveNow(`Day ${an} 同 Day ${bn} 成日行程完全對調咗`);
+      flash(`Day ${an} 同 Day ${bn} 對調咗・唔啱可以撳頂部「上一步」`);
+      return true;
+    }
+    if (intent.kind === "redo") return redoWholeTrip(text);
+    return false;
+  }
+  // Clear every day and plan them all again around what was asked. The old
+  // version stays in 改動紀錄.
+  async function redoWholeTrip(ask){
+    const days = state.snapshot.days || [];
+    if (!days.length) return false;
+    if (!await askConfirm(`將成個行程 ${days.length} 日嘅地點全部清走，再叫 AI 跟住「${ask}」由頭排過？\n之前嘅版本會留喺「改動紀錄」，唔啱可以還原。`)) return false;
+    closeLayer();
+    days.forEach(d => { if (!d.oldTitle) d.oldTitle = d.title; d.items = []; d.fresh = true; });
+    state.view = "overview"; state.open.clear(); render();
+    await saveNow(`清咗全程，叫 AI 跟「${ask.slice(0, 40)}」重新排`);
+    const ids = days.map(d => d.id);
+    state.genAsk = ask; state.areaPlan = {}; state.genEmpty = [];
+    genBanner("AI 重新排緊成個行程…");
+    try {
+      await planAreas(ids, msg => genBanner(msg));
+      await generateDaysFor(ids, msg => genBanner(msg));
+    } catch (e){ genBanner("重新排嗰陣出咗問題：" + e.message, { done: true }); }
+    finally { state.genAsk = null; }
+    days.forEach(d => { if (d.items.some(i => i.kind === "stop")){ delete d.fresh; delete d.oldTitle; } });
+    render();
+    await saveNow("AI 重新排好成個行程");
+    const empty = state.genEmpty || [];
+    genBanner(empty.length
+      ? `排好咗，但 ${empty.map(id => "Day " + id.replace("day", "")).join("、")} AI 太忙未排到，入去嗰日撳「AI 諗行程」補返。`
+      : "成個行程重新排好咗。", { done: true });
+    return true;
+  }
   function openDayAiSheet(day, opts = {}){
     const stops = day.items.filter(i => i.kind === "stop").length;
     const others = (state.snapshot.days || []).filter(d => d.id !== day.id);
@@ -13199,6 +13262,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
         b.classList.toggle("on", i < 0);
       }));
       const run = async () => {
+        const intent = tripIntent(q.value, day);
+        if (intent && await runTripIntent(intent, q.value.trim())) return;
         const pickedDays = [day, ...others.filter(d =>
           sheet.querySelector(`[data-dayai-pick="${d.id}"]`)?.checked)];
         const dayIds = pickedDays.map(d => d.id);
@@ -13423,6 +13488,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
           } else if (act === "ask"){
             const question = q.value.trim();
             if (!question || b.disabled){ q.focus(); return; }
+            const intent = tripIntent(question, dayById(state.view));
+            if (intent && await runTripIntent(intent, question)){ q.value = ""; return; }
             const history = aiChat.turns.slice(-6).map(t => ({ q: t.q, a: t.a }));
             const el = document.createElement("div"); el.className = "ai-turn";
             el.innerHTML = `<div class="ai-q">${esc(question)}</div><div class="ai-msg qa-a"></div>`;
@@ -14357,6 +14424,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const label = dayIds.map(id => (dayById(id) || {}).title || id).join("、");
     onProgress && onProgress(`AI 諗緊「${label}」…`);
     const notes = [];
+    if (state.genAsk) notes.push(`【最重要：用戶今次嘅要求，成個行程都要跟】${state.genAsk}\n呢幾日係用戶清空咗要由零重新排嘅，唔好參考之前嘅主題同地方；一定要喺 dayTitles 俾每日一個新標題（最多 12 字）。`);
     if (edges && edges.first) notes.push("呢批入面有成個行程嘅第一日：一定要留返啱啱抵達目的地嘅安排（例如「抵達機場／車站」、「前往酒店」），唔好一開波就當人已經喺市中心。");
     { const fl = flightsOf(state.snapshot), o = fl.find(f => f.dir === "out"), bk = fl.find(f => f.dir === "back");
       if (edges && edges.first && o && (o.arr || o.to)) notes.push(`佢哋${o.arr ? " " + o.arr : ""} 到${o.to ? " " + o.to : ""}：第一日嘅行程由落機之後先開始（過關、攞行李、去酒店大約要 1.5–2 個鐘）。`);
@@ -14381,7 +14449,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const msg = (r && r.message) || (r && r.error) || "";
     // the AI was busy or over its per-minute limit: wait and try again,
     // then a day at a time, rather than leave days empty
-    if (attempt < 2 && /429|503|quota|額度|太多人|好多人|high demand|塞|太密|RESOURCE|UNAVAILABLE|overloaded|timeout|超時|失敗|fetch|格式|60 秒|連唔到/i.test(msg + " " + (!r ? "timeout" : ""))){
+    if (attempt < 2 && /429|503|quota|額度|太多人|好多人|high demand|塞|太密|RESOURCE|UNAVAILABLE|overloaded|timeout|超時|失敗|fetch|格式|未有回音|連唔到/i.test(msg + " " + (!r ? "timeout" : ""))){
       onProgress && onProgress(`AI 而家好多人用，等一陣再試「${label}」…`);
       await new Promise(res => setTimeout(res, 25000 * (attempt + 1)));
       if (dayIds.length > 1 && attempt === 1){
@@ -14438,7 +14506,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     let r;
     try {
       r = await callAi({ action: "ask", itinerary: state.snapshot,
-        question: "幫呢個行程分配每日主要去邊一兩個區（要相鄰、行得到或者一程車內），跟住佢哋嘅要求同想去嘅地方；第一日要顧及啱啱到埗，最後一日要近返去機場嘅路。唔好重複同一個區，除非日數多過區數。" +
+        question: (state.genAsk ? `【最重要：用戶要求】${state.genAsk}\n` : "") + "幫呢個行程分配每日主要去邊一兩個區（要相鄰、行得到或者一程車內），跟住佢哋嘅要求同想去嘅地方；第一日要顧及啱啱到埗，最後一日要近返去機場嘅路。唔好重複同一個區，除非日數多過區數。" +
           "每日一行，格式一定要係「dayN｜區名、區名｜一句主題」，唔好有其他字：\n" + days.map(d => `${d.id}（${d.date || ""}）`).join("\n") });
     } catch (_){ return; }
     const text = (r && (r.aiSummary || r.answer)) || "";
