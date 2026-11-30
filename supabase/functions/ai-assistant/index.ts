@@ -192,8 +192,18 @@ function getTextModel(): string {
 // same budget, an explicit cap is what pushed the long board-ai answer into
 // finishReason=MAX_TOKENS. Let the model use its full default budget; the
 // prompts are instead written to ask for less.
-async function callGeminiOnce(apiKey: string, prompt: string, opts?: { json?: boolean; label?: string }): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${getTextModel()}:generateContent?key=${apiKey}`;
+// When the main model is overloaded on every key (503 "high demand"), the
+// same prompt goes to this one instead of failing — a whole new trip used to
+// come back with empty days whenever Google was busy.
+function getFallbackModel(): string {
+  const m = (Deno.env.get("GEMINI_FALLBACK_MODEL") || "").trim() || "gemini-3.5-flash";
+  return m === getTextModel() ? "" : m;
+}
+const isOverloaded = (e: unknown) => /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(String(e));
+
+async function callGeminiOnce(apiKey: string, prompt: string, opts?: { json?: boolean; label?: string; model?: string }): Promise<string> {
+  const model = opts?.model || getTextModel();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const generationConfig: Record<string, unknown> = {};
   if (opts?.json) generationConfig.responseMimeType = "application/json";
   const res = await fetch(url, {
@@ -213,8 +223,8 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: { json?: bo
     // request-level logs available via the dashboard/MCP tools only show
     // status codes, never stdout, so friendlyGeminiError() below needs the
     // model+quotaId in the error itself to ever surface them to the user.
-    console.error(`Gemini text call failed (model=${getTextModel()}, ${opts?.label || "key ?"}): ${res.status} ${errText.slice(0, 500)}`);
-    throw new Error(`Gemini error ${res.status} (model=${getTextModel()}): ${errText.slice(0, 300)}`);
+    console.error(`Gemini text call failed (model=${model}, ${opts?.label || "key ?"}): ${res.status} ${errText.slice(0, 500)}`);
+    throw new Error(`Gemini error ${res.status} (model=${model}): ${errText.slice(0, 300)}`);
   }
   const data = await res.json();
   // A long structured ask (e.g. a dozen detailed candidates) can hit the output
@@ -236,6 +246,17 @@ async function callGemini(apiKeys: string[], prompt: string, opts?: { json?: boo
     } catch (e) {
       lastErr = e;
       if (!isRetryableError(e)) throw e;   // not quota/overload — another key won't help
+    }
+  }
+  // every key said the model is busy: try the fallback model once per key
+  const fb = getFallbackModel();
+  if (fb && isOverloaded(lastErr)) {
+    for (const [i, apiKey] of apiKeys.entries()) {
+      try {
+        return await callGeminiOnce(apiKey, prompt, { ...opts, model: fb, label: `fallback key ${i + 1}/${apiKeys.length}` });
+      } catch (e) {
+        if (!isRetryableError(e)) break;   // e.g. the fallback name is wrong: report the original busy error
+      }
     }
   }
   throw lastErr;
