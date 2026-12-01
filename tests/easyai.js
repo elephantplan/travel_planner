@@ -36,6 +36,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     await p.route('**/functions/v1/**', async r => {
       let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (_){}
       calls.push({ url: r.request().url(), body });
+      // an older server, so the old way is still covered
+      if (body.action === 'assistant') return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"Unknown action"}' });
       if (body.action === 'ask'){ await new Promise(res => setTimeout(res, 300));
         return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, aiSummary: '可以去廣藏市場。' }) }); }
       return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
@@ -103,7 +105,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     await p.locator('#ai-q').fill('有咩好食？'); await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(1500);
     const ask = calls.find(c => c.body.action === 'ask' && /有咩好食/.test(c.body.question || ''));
     ok('開咗通知：帶埋 notify（job、endpoint、標題）', ask && ask.body.notify && ask.body.notify.job && ask.body.notify.endpoint === 'https://push.example/abc' && /AI 答咗你/.test(ask.body.notify.title), ask && ask.body.notify);
-    const ack = calls.find(c => c.body.mode === 'job-ack');
+    const ack = calls.find(c => c.body.mode === 'job-ack' && c.body.job === (ask && ask.body.notify && ask.body.notify.job));
     ok('喺畫面見到答案 → 話返 server 收到（唔使通知）', ack && ack.body.job === (ask && ask.body.notify && ask.body.notify.job));
     // switched off in the notification sheet → no ticket
     await p.evaluate(() => localStorage.setItem('trip_push_ai', '0'));

@@ -27,6 +27,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.route('**/functions/v1/**', r => {
     let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (_){}
     const j = o => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    // an older server, so the old way is still covered
+    if (body.action === 'assistant') return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"Unknown action"}' });
     if (body.action === 'day-plan'){ asked.push(body.question);
       return j({ ok: true, notes: '', changes: ['甲', '乙', '丙'].map((n, k) => ({ op: 'add', dayId: 'day2', stop: { title: '餐廳' + n, time: '約 19:00', type: 'eat' }, reason: `選擇${k + 1}：好食` })) }); }
     if (body.action === 'ask'){ asked.push(body.question); askBodies.push(body);

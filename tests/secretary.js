@@ -1,0 +1,117 @@
+// 問 AI as a secretary: the AI hands back a reply plus things to do, the app
+// lists them, and 照做 carries every one out.
+//
+//   node tests/secretary.js        (needs a static server on :8799)
+const { chromium } = require('playwright');
+const { snap } = require('./fixture.js');
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
+  else { fail++; console.log('  FAIL ' + n + (x !== undefined ? '  → ' + JSON.stringify(x) : '')); } };
+
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+  async function boot(reply){
+    const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } });
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    const cur = JSON.parse(JSON.stringify(snap));
+    const saved = [], calls = [];
+    await p.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await p.route('**/rest/v1/itinerary_versions**', r => {
+      if (r.request().method() === 'POST'){ try { saved.push(JSON.parse(r.request().postData())); } catch (_){}
+        return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' }); }
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 1, created_at: '2026-09-20T00:00:00Z',
+        edited_by: 'x', source: 'seed', summary: 's', snapshot: cur, has_snapshot: true }]) });
+    });
+    await p.route('**/functions/v1/**', async r => {
+      let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (_){}
+      calls.push(body);
+      const J = o => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+      if (body.action === 'assistant') return J(reply(body));
+      if (body.action === 'day-plan') return J({ ok: true, notes: '好', changes: (body.dayIds || []).map(id =>
+        ({ op: 'add', dayId: id, stop: { time: '約 12:30', title: '壽司店 ' + id, type: 'eat', desc: 'x' }, reason: '壽司' })), dayTitles: {} });
+      if (body.action === 'place-search') return J({ ok: true, places: [{ name: '樂天酒店 首爾', placeId: 'lotte', lat: 37.565, lng: 126.981 }] });
+      return J({ ok: true });
+    });
+    await p.route('**tile**', r => r.abort());
+    await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1300);
+    return { p, errs, saved, calls };
+  }
+  const last = saved => { const x = [...saved].reverse().find(v => v.snapshot); return x && x.snapshot; };
+  const stops = (s, id) => s.days.find(d => d.id === id).items.filter(i => i.kind === 'stop').map(i => i.title);
+  const say = async (p, text) => {
+    await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
+    await p.fill('#ai-q', text); await p.locator('[data-ai="ask"]').click();
+    await p.waitForSelector('.sec-plan, .ai-turn .qa-a:not(:empty)', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(400);
+  };
+
+  console.log('\nA. 一句講幾樣嘢：對調、搬、刪、改名、加壽司、換酒店');
+  {
+    const { p, errs, saved, calls } = await boot(() => ({ ok: true, reply: '好，幫你搞掂。', actions: [
+      { do: 'swap_days', a: 'day2', b: 'day3' },
+      { do: 'move_stop', from: 'day1', to: 'day2', title: '明洞餃子', time: '約 18:00' },
+      { do: 'remove_stop', day: 'day3', title: '北村韓屋村' },
+      { do: 'rename_day', day: 'day1', title: '落機慢慢嚟' },
+      { do: 'plan_days', days: ['day2'], ask: '加間壽司', clear: false },
+      { do: 'change_hotel', name: '樂天酒店首爾', ask: '', from: '', to: '' },
+    ] }));
+    await say(p, 'Day 2 同 3 對調，餃子搬去 Day 2，唔去北村，Day 1 改名，加壽司，酒店轉樂天');
+    const body = await p.locator('.sec-plan').innerText().catch(() => '');
+    ok('列出要做嘅嘢', /Day 2 同 Day 3 成日對調/.test(body) && /明洞餃子/.test(body) && /樂天酒店首爾/.test(body), body);
+    ok('未撳照做之前冇改', !saved.some(v => /對調/.test(v.summary || '')));
+    const sent = calls.find(c => c.action === 'assistant');
+    ok('問嘅嘢連行程交俾秘書', sent && /對調/.test(sent.question) && sent.itinerary && sent.itinerary.days.length === 3);
+    await p.locator('[data-sec-go]').click();
+    await p.waitForFunction(() => /做好咗 \d+ 樣|AI 幫你做好咗/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(800);
+    const s = last(saved);
+    ok('對調咗', s && s.days[1].title === '聖水洞・咖啡一日', s && s.days.map(d => d.title));
+    ok('餃子搬咗去 Day 2', s && stops(s, 'day2').includes('明洞餃子') && !stops(s, 'day1').includes('明洞餃子'), s && [stops(s, 'day1'), stops(s, 'day2')]);
+    ok('北村刪咗（對調後喺 Day 3）', s && !stops(s, 'day3').includes('北村韓屋村') && stops(s, 'day3').includes('景福宮'), s && stops(s, 'day3'));
+    ok('Day 1 改咗名', s && s.days[0].title === '落機慢慢嚟');
+    ok('Day 2 加咗壽司', s && stops(s, 'day2').includes('壽司店 day2'), s && stops(s, 'day2'));
+    ok('酒店換咗', s && s.stays.length === 1 && s.stays[0].placeId === 'lotte', s && s.stays);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  console.log('\nB. 撳「唔使」就乜都唔改');
+  {
+    const { p, errs, saved } = await boot(() => ({ ok: true, reply: '可以將 Day 2 同 3 對調。', actions: [{ do: 'swap_days', a: 'day2', b: 'day3' }] }));
+    await say(p, '你覺得點？');
+    const n = saved.length;
+    await p.locator('[data-sec-no]').click(); await p.waitForTimeout(500);
+    ok('冇改', saved.length === n && !/冇改到嘢/.test('') && await p.locator('.sec-plan-done').innerText() === '冇改到嘢。');
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  console.log('\nC. 淨係問嘢：只答，冇清單');
+  {
+    const { p, errs } = await boot(() => ({ ok: true, reply: '明洞夜晚好多人，早啲去。', actions: [] }));
+    await say(p, '明洞夜晚多唔多人？');
+    ok('有答案', /早啲去/.test(await p.locator('.ai-turn .qa-a').innerText()));
+    ok('冇要做嘅清單', await p.locator('.sec-plan').count() === 0);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  console.log('\nD. 搵唔到嗰個站：標住做唔到，其他照做');
+  {
+    const { p, errs, saved } = await boot(() => ({ ok: true, reply: '好。', actions: [
+      { do: 'remove_stop', day: 'day2', title: '唔存在嘅地方' }, { do: 'set_time', day: 'day2', title: '景福宮', time: '約 11:00' }] }));
+    await say(p, '刪咗佢，景福宮改 11 點');
+    await p.locator('[data-sec-go]').click();
+    await p.waitForSelector('.sec-plan-done', { timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+    const fails = await p.locator('.sec-plan li.fail').count(), dones = await p.locator('.sec-plan li.done').count();
+    ok('一樣做唔到、一樣做咗', fails === 1 && dones === 1, [fails, dones]);
+    const s = last(saved);
+    const kb = s && s.days[1].items.find(i => i.title === '景福宮');
+    ok('景福宮改咗時間', kb && /11:00/.test(kb.time), [kb && kb.time, saved.map(v => v.summary)]);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  await b.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

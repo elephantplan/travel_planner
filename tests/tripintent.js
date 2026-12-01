@@ -28,6 +28,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
       let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (_){}
       calls.push(body);
       const J = o => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+      // an older server, so the old way is still covered
+      if (body.action === 'assistant') return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"Unknown action"}' });
       if (body.action === 'day-plan'){
         const changes = (body.dayIds || []).flatMap(id => [['約 10:00', '新景點 ' + id, 'normal'], ['約 12:30', '平價午餐 ' + id, 'eat']]
           .map(([time, title, type]) => ({ op: 'add', dayId: id, stop: { time, title, type, desc: 'x' }, reason: '慳錢' })));
