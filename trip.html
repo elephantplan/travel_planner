@@ -2435,7 +2435,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-11-30-2";
+  const BUILD = "2026-12-01-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -10664,11 +10664,11 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     if (!h) return;
     const from = (days[h.fromDay - 1] || days[0]).id, to = (days[Math.min(h.toDay, days.length) - 1] || days[days.length - 1]).id;
     const fi = dayIndexById(snap, from), ti = dayIndexById(snap, to);
-    // whatever was booked for those nights is replaced
-    snap.stays = (snap.stays || []).filter(st => {
-      const a = dayIndexById(snap, st.from), b = dayIndexById(snap, st.to);
-      return b <= fi || a >= ti;
-    });
+    // whatever was booked for those nights is replaced, and the itinerary's
+    // mentions of it (「返酒店」 stops) follow
+    const gone = (snap.stays || []).filter(st => !(dayIndexById(snap, st.to) <= fi || dayIndexById(snap, st.from) >= ti));
+    snap.stays = (snap.stays || []).filter(st => !gone.includes(st));
+    gone.forEach(st => renameStayInItinerary(snap, st.name, h.name));
     snap.stays.push({ name: h.name, kr: h.local || "", desc: (h.highlights || []).join("・"), hoursChip: "", warning: "",
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.local || h.name)}`,
       placeId: h.placeId || "", lat: Number.isFinite(h.lat) ? h.lat : undefined, lng: Number.isFinite(h.lng) ? h.lng : undefined,
@@ -13171,10 +13171,94 @@ ${stayBlock}${dayBlocks}${secBlocks}
       if (ids.length === 2) return { kind: "swap", a: dayById(ids[0]), b: dayById(ids[1]) };
     }
     const asking = /[?？]|有冇|使唔使|好唔好|點樣|會唔會|得唔得|係咪/.test(t);
-    if (!asking && /全程|成個行程|全個行程|全部日子|所有日子|每一日|全部日|全部行程|成個trip/i.test(t)
-        && /重新|改晒|改曬|重排|重做|再諗|換晒|換曬|全部改|改做|改成|改為|改去|砌過|排過/.test(t))
-      return { kind: "redo" };
+    // a different hotel: a named one is put in straight away; otherwise the
+    // AI finds some to that brief and its best pick goes in
+    const HW = "(?:酒店|住宿|hotel|ホテル|旅館|民宿|airbnb|住邊)";
+    const hotelMove = t !== RAIN_ASK && !/唔使郁|唔好郁|唔使改|唔好改|唔使換|唔好換/.test(t) && (
+      new RegExp(`(?:轉|換|改|搬|揀過)(?:間|過|去|做|住|埋|咗)?.{0,8}${HW}`, "i").test(t) ||
+      new RegExp(`${HW}.{0,6}(?:轉|換|改|搬|揀過)`, "i").test(t) || /唔想住|唔住呢間|另一間酒店|第二間酒店/.test(t));
+    const redo = /全程|成個行程|全個行程|全部日子|所有日子|每一日|全部日|全部行程|成個trip/i.test(t)
+        && /重新|改晒|改曬|重排|重做|再諗|換晒|換曬|全部改|改做|改成|改為|改去|砌過|排過/.test(t);
+    if (!asking && redo && !(hotelMove && !/行程|景點|地點|路線|食|玩|排/.test(t.replace(/全程|成個行程|全個行程|全部行程/g, ""))))
+      return { kind: "redo", hotel: hotelMove };
+    if (!asking && hotelMove){
+      const nums = ids.map(id => dayIndexById(state.snapshot, id)).filter(i => i >= 0).sort((a, b) => a - b);
+      const days = state.snapshot.days || [];
+      const range = nums.length ? { from: days[nums[0]].id, to: days[nums.length > 1 ? nums[nums.length - 1] : days.length - 1].id } : null;
+      const m = t.match(/(?:轉去|換去|改去|搬去|轉做|換做|改做|轉住|換住|改住|轉成|換成|改成|轉為|換為|改為|轉到|換到|搬到|改用|換用|轉用)\s*住?\s*[「『"]?(.+?)[」』"]?\s*$/);
+      const name = m ? m[1].replace(/^(?:間|一間)/, "").trim() : "";
+      if (name.length >= 3 && /酒店|飯店|旅館|hotel|ホテル|호텔|\binn\b|hostel|resort|民宿|airbnb|旅店|hostel/i.test(name) && !/近|平|好啲|方便|貴|大啲|靚啲|啲/.test(name))
+        return { kind: "hotel", name, range };
+      return { kind: "hotel", ask: t, range };
+    }
     return null;
+  }
+  // Which nights a hotel change covers, said in words.
+  function stayRangeWords(range){
+    if (!range) return "成個行程";
+    const a = range.from.replace("day", ""), b = range.to.replace("day", "");
+    return a === b ? `Day ${a}` : `Day ${a}–${b}`;
+  }
+  // Put a hotel in for some nights: whatever was booked for those nights
+  // goes, and the itinerary's mentions of the old one follow.
+  function placeStay(stay){
+    const snap = state.snapshot, fi = dayIndexById(snap, stay.from), ti = dayIndexById(snap, stay.to);
+    const gone = (snap.stays || []).filter(st => !(dayIndexById(snap, st.to) <= fi || dayIndexById(snap, st.from) >= ti));
+    snap.stays = (snap.stays || []).filter(st => !gone.includes(st));
+    gone.forEach(st => renameStayInItinerary(snap, st.name, stay.name));
+    snap.stays.push(stay);
+    snap.stays.sort((a, b) => dayIndexById(snap, a.from) - dayIndexById(snap, b.from));
+    syncAccommodation(snap);
+    return gone;
+  }
+  async function changeHotel(intent){
+    const snap = state.snapshot, days = snap.days || [];
+    if (!days.length) return false;
+    const range = intent.range || { from: days[0].id, to: days[days.length - 1].id };
+    const when = stayRangeWords(intent.range);
+    if (intent.name){
+      flash(`搵緊「${intent.name}」…`, true);
+      const pr = await callAi({ action: "place-search", query: intent.name }).catch(() => null);
+      const p = pr && pr.places && pr.places[0];
+      if (!p){ flash(`喺 Google 搵唔到「${intent.name}」，試吓打完整酒店名`); return true; }
+      const old = (snap.stays || []).map(x => x.name).filter(Boolean);
+      if (!await askConfirm(`${when}住宿換做「${p.name}」？${p.address ? "\n" + p.address : ""}${old.length ? `\n（取代：${old.join("、")}）` : ""}`)) { flash("冇改住宿"); return true; }
+      closeLayer();
+      const stay = { name: p.name, kr: "", desc: "", hoursChip: "", warning: "", mapUrl: googlePlaceUrl({ title: p.name, placeId: p.placeId }),
+        placeId: p.placeId || "", lat: Number.isFinite(p.lat) ? p.lat : undefined, lng: Number.isFinite(p.lng) ? p.lng : undefined,
+        photoUrl: "", from: range.from, to: range.to };
+      placeStay(stay);
+      state.view = "stays"; render();
+      await saveNow(`${when}住宿換做「${p.name}」`);
+      flash(`${when}住宿換咗做「${p.name}」・唔啱可以撳頂部「上一步」`);
+      fetchStoredPhoto({ placeId: p.placeId, title: p.name }).then(ph => { if (ph && ph.url){ stay.photoUrl = ph.url; render(); saveNow("補返酒店相", true); } }).catch(() => {});
+      return true;
+    }
+    // no name: the AI finds some to that brief, then its best pick per stretch
+    if (!await askConfirm(`叫 AI 跟住「${intent.ask.slice(0, 40)}」搵過${when}嘅酒店，再幫你換？\n換之前會再問你一次。`, "搵酒店")) return false;
+    closeLayer();
+    state.view = "stays"; window.scrollTo({ top: 0 }); render();
+    flash(`AI 跟住「${intent.ask.slice(0, 30)}」搵緊酒店，大約半分鐘…`, true);
+    let n = 0;
+    try {
+      n = await suggestStays(null, intent.ask + (intent.range ? `（淨係 ${when} 嗰幾晚，fromDay ${range.from.replace("day", "")}、toDay ${range.to.replace("day", "")}）` : ""));
+      await saveNow(`按「${intent.ask.slice(0, 40)}」搵住宿`);
+    } catch (e){ flash(e.message || "搵唔到酒店，再試一次"); render(); return true; }
+    const hotels = (snap.staySuggest && snap.staySuggest.hotels) || [];
+    const fresh = hotels.map((h, k) => ({ h, k })).filter(x => x.h.fresh);
+    if (!n || !fresh.length){ flash("今次冇搵到新嘅酒店，試吓講多少少想要咩"); return true; }
+    const best = new Map();
+    const rank = h => (Number.isFinite(h.score) ? h.score * 10 : 0) + (Number.isFinite(h.rating) ? h.rating : 0) + (h.placeId ? 1 : 0);
+    fresh.forEach(x => { const key = x.h.fromDay + "-" + x.h.toDay, cur = best.get(key); if (!cur || rank(x.h) > rank(cur.h)) best.set(key, x); });
+    const picks = [...best.values()].sort((a, b) => a.h.fromDay - b.h.fromDay);
+    const list = picks.map(x => `Day ${x.h.fromDay}–${x.h.toDay}：${x.h.name}${Number.isFinite(x.h.rating) ? `（Google ${x.h.rating}）` : ""}`).join("\n");
+    if (!await askConfirm(`AI 揀咗：\n${list}\n\n換做呢${picks.length > 1 ? "幾" : ""}間？（其他建議會留喺住宿頁）`, "換")){
+      flash("冇改住宿・建議放咗喺住宿頁，撳「揀呢間」就會換"); scrollToFreshStay(); return true;
+    }
+    // picking removes from the list, so the highest index goes first
+    for (const x of [...picks].sort((a, b) => b.k - a.k)) await pickSuggestedStay(x.k);
+    flash(`住宿換好咗・唔啱可以撳頂部「上一步」`);
+    return true;
   }
   async function runTripIntent(intent, text){
     if (intent.kind === "swap"){
@@ -13186,7 +13270,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
       flash(`Day ${an} 同 Day ${bn} 對調咗・唔啱可以撳頂部「上一步」`);
       return true;
     }
-    if (intent.kind === "redo") return redoWholeTrip(text);
+    if (intent.kind === "redo"){
+      const done = await redoWholeTrip(text);
+      if (done && intent.hotel) await changeHotel({ kind: "hotel", ask: text, range: null });
+      return done;
+    }
+    if (intent.kind === "hotel") return changeHotel(intent);
     return false;
   }
   // Clear every day and plan them all again around what was asked. The old

@@ -34,6 +34,15 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
         const dayTitles = Object.fromEntries((body.dayIds || []).map(id => [id, '慳錢路線 ' + id]));
         return J({ ok: true, notes: '好', changes, dayTitles });
       }
+      if (body.action === 'place-search'){
+        const q = String(body.query || '');
+        if (/樂天/.test(q)) return J({ ok: true, places: [{ name: '樂天酒店 首爾', address: '首爾中區乙支路 30', placeId: 'lotte', lat: 37.565, lng: 126.981 }] });
+        return J({ ok: true, places: [{ name: q, placeId: 'p' + q.length, lat: 37.55, lng: 126.92, rating: /디자인|設計/.test(q) ? 4.6 : 4.1, ratingCount: 900 }] });
+      }
+      if (body.mode === 'stay-areas') return J({ ok: true, stays: { areas: [{ area: '弘大', best: true, pros: '平', cons: '嘈' }], plan: [{ fromDay: 1, toDay: 3, area: '弘大' }] } });
+      if (body.mode === 'stay-suggest') return J({ ok: true, stays: { areas: [], plan: [], hotels: [
+        { name: '弘大平價酒店', local: '홍대 호텔', area: '弘大', fromDay: 1, toDay: 3, highlights: ['近站'] },
+        { name: '弘大設計酒店', local: '홍대 디자인 호텔', area: '弘大', fromDay: 1, toDay: 3, highlights: ['新'] }] } });
       if (body.action === 'ask') return J({ ok: true, aiSummary: /分配每日/.test(body.question) ? 'day1｜明洞｜x\nday2｜鍾路｜y\nday3｜聖水｜z' : '而家幾好。' });
       return J({ ok: true });
     });
@@ -97,6 +106,32 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     ok('冇清任何嘢', !saved.some(v => /清咗全程/.test(v.summary || '')));
     ok('冇 JS error', !errs.length, errs);
   }
+  console.log('\nE. 問 AI 打「酒店轉去樂天酒店首爾」');
+  {
+    const { p, errs, saved } = await boot();
+    await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
+    await p.fill('#ai-q', '酒店轉去樂天酒店首爾'); await p.locator('[data-ai="ask"]').click();
+    await p.waitForTimeout(1800);
+    const s = last(saved);
+    ok('住宿換咗做嗰間', s && s.stays.length === 1 && s.stays[0].name === '樂天酒店 首爾' && s.stays[0].placeId === 'lotte', s && s.stays);
+    ok('成個行程都住佢', s && s.stays[0].from === 'day1' && s.stays[0].to === 'day3');
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  console.log('\nF. 問 AI 打「幫我轉間近地鐵站平啲嘅酒店」');
+  {
+    const { p, errs, saved, calls } = await boot();
+    await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
+    await p.fill('#ai-q', '幫我轉間近地鐵站平啲嘅酒店'); await p.locator('[data-ai="ask"]').click();
+    await p.waitForFunction(() => /住宿換好咗/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    const s = last(saved);
+    ok('要求交咗俾 AI 搵酒店', calls.some(c => c.mode === 'stay-suggest' && /平啲/.test(c.text || '')));
+    ok('換咗做 AI 揀嘅最好嗰間', s && s.stays.length === 1 && s.stays[0].name === '弘大設計酒店', [s && s.stays, await p.locator('body').innerText().then(t => t.slice(0, 300))]);
+    ok('冇問 AI 傾偈', !calls.some(c => c.action === 'ask' && /平啲/.test(c.question || '')));
+    ok('冇 JS error', !errs.length, errs);
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
