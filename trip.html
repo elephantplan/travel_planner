@@ -2047,6 +2047,7 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 .sec-plan-btns{display:flex;gap:8px;margin-top:10px;}
 .sec-plan-btns .btn{flex:1;}
 .sec-plan-done{margin:10px 0 0;font-size:13px;color:var(--ink-soft);}
+.sec-undo{margin-top:8px;}
 .cleardaybtn{color:var(--danger,#BE3E28);}
 .daycost{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 6px;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--rule);}
 .daycost-t{flex:1 1 200px;font-size:14px;line-height:1.5;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
@@ -2456,7 +2457,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-02-2";
+  const BUILD = "2026-12-02-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -13516,6 +13517,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       box.querySelector("[data-sec-go]").addEventListener("click", async () => {
         box.querySelector(".sec-plan-btns").remove();
         const done = [];
+        const mark = undo.stack[undo.stack.length - 1];
         for (let k = 0; k < actions.length; k++){
           const li = box.querySelector(`[data-sec="${k}"]`), st = li.querySelector(".st"), why = li.querySelector(".why");
           li.className = "doing"; st.textContent = "…";
@@ -13526,7 +13528,24 @@ ${stayBlock}${dayBlocks}${secBlocks}
           if (!err) done.push(secActionText(actions[k]));
         }
         render();
-        box.insertAdjacentHTML("beforeend", `<p class="sec-plan-done">${done.length ? `做好咗 ${done.length} 樣・唔啱可以撳頂部「上一步」` : "一樣都做唔到，試吓講清楚啲"}</p>`);
+        if (saverDirty()) await flushSaves("secretary").catch(() => {});
+        // everything this list did is one step back, not one per change
+        const from = mark ? undo.stack.indexOf(mark) + 1 : 0;
+        const batch = undo.stack.slice(from);
+        if (batch.length){
+          undo.stack.splice(from, batch.length, Object.assign({}, batch[0], { summary: plain(`AI 秘書：${done.join("；")}`).slice(0, 60) }));
+          undoStore(); undoButton();
+        }
+        const top = undo.stack[undo.stack.length - 1];
+        box.insertAdjacentHTML("beforeend", `<p class="sec-plan-done">${done.length ? `做好咗 ${done.length} 樣。` : "一樣都做唔到，試吓講清楚啲"}</p>${batch.length ? `<button type="button" class="btn sec-undo" data-sec-undo>${icon("undo")}全部還原</button>` : ""}`);
+        const ub = box.querySelector("[data-sec-undo]");
+        if (ub) ub.addEventListener("click", async () => {
+          if (undo.stack[undo.stack.length - 1] !== top){ flash("之後改過其他嘢，請用頂部「上一步」逐步還原"); return; }
+          ub.disabled = true;
+          await undoLast();
+          ub.remove();
+          box.insertAdjacentHTML("beforeend", `<p class="sec-plan-done">已經還原晒。</p>`);
+        });
         if (!box.isConnected) flash(done.length ? `AI 幫你做好咗：${done.join("；").slice(0, 80)}` : "AI 今次一樣都做唔到");
         resolve(done.length ? `（已經幫用戶做咗：${done.join("；")}）` : "（試過做但失敗）");
       });
@@ -13814,7 +13833,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
             let r;
             try {
               // the secretary first: it answers and says what to change
-              r = await callAi({ action:"assistant", question, here: dayById(state.view) ? state.view : "", itinerary: state.snapshot, history },
+              r = await callAi({ action:"assistant", question, here: dayById(state.view) ? state.view : "", today: (todayDay() || {}).id || "", itinerary: state.snapshot, history },
                 { title: "AI 秘書覆咗你", body: question.slice(0, 60) });
               if (r && r.error === "Unknown action"){
                 // an older server: the old way, which can only talk
@@ -13908,10 +13927,16 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const want = loose(x.after || "");
     let idx = -1;
     if (want) idx = units.findIndex(u => u.stop && [loose(u.stop.title), loose(u.stop.kr)].some(t => t && (t === want || t.includes(want) || want.includes(t))));
+    const said = x.name + " " + (x.body || "");
+    if (idx < 0){
+      // the stop it named isn't on the day: a lunch or dinner goes by its time
+      const at = /晚餐|晚飯|dinner|宵夜/i.test(said) ? 18 * 60 + 30 : /午餐|午飯|lunch/i.test(said) ? 12 * 60 : null;
+      if (at != null) units.forEach((u, j) => { const m = u.stop && timeToMinutes(u.stop.time); if (m != null && m <= at) idx = j; });
+    }
     if (idx < 0){ for (let j = units.length - 1; j >= 0; j--) if (units[j].stop){ idx = j; break; } }
     // a meal goes before the night's late event (a countdown, a night view),
     // not after it, whatever stop the AI named
-    if (/晚餐|晚飯|dinner|午餐|午飯|lunch|食|餐|燒|鍋|麵|壽司|料理|居酒屋|焼|屋$/i.test(x.name + " " + (x.body || ""))){
+    if (/晚餐|晚飯|dinner|午餐|午飯|lunch|食|餐|燒|鍋|麵|壽司|料理|居酒屋|焼|屋$/i.test(said)){
       const late = u => u && u.stop && ((timeToMinutes(u.stop.time) || 0) >= 21 * 60 || /倒數|跨年|countdown|除夜|初詣|煙花|花火/i.test(plain(u.stop.title) + " " + plain(u.stop.desc)));
       while (idx >= 0 && late(units[idx])){ let j = idx - 1; while (j >= 0 && !units[j].stop) j--; idx = j; }
     }

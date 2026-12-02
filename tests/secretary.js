@@ -112,6 +112,22 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     ok('冇 JS error', !errs.length, errs);
   }
 
+  console.log('\nF. 「全部還原」一次過還原成張清單');
+  {
+    const { p, errs, saved } = await boot(() => ({ ok: true, reply: '好。', actions: [
+      { do: 'swap_days', a: 'day1', b: 'day2' }, { do: 'rename_day', day: 'day3', title: '新名' }] }));
+    await say(p, '對調同改名');
+    await p.locator('[data-sec-go]').click();
+    await p.waitForSelector('[data-sec-undo]', { timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    ok('有「全部還原」', await p.locator('[data-sec-undo]').count() === 1);
+    await p.locator('[data-sec-undo]').click();
+    await p.waitForTimeout(1500);
+    const x = [...saved].reverse().find(v => v.snapshot), s2 = x && x.snapshot;
+    ok('兩樣都還原咗', s2 && s2.days[0].title === '抵達・明洞落腳' && s2.days[2].title === '聖水洞・咖啡一日', s2 && s2.days.map(d => d.title));
+    ok('冇 JS error', !errs.length, errs);
+  }
+
   console.log('\nE. 推介晚餐唔會放喺倒數後面；答案冇多餘空行');
   {
     const { p, errs } = await boot(() => ({ ok: true, reply: '可以返東京食。\n\n【推介】今半｜今半｜壽喜燒晚餐，食完去倒數｜Day 2｜跨年倒數\n【推介】天丼店｜天丼｜晚餐｜Day 2｜跨年倒數\n\n記得訂位。', actions: [] }),
