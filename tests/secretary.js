@@ -10,11 +10,12 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-  async function boot(reply){
+  async function boot(reply, tweak){
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } });
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     const cur = JSON.parse(JSON.stringify(snap));
+    if (tweak) tweak(cur);
     const saved = [], calls = [];
     await p.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     await p.route('**/rest/v1/itinerary_versions**', r => {
@@ -108,6 +109,18 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     const s = last(saved);
     const kb = s && s.days[1].items.find(i => i.title === '景福宮');
     ok('景福宮改咗時間', kb && /11:00/.test(kb.time), [kb && kb.time, saved.map(v => v.summary)]);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  console.log('\nE. 推介晚餐唔會放喺倒數後面；答案冇多餘空行');
+  {
+    const { p, errs } = await boot(() => ({ ok: true, reply: '可以返東京食。\n\n【推介】今半｜今半｜壽喜燒晚餐，食完去倒數｜Day 2｜跨年倒數\n【推介】天丼店｜天丼｜晚餐｜Day 2｜跨年倒數\n\n記得訂位。', actions: [] }),
+      cur => cur.days[1].items.push({ kind: 'stop', title: '跨年倒數', time: '約 23:30', type: 'sight', desc: '淺草寺初詣' }));
+    await say(p, '晚餐去邊好？');
+    const labels = await p.locator('.qa-rec .usec-add').allInnerTexts();
+    ok('放喺倒數之前', labels.length === 2 && labels.every(t => /南山塔/.test(t)), labels);
+    const html = await p.locator('.ai-turn .qa-a').innerHTML();
+    ok('卡之間冇空行', !html.replace(/\n\s*<select/g, '<select').includes('\n'), html.split('\n').map(x => x.slice(-80)));
     ok('冇 JS error', !errs.length, errs);
   }
 

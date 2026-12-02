@@ -1761,7 +1761,10 @@ body.readonly .sechide{display:none;}
 .ai-chat:empty{display:none;}
 .ai-turn{display:flex;flex-direction:column;gap:6px;}
 .ai-q{align-self:flex-end;max-width:88%;padding:9px 13px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--gold) 18%,var(--surface));color:var(--ink);font-size:14.5px;line-height:1.5;white-space:pre-wrap;}
-.ai-turn .qa-a{margin:0;}
+.ai-turn .qa-a{margin:0;border:0;background:none;padding:2px 2px 0;font-size:14.5px;line-height:1.75;color:var(--ink);}
+.ai-turn .qa-a .aibusy{margin-top:0;}
+.ai-turn .qa-a .aibusy-note{display:none;}
+.ai-turn .qa-a .qa-rec{margin:8px 0;}
 .ai-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
 .ai-foot .btn{flex:1 1 auto;justify-content:center;}
 .qa-sg.qa-rec{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:6px 0;padding:10px 12px;border-radius:12px;
@@ -2453,7 +2456,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-02-1";
+  const BUILD = "2026-12-02-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -12131,7 +12134,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // stop() — used by the sheets, which are simple one-request waits
   function busyIn(el, opts){
     const p = Object.assign({ i:0, startedAt: Date.now() }, opts || {});
-    el.innerHTML = aiBusyHtml(p);
+    // no gaps between the tags: some hosts keep line breaks (pre-wrap)
+    el.innerHTML = aiBusyHtml(p).replace(/>\s+</g, "><").trim();
     const id = setInterval(() => {
       const s = document.getElementById("aibusy-secs");
       if (!s){ clearInterval(id); return; }
@@ -12278,7 +12282,20 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     window.visualViewport.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(repinDock, 120); });
   }
   window.addEventListener("orientationchange", () => setTimeout(repinDock, 300));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") repinDock(); });
+  // back from another app (Maps, with its banner up top) the page can be
+  // laid out again a moment later, so place it again then too
+  const repinSoon = () => { repinDock(); setTimeout(repinDock, 400); setTimeout(repinDock, 1200); };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") repinSoon(); });
+  window.addEventListener("pageshow", repinSoon);
+  window.addEventListener("focus", repinSoon);
+  window.addEventListener("resize", () => setTimeout(repinDock, 150));
+  // and whenever scrolling stops, if it has drifted off the bottom edge
+  { let t = null;
+    window.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => {
+      const d = document.querySelector(".dock"); if (!d || d.style.display === "none") return;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (Math.abs(d.getBoundingClientRect().bottom - vh) > 3) repinDock();
+    }, 180); }, { passive: true }); }
   document.addEventListener("focusout", e => { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(repinDock, 250); });
   function onLayerKey(e){ if (e.key === "Escape") closeLayer(); }
   // A confirm the app draws itself. After a few of the browser's own,
@@ -13854,7 +13871,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
   // the trip (on that day, at that time), or says where it already is.
   // AI 助手 answers mark each place they recommend on its own line, so every
   // one can get a 「加去行程」 button: 【推介】名稱｜當地名｜一句介紹
-  const REC_HINT = "\n（如果你推介具體地點、餐廳或者店舖：每樣想搵嘅嘢（例如一餐、一個景點）都俾 3 至 5 個唔同選擇，等我哋揀；每個獨立一行，格式係「【推介】中文名｜當地語言名｜一句介紹｜Day 幾｜放喺邊個地點之後」。睇住行程揀最順路嘅一日同位置，「放喺邊個地點之後」要照抄行程入面嗰個地點嘅名，放喺第一個就寫「最前」。其他解釋照寫。）";
+  const REC_HINT = "\n（如果你推介具體地點、餐廳或者店舖：每樣想搵嘅嘢（例如一餐、一個景點）都俾 3 至 5 個唔同選擇，等我哋揀；每個獨立一行，格式係「【推介】中文名｜當地語言名｜一句介紹｜Day 幾｜放喺邊個地點之後」。睇住行程揀最順路嘅一日同位置，「放喺邊個地點之後」要照抄行程入面嗰個地點嘅名，放喺第一個就寫「最前」；要跟時間次序，一餐要放喺嗰餐嘅時段，例如晚餐要放喺夜晚活動（倒數、夜景、祭典）之前，唔好放喺佢後面。其他解釋照寫。）";
   const REC_LINE = /^\s*[-•*]?\s*【\s*推介\s*】\s*(.+?)\s*$/;
   const QA_LINE = /^【\s*Day\s*(\d+)\s*[・·]\s*(加|改)\s*】\s*(.+?)\s*(?:[（(]\s*約?\s*(\d{1,2}[:：]\d{2})\s*[)）])?\s*$/;
   function qaSuggestions(answer){
@@ -13892,6 +13909,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
     let idx = -1;
     if (want) idx = units.findIndex(u => u.stop && [loose(u.stop.title), loose(u.stop.kr)].some(t => t && (t === want || t.includes(want) || want.includes(t))));
     if (idx < 0){ for (let j = units.length - 1; j >= 0; j--) if (units[j].stop){ idx = j; break; } }
+    // a meal goes before the night's late event (a countdown, a night view),
+    // not after it, whatever stop the AI named
+    if (/晚餐|晚飯|dinner|午餐|午飯|lunch|食|餐|燒|鍋|麵|壽司|料理|居酒屋|焼|屋$/i.test(x.name + " " + (x.body || ""))){
+      const late = u => u && u.stop && ((timeToMinutes(u.stop.time) || 0) >= 21 * 60 || /倒數|跨年|countdown|除夜|初詣|煙花|花火/i.test(plain(u.stop.title) + " " + plain(u.stop.desc)));
+      while (idx >= 0 && late(units[idx])){ let j = idx - 1; while (j >= 0 && !units[j].stop) j--; idx = j; }
+    }
     return { day, afterIdx: idx, afterName: idx >= 0 ? cleanPlaceName(plain(units[idx].stop.title)) : "" };
   }
   function recLabel(x){
@@ -13949,7 +13972,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
       if (x.kind === "推介")
         return `<span class="qa-sg qa-rec"><b>${esc(x.name)}</b>${x.kr && x.kr !== x.name ? `<span class="kr">${esc(x.kr)}</span>` : ""}${x.body ? `<span class="qa-rec-d">${esc(x.body)}</span>` : ""}${tool}</span>`;
       return `<span class="qa-sg">${mdLine(l)}${tool}</span>`;
-    }).join("\n");
+    }).reduce((acc, h, i) => {
+      // the cards are blocks of their own: a line break or an empty line
+      // beside one only shows up as a gap
+      const card = byLine.has(i);
+      if (!card && !h.trim() && (acc.lastCard || byLine.has(i + 1))) return acc;
+      acc.html += (acc.html && !card && !acc.lastCard ? "\n" : "") + h;
+      acc.lastCard = card;
+      return acc;
+    }, { html: "", lastCard: false }).html;
   }
   function saveAiPicksWithRetry(out, day, kind, want, anchors, list, isCurrent){
     const status = document.createElement("div");
