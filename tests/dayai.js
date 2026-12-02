@@ -42,7 +42,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
   await p.locator('#dayai').click(); await p.waitForTimeout(300);
   await p.locator('[data-want="想食好嘢"]').click();
-  await p.locator('#dayai-go').click(); await p.waitForTimeout(600);
+  await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(600);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-1.png' });
   ok('諗緊嘅時候收埋啲問題', await p.locator('.dai-form').isHidden());
   ok('諗緊有動畫同講緊做咩', await p.locator('.dai-think .ldr').count() === 1 && /Day 2/.test(await p.locator('#dai-now').innerText()));
@@ -71,7 +71,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
   // 改要求 brings the questions back
   await p.locator('#dayai').click(); await p.waitForTimeout(200);
-  await p.locator('#dayai-go').click(); await p.waitForTimeout(2900);
+  await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(2900);
   await p.locator('[data-reask]').click();
   ok('改要求就返返啲問題', await p.locator('.dai-form').isVisible());
   ok('AI 排嘅時間顯示做上晝／下晝', (await p.locator('.stopcard', { hasText: '仁寺洞' }).locator('xpath=ancestor::div[contains(@class,"stop")][1]').locator('.daypart').innerText().catch(() => '')) === '中午');
@@ -82,8 +82,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.locator('#daymore').click(); await p.waitForTimeout(200); await p.locator('#clearday').click(); await p.waitForTimeout(1200);
   ok('清咗之後標題都清埋', /第 2 日/.test(await p.locator('.dayhead h2').innerText()));
   await p.locator('#rp-yes').click(); await p.waitForTimeout(300);
-  await p.locator('#dayai-q').fill('壽司同 outlet');
-  await p.locator('#dayai-go').click(); await p.waitForTimeout(2900);
+  await p.locator('#ai-q').fill('壽司同 outlet');
+  await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(2900);
   ok('叫 AI 唔好跟返舊主題', /清空咗/.test(asked.question) && /古宮/.test(asked.question), asked.question.slice(-200));
   ok('每個新加嘅地方都叫 AI 俾 3 個選擇', /每一個新加嘅餐廳、咖啡店、景點或者購物地方，都要俾 3 個唔同選擇/.test(asked.question));
   await p.locator('[data-applyall]').click(); await p.waitForTimeout(500);

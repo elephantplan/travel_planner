@@ -40,7 +40,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
   await p.locator('#dayai').click();
   await p.waitForTimeout(300);
-  await p.locator('#dayai-go').click();
+  await p.locator('[data-ai="ask"]').click();
   await p.waitForTimeout(1200);
   const card = p.locator('.ai-change').first();
   ok('換地點嘅建議有「加落去」同「取代」兩個掣', await card.locator('[data-mode="add"]').count() === 1 && await card.locator('[data-mode="replace"]').count() === 1);

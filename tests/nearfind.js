@@ -43,7 +43,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
   await p.locator('#dayai').click();
   await p.waitForTimeout(300);
-  await p.locator('#dayai-go').click();
+  await p.locator('[data-ai="ask"]').click();
   await p.waitForTimeout(1000);
   await p.locator('[data-apply]').first().click();
   await p.waitForTimeout(2500);

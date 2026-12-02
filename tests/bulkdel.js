@@ -50,9 +50,9 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('跟住開 AI 諗行程，有類型可以揀', await p.locator('[data-want]').count() >= 5);
   await p.locator('[data-want="行街購物"]').click();
   await p.locator('[data-want="夜景"]').click();
-  ok('揀咗嘅類型入咗個格', await p.locator('#dayai-q').inputValue() === '行街購物、夜景', await p.locator('#dayai-q').inputValue());
+  ok('揀咗嘅類型入咗個格', await p.locator('#ai-q').inputValue() === '行街購物、夜景', await p.locator('#ai-q').inputValue());
   await p.locator('[data-want="行街購物"]').click();
-  ok('再撳一次就拎走', await p.locator('#dayai-q').inputValue() === '夜景');
+  ok('再撳一次就拎走', await p.locator('#ai-q').inputValue() === '夜景');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await p.evaluate(() => { const c = document.querySelector('.sheet-close, [data-close], #sheet-close'); if (c) c.click(); });
   await p.waitForTimeout(300);

@@ -128,6 +128,18 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     ok('冇 JS error', !errs.length, errs);
   }
 
+  console.log('\nG. 換完酒店：講返邊日最後一站離酒店好遠');
+  {
+    const { p, errs } = await boot(() => ({ ok: true, reply: '好。', actions: [{ do: 'change_hotel', name: '樂天酒店首爾', ask: '', from: '', to: '' }] }),
+      cur => { const d = cur.days[1]; d.items.push({ kind: 'stop', title: '水原華城', time: '約 18:00', type: 'sight', lat: 37.287, lng: 127.012 }); });
+    await say(p, '酒店轉樂天');
+    await p.locator('[data-sec-go]').click();
+    await p.waitForSelector('.sec-check', { timeout: 10000 }).catch(() => {});
+    const t = await p.locator('.sec-check').innerText().catch(() => '');
+    ok('講 Day 2 離酒店好遠', /Day 2/.test(t) && /水原華城/.test(t) && /公里/.test(t), t);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
   console.log('\nE. 推介晚餐唔會放喺倒數後面；答案冇多餘空行');
   {
     const { p, errs } = await boot(() => ({ ok: true, reply: '可以返東京食。\n\n【推介】今半｜今半｜壽喜燒晚餐，食完去倒數｜Day 2｜跨年倒數\n【推介】天丼店｜天丼｜晚餐｜Day 2｜跨年倒數\n\n記得訂位。', actions: [] }),

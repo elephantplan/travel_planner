@@ -46,8 +46,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
   await p.locator('#dayai').click();
   await p.waitForTimeout(300);
-  await p.fill('#dayai-q', '搵間晚餐餐廳');
-  await p.locator('#dayai-go').click();
+  await p.fill('#ai-q', '搵間晚餐餐廳');
+  await p.locator('[data-ai="ask"]').click();
   await p.waitForTimeout(1000);
   ok('叫佢搵餐廳會叫 AI 俾幾個選擇', asked.some(q => /搵間晚餐/.test(q) && /3 至 5 個/.test(q)), asked);
   ok('同一時間嘅幾間變成一組選擇', await p.locator('.ai-opt').count() === 3 && await p.locator('.ai-optshead').count() === 1);

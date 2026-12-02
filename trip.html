@@ -2048,6 +2048,12 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 .sec-plan-btns .btn{flex:1;}
 .sec-plan-done{margin:10px 0 0;font-size:13px;color:var(--ink-soft);}
 .sec-undo{margin-top:8px;}
+.sec-check{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule-soft);}
+.sec-check .sec-plan-h{display:flex;align-items:center;gap:6px;color:var(--warn);}
+.sec-check .sec-plan-h .i{width:14px;height:14px;}
+.sec-check-d{margin-top:8px;font-size:13.5px;color:var(--ink);}
+.sec-check-d ul{margin:4px 0 6px;padding-left:18px;color:var(--ink-soft);line-height:1.6;}
+.sec-check-d .btn{min-height:34px;font-size:12.5px;}
 .cleardaybtn{color:var(--danger,#BE3E28);}
 .daycost{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 6px;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--rule);}
 .daycost-t{flex:1 1 200px;font-size:14px;line-height:1.5;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
@@ -2457,7 +2463,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-02-3";
+  const BUILD = "2026-12-02-4";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -13314,20 +13320,22 @@ ${stayBlock}${dayBlocks}${secBlocks}
       if (!p){ flash(`喺 Google 搵唔到「${intent.name}」，試吓打完整酒店名`); return true; }
       const old = (snap.stays || []).map(x => x.name).filter(Boolean);
       if (!quiet && !await askConfirm(`${when}住宿換做「${p.name}」？${p.address ? "\n" + p.address : ""}${old.length ? `\n（取代：${old.join("、")}）` : ""}`)) { flash("冇改住宿"); return true; }
-      closeLayer();
+      if (!quiet) closeLayer();
       const stay = { name: p.name, kr: "", desc: "", hoursChip: "", warning: "", mapUrl: googlePlaceUrl({ title: p.name, placeId: p.placeId }),
         placeId: p.placeId || "", lat: Number.isFinite(p.lat) ? p.lat : undefined, lng: Number.isFinite(p.lng) ? p.lng : undefined,
         photoUrl: "", from: range.from, to: range.to };
       placeStay(stay);
-      state.view = "stays"; render();
+      if (!quiet) state.view = "stays";
+      render();
       await saveNow(`${when}住宿換做「${p.name}」`);
-      flash(`${when}住宿換咗做「${p.name}」・唔啱可以撳頂部「上一步」`);
+      { const far = (snap.days || []).slice(dayIndexById(snap, range.from), dayIndexById(snap, range.to) + 1).map(d => [d, farFromHotel(d)]).filter(x => x[1]);
+        flash(`${when}住宿換咗做「${p.name}」${far.length ? `・留意 ${far.map(([d]) => "Day " + d.id.replace("day", "")).join("、")} 最後一站離酒店好遠` : ""}・唔啱可以撳頂部「上一步」`); }
       fetchStoredPhoto({ placeId: p.placeId, title: p.name }).then(ph => { if (ph && ph.url){ stay.photoUrl = ph.url; render(); saveNow("補返酒店相", true); } }).catch(() => {});
       return true;
     }
     // no name: the AI finds some to that brief, then its best pick per stretch
     if (!quiet && !await askConfirm(`叫 AI 跟住「${intent.ask.slice(0, 40)}」搵過${when}嘅酒店，再幫你換？\n換之前會再問你一次。`, "搵酒店")) return false;
-    closeLayer();
+    if (!quiet) closeLayer();
     state.view = "stays"; window.scrollTo({ top: 0 }); render();
     flash(`AI 跟住「${intent.ask.slice(0, 30)}」搵緊酒店，大約半分鐘…`, true);
     let n = 0;
@@ -13499,6 +13507,49 @@ ${stayBlock}${dayBlocks}${secBlocks}
     }
     return "睇唔明呢樣";
   }
+  // After the AI has changed some days: what now needs a look on each —
+  // shut when they'd be there, a leg longer than the gap, or a night that
+  // ends a long way from that night's hotel.
+  function farFromHotel(day){
+    const st = stayForDay(state.snapshot, day);
+    if (!st || !Number.isFinite(Number(st.lat)) || st.lat === "") return null;
+    const last = [...toUnits(day.items)].reverse().map(u => u.stop)
+      .find(x => x && Number.isFinite(Number(x.lat)) && x.lat !== "" && !/酒店|hotel|ホテル|機場|空港|airport|check.?in|check.?out/i.test(plain(x.title)));
+    const m = last ? metersBetween(last, st) : NaN;
+    return Number.isFinite(m) && m > 10000 ? { name: cleanPlaceName(plain(last.title)), km: Math.round(m / 1000), hotel: st.name } : null;
+  }
+  function checkDaysAfter(days){
+    return days.map(day => {
+      const notes = dayProblems(day).filter(x => x.fix !== "transit").map(x => `${x.name}：${x.text}`);
+      const far = farFromHotel(day);
+      if (far) notes.push(`最後一站「${far.name}」離「${far.hotel}」約 ${far.km} 公里，返酒店會好遠`);
+      return { day, notes };
+    }).filter(x => x.notes.length);
+  }
+  function checksHtml(found){
+    return found.length ? `<div class="sec-check"><p class="sec-plan-h">${icon("warn")}改完之後要留意：</p>${found.map(x =>
+      `<div class="sec-check-d"><b>Day ${esc(x.day.id.replace("day", ""))}</b><ul>${x.notes.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+        <button type="button" class="btn" data-check-go="${esc(x.day.id)}">去 Day ${esc(x.day.id.replace("day", ""))} 睇</button></div>`).join("")}</div>` : "";
+  }
+  function wireChecks(box){
+    box.querySelectorAll("[data-check-go]").forEach(b => b.addEventListener("click", () => {
+      const d = dayById(b.dataset.checkGo); if (!d) return;
+      closeLayer(); state.view = d.id; window.scrollTo({ top: 0 }); render();
+      if (dayProblems(d).length) openDayProblems(d);
+    }));
+  }
+  function secTouchedDays(actions){
+    const ids = new Set();
+    actions.forEach(a => {
+      [a.a, a.b, a.from, a.to, a.day, ...(a.days || [])].forEach(x => x && ids.add(x));
+      if (a.do === "redo_trip" || (a.do === "change_hotel" && !a.from)) (state.snapshot.days || []).forEach(d => ids.add(d.id));
+      if (a.do === "change_hotel" && a.from){
+        const days = state.snapshot.days || [], fi = dayIndexById(state.snapshot, a.from), ti = a.to ? dayIndexById(state.snapshot, a.to) : days.length - 1;
+        days.slice(fi, ti + 1).forEach(d => ids.add(d.id));
+      }
+    });
+    return (state.snapshot.days || []).filter(d => ids.has(d.id));
+  }
   // The list under the reply, with 照做 / 唔使. Returns a promise of what
   // was done, in words, so the conversation remembers it.
   function secPlanIn(host, actions){
@@ -13538,6 +13589,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         }
         const top = undo.stack[undo.stack.length - 1];
         box.insertAdjacentHTML("beforeend", `<p class="sec-plan-done">${done.length ? `做好咗 ${done.length} 樣。` : "一樣都做唔到，試吓講清楚啲"}</p>${batch.length ? `<button type="button" class="btn sec-undo" data-sec-undo>${icon("undo")}全部還原</button>` : ""}`);
+        if (done.length){ box.insertAdjacentHTML("beforeend", checksHtml(checkDaysAfter(secTouchedDays(actions)))); wireChecks(box); }
         const ub = box.querySelector("[data-sec-undo]");
         if (ub) ub.addEventListener("click", async () => {
           if (undo.stack[undo.stack.length - 1] !== top){ flash("之後改過其他嘢，請用頂部「上一步」逐步還原"); return; }
@@ -13551,137 +13603,75 @@ ${stayBlock}${dayBlocks}${secBlocks}
       });
     });
   }
-  function openDayAiSheet(day, opts = {}){
-    const stops = day.items.filter(i => i.kind === "stop").length;
-    const others = (state.snapshot.days || []).filter(d => d.id !== day.id);
-    openSheet(`
-      <h3>AI 諗行程</h3>
-      <p class="sec-sub">${stops
-        ? `「${esc(day.title)}」而家有 ${stops} 個站，AI 會補唔夠嘅位，唔會推介重複嘅地方。`
-        : `「${esc(day.title)}」仲係空白嘅，AI 會由早到晚幫你砌一日出嚟。`}
-        想連埋其他日一齊諗（例如兩日一齊避免食重複嘢），落面揀埋佢哋。</p>
-      <div class="dai-form">
-      ${others.length ? `
-        <p class="picker-label">仲想埋埋邊幾日一齊諗？</p>
-        <div class="daypick daypick-compact">
-          ${others.map(d => `
-            <label class="daypick-check" style="--lc:${dayColorVar(d.id)}">
-              <input type="checkbox" data-dayai-pick="${d.id}">
-              <span class="bullet"></span>
-              <span class="dcode">Day ${d.id.replace('day','')}</span>
-              <span>${esc(d.title)}</span>
-            </label>`).join("")}
-        </div>` : ""}
-      <p class="picker-label">想呢日點？（可以揀幾個，或者自己打）</p>
-      <div class="chips1" id="dayai-wants">${DAY_WANTS.map(w => `<button type="button" class="pfchip" data-want="${esc(w)}">${esc(w)}</button>`).join("")}</div>
-      <div class="askrow" style="margin-top:10px;">
-        <input class="input" id="dayai-q" placeholder="想點？例如：想食海鮮、一定要去小樽運河">
-        <button class="btn primary" id="dayai-go">問</button>
-      </div>
-      <p class="sec-sub" style="margin-top:6px;">留空都得，AI 會自己睇住辦。</p>
-      </div>
-      <div class="ai-out" id="dayai-out"></div>
-    `, sheet => {
-      const form = sheet.querySelector(".dai-form");
-      const intro = sheet.querySelector("h3 + .sec-sub");
-      const out = sheet.querySelector("#dayai-out");
-      const q = sheet.querySelector("#dayai-q");
-      const go = sheet.querySelector("#dayai-go");
-      // a tapped chip goes into the box (and comes out again on a second tap)
-      sheet.querySelectorAll("[data-want]").forEach(b => b.addEventListener("click", () => {
-        const w = b.dataset.want;
-        const parts = q.value.split(/[、，,]\s*/).map(x => x.trim()).filter(Boolean);
-        const i = parts.indexOf(w);
-        if (i >= 0) parts.splice(i, 1); else parts.push(w);
-        q.value = parts.join("、");
-        b.classList.toggle("on", i < 0);
-      }));
-      const run = async () => {
-        const intent = tripIntent(q.value, day);
-        if (intent && await runTripIntent(intent, q.value.trim())) return;
-        const pickedDays = [day, ...others.filter(d =>
-          sheet.querySelector(`[data-dayai-pick="${d.id}"]`)?.checked)];
-        const dayIds = pickedDays.map(d => d.id);
-        const label = pickedDays.map(d => d.title).join("、");
-        const asked = q.value.trim();
-        // clear the box straight away so it's ready for a follow-up question
-        // while this one is still running; what was asked isn't lost, though —
-        // it stays echoed above the answer so the two read together
-        q.value = "";
-        sheet.querySelectorAll("[data-want].on").forEach(b => b.classList.remove("on"));
-        // while it thinks, the questions fold away and the wait is the whole sheet
-        form.hidden = true; if (intro) intro.hidden = true;
-        const askedHtml = `<div class="dai-asked">
-          <div class="dai-asked-t"><span>${dayIds.map(id => "Day " + id.replace("day", "")).join("、")}</span>${asked === RAIN_ASK ? "落雨／太凍版：戶外換室內" : asked ? esc(asked) : "由 AI 自己決定"}</div>
-          <button class="btn" data-reask>改要求</button></div>`;
-        go.disabled = true;
-        const stop = thinkingIn(out, dayIds, asked);
-        // a cleared day: a new plan, not the old one again, and a new name
-        const fresh = pickedDays.filter(d => d.fresh || !d.items.some(i => i.kind === "stop"));
-        const freshNote = fresh.length ? fresh.map(d => `【${d.id} 係用戶清空咗、要由零重新計劃嘅一日】成日只可以跟用戶今次嘅要求去砌（佢講咩就以咩做主題，例如講 outlet 同壽司，成日就圍住 outlet 同壽司去排），唔好參考之前嘅主題、地區或者地方${d.oldTitle ? `（之前係「${d.oldTitle}」，呢個主題同入面嘅地方全部唔要）` : ""}。由早到晚排大約 4-6 個站，一定要喺 dayTitles 俾 ${d.id} 一個新標題（最多 12 字），講返新主題。`).join("\n") : "";
-        let r;
-        try {
-          const question = (asked ? `【最重要：用戶今次嘅要求】${asked}\n` : "") + freshNote + "\n" + CHOICES_HINT + "\n" + SHOP_HINT + "\n" + ROUTE_HINT + "\n" + HOURS_HINT + "\n" + CUISINE_HINT + "\n" + budgetHint();
-          // a reply that isn't valid JSON is usually fine on the next go:
-          // try again quietly instead of handing the family an error
-          for (let tries = 0; tries < 3; tries++){
-            r = await callAi({ action:"day-plan", dayIds, question, itinerary: state.snapshot },
-              { title: `AI 諗好咗 ${dayIds.map(id => "Day " + id.replace("day", "")).join("、")} 嘅行程`, body: "撳入去睇吓，啱就加落行程" });
-            if (!(r && r.ok === false && /格式|截斷|太長/.test(r.message || ""))) break;
-          }
-        } catch (e){
-          stop(); out.innerHTML = askedHtml + `<div class="ai-msg">出咗問題：${esc(e.message)}</div>`;
-          go.disabled = false; wireReask(); return;
-        }
-        stop();
-        go.disabled = false; go.textContent = "再問一次";
-        if (!out.isConnected) return;
-        if (!r || r.ok === false){ out.innerHTML = askedHtml + `<div class="ai-msg">${esc((r && r.message) || "冇回覆")}</div>`; wireReask(); return; }
-        const changes = (r.changes || []).filter(c => c && (c.stop || c.matchTitle));
-        const dayTitles = r.dayTitles && typeof r.dayTitles === "object" ? r.dayTitles : {};
-        const titleCards = dayTitleCardsHtml(dayTitles);
-        if (!changes.length && !titleCards){
-          out.innerHTML = askedHtml + `<div class="ai-msg">${esc(r.notes || "AI 覺得呢幾日唔使改。")}</div>`;
-          wireReask();
-          saveAiNote("day-plan", `${label}：AI 建議`, r.notes || "冇建議");
-          return;
-        }
-        const plainCount = optionGroups(changes).filter(g => !g).length;
-        out.innerHTML = askedHtml + changeCardsHtml(changes, r.notes) + titleCards +
-          // always in reach at the bottom of the sheet, not after the last card
-          `<div class="dai-foot">${plainCount > 1
-            ? `<button class="btn primary wide" data-applyall>${icon("check")}全部加入行程（${plainCount} 個）</button>
-               <p>${changes.some(swapsPlace) ? "原本地點會保留。" : ""}${plainCount < changes.length ? "有「選擇」嘅要自己揀。" : ""}唔啱可以撳頂部「上一步」還原。</p>`
-            : `<button class="btn wide" data-donelook>完成，返去行程睇</button>`}</div>`;
-        wireReask();
-        const freshTitles = {};
-        fresh.forEach(d => { if (plain(dayTitles[d.id] || "")) freshTitles[d.id] = dayTitles[d.id]; });
-        wireApplyButtons(out, changes, null, { fast: true, onDone: (n, ids) => {
-          Object.entries(freshTitles).forEach(([id, t]) => { const d = dayById(id); if (d){ d.title = plain(t); delete d.fresh; delete d.oldTitle; } });
-          if (Object.keys(freshTitles).length) render();
-          finishDayAi(n, ids);
-        } });
-        const look = out.querySelector("[data-donelook]");
-        if (look) look.addEventListener("click", () => finishDayAi(0, dayIds));
-        wireDayTitleButtons(out, dayTitles);
-        addGoogleFacts(out, changes);
-        saveAiNote("day-plan", `${label}：AI 建議${asked ? "（" + asked + "）" : ""}`,
-          [r.notes, ...changes.map(c => `【Day ${String(c.dayId||"").replace("day","")}・${c.op === "add" ? "加" : "改"}】${(c.stop && c.stop.title) || c.matchTitle || ""}（${(c.stop && c.stop.time) || ""}）\n${c.reason || ""}`)]
-            .filter(Boolean).join("\n\n"));
-      };
-      function wireReask(){
-        const b = out.querySelector("[data-reask]");
-        if (b) b.addEventListener("click", () => {
-          form.hidden = false; if (intro) intro.hidden = false;
-          out.innerHTML = "";
-          go.textContent = "問";
-          q.focus();
-        });
+  // AI 諗行程 opens the same sheet as 問 AI, set on this day
+  function openDayAiSheet(day, opts = {}){ openAiSheet({ day, ask: opts.ask, auto: opts.auto }); }
+  // A plain want typed on a day (or a tapped chip) plans that day straight
+  // away as cards to pick from; anything else (swap, move, hotel, a
+  // question) goes to the secretary.
+  function wantsDayPlan(text, day){
+    const t = String(text || "").trim();
+    if (!t || t === RAIN_ASK) return true;
+    if (t.split(/[、，,]\s*/).every(x => DAY_WANTS.includes(x.trim()))) return true;
+    if (tripIntent(t, day)) return false;
+    return !/對調|調轉|調換|交換|互換|搬|刪|唔去|取消|拎走|改(?:時間|做|去|成|名|標題)|酒店|住宿|重新|重排|全程|成個行程|day\s*\d|第\s*\d+\s*日|[?？]|點樣|邊度|邊間|幾點|好唔好|使唔使|應唔應|係咪/i.test(t);
+  }
+  // One day-plan request, drawn into `out` (a turn of the AI sheet).
+  async function runDayPlanIn(out, pickedDays, asked, ui){
+    const dayIds = pickedDays.map(d => d.id);
+    const label = pickedDays.map(d => d.title).join("、");
+    const askedHtml = `<div class="dai-asked">
+      <div class="dai-asked-t"><span>${dayIds.map(id => "Day " + id.replace("day", "")).join("、")}</span>${asked === RAIN_ASK ? "落雨／太凍版：戶外換室內" : asked ? esc(asked) : "由 AI 自己決定"}</div>
+      <button class="btn" data-reask>改要求</button></div>`;
+    const wireReask = () => { const b = out.querySelector("[data-reask]"); if (b) b.addEventListener("click", ui.reask); };
+    const stop = thinkingIn(out, dayIds, asked);
+    const fresh = pickedDays.filter(d => d.fresh || !d.items.some(i => i.kind === "stop"));
+    const freshNote = fresh.length ? fresh.map(d => `【${d.id} 係用戶清空咗、要由零重新計劃嘅一日】成日只可以跟用戶今次嘅要求去砌（佢講咩就以咩做主題，例如講 outlet 同壽司，成日就圍住 outlet 同壽司去排），唔好參考之前嘅主題、地區或者地方${d.oldTitle ? `（之前係「${d.oldTitle}」，呢個主題同入面嘅地方全部唔要）` : ""}。由早到晚排大約 4-6 個站，一定要喺 dayTitles 俾 ${d.id} 一個新標題（最多 12 字），講返新主題。`).join("\n") : "";
+    let r;
+    try {
+      const question = (asked ? `【最重要：用戶今次嘅要求】${asked}\n` : "") + freshNote + "\n" + CHOICES_HINT + "\n" + SHOP_HINT + "\n" + ROUTE_HINT + "\n" + HOURS_HINT + "\n" + CUISINE_HINT + "\n" + budgetHint();
+      // a reply that isn't valid JSON is usually fine on the next go
+      for (let tries = 0; tries < 3; tries++){
+        r = await callAi({ action:"day-plan", dayIds, question, itinerary: state.snapshot },
+          { title: `AI 諗好咗 ${dayIds.map(id => "Day " + id.replace("day", "")).join("、")} 嘅行程`, body: "撳入去睇吓，啱就加落行程" });
+        if (!(r && r.ok === false && /格式|截斷|太長/.test(r.message || ""))) break;
       }
-      go.addEventListener("click", run);
-      q.addEventListener("keydown", e => { if (e.key === "Enter") run(); });
-      if (opts.ask){ q.value = opts.ask; if (opts.auto) run(); }
-    });
+    } catch (e){
+      stop(); out.innerHTML = askedHtml + `<div class="ai-msg">出咗問題：${esc(e.message)}</div>`;
+      ui.done(); wireReask(); return;
+    }
+    stop(); ui.done();
+    if (!out.isConnected) return;
+    if (!r || r.ok === false){ out.innerHTML = askedHtml + `<div class="ai-msg">${esc((r && r.message) || "冇回覆")}</div>`; wireReask(); return; }
+    const changes = (r.changes || []).filter(c => c && (c.stop || c.matchTitle));
+    const dayTitles = r.dayTitles && typeof r.dayTitles === "object" ? r.dayTitles : {};
+    const titleCards = dayTitleCardsHtml(dayTitles);
+    if (!changes.length && !titleCards){
+      out.innerHTML = askedHtml + `<div class="ai-msg">${esc(r.notes || "AI 覺得呢幾日唔使改。")}</div>`;
+      wireReask();
+      saveAiNote("day-plan", `${label}：AI 建議`, r.notes || "冇建議");
+      return;
+    }
+    const plainCount = optionGroups(changes).filter(g => !g).length;
+    out.innerHTML = askedHtml + changeCardsHtml(changes, r.notes) + titleCards +
+      `<div class="dai-foot">${plainCount > 1
+        ? `<button class="btn primary wide" data-applyall>${icon("check")}全部加入行程（${plainCount} 個）</button>
+           <p>${changes.some(swapsPlace) ? "原本地點會保留。" : ""}${plainCount < changes.length ? "有「選擇」嘅要自己揀。" : ""}唔啱可以撳頂部「上一步」還原。</p>`
+        : `<button class="btn wide" data-donelook>完成，返去行程睇</button>`}</div>`;
+    wireReask();
+    const freshTitles = {};
+    fresh.forEach(d => { if (plain(dayTitles[d.id] || "")) freshTitles[d.id] = dayTitles[d.id]; });
+    wireApplyButtons(out, changes, null, { fast: true, onDone: (n, ids) => {
+      Object.entries(freshTitles).forEach(([id, t]) => { const d = dayById(id); if (d){ d.title = plain(t); delete d.fresh; delete d.oldTitle; } });
+      if (Object.keys(freshTitles).length) render();
+      finishDayAi(n, ids);
+    } });
+    const look = out.querySelector("[data-donelook]");
+    if (look) look.addEventListener("click", () => finishDayAi(0, dayIds));
+    wireDayTitleButtons(out, dayTitles);
+    addGoogleFacts(out, changes);
+    saveAiNote("day-plan", `${label}：AI 建議${asked ? "（" + asked + "）" : ""}`,
+      [r.notes, ...changes.map(c => `【Day ${String(c.dayId||"").replace("day","")}・${c.op === "add" ? "加" : "改"}】${(c.stop && c.stop.title) || c.matchTitle || ""}（${(c.stop && c.stop.time) || ""}）\n${c.reason || ""}`)]
+        .filter(Boolean).join("\n\n"));
   }
   // The wait, made the whole sheet: the app's route drawing, large, with a
   // line that says what it is looking at, so 20-30 seconds reads as work.
@@ -13715,6 +13705,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
   }
   // Done with the sheet: back to the day, scrolled to what was just added.
   function finishDayAi(n, dayIds){
+    const found = n ? checkDaysAfter((dayIds || []).map(id => dayById(id)).filter(Boolean)) : [];
+    if (found.length) flash(`加好咗・${found.map(x => "Day " + x.day.id.replace("day", "")).join("、")} 有嘢要留意，撳頂部「要留意」睇`);
     closeLayer();
     const first = (dayIds || [])[0];
     if (first && state.view !== first){ state.view = first; render(); }
@@ -13730,8 +13722,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
   // are: on a day (or, during the trip, on the overview) the first two are
   // about that day; otherwise you pick which day to plan.
   function aiHubDay(){ return dayById(state.view) || (state.view === "overview" ? todayDay() : null); }
-  function aiHubHtml(){
-    const day = aiHubDay(), days = state.snapshot.days || [];
+  function aiHubHtml(day = aiHubDay(), dayMode = false){
+    const days = state.snapshot.days || [];
+    if (dayMode) return `<p class="aihub-ctx" style="--lc:${dayColorVar(day.id)}"><span class="dcode">Day ${esc(day.id.replace("day", ""))}</span>${esc(plain(day.title))}</p>`;
     const tile = (attr, ic, t, sub) => `<button type="button" class="aitile" ${attr}>${icon(ic)}<b>${t}</b><span>${sub}</span></button>`;
     const n = day ? esc(day.id.replace("day", "")) : "";
     return `
@@ -13746,17 +13739,42 @@ ${stayBlock}${dayBlocks}${secBlocks}
       ${!day && days.length ? `<p class="picker-label">幫邊日諗行程？</p>
       <div class="aihub-days">${days.map(d => `<button type="button" class="pfchip" data-hub-day="${esc(d.id)}" style="--lc:${dayColorVar(d.id)}">Day ${esc(d.id.replace("day", ""))}</button>`).join("")}</div>` : ""}`;
   }
-  $("#btn-ai").addEventListener("click", () => {
+  // 問 AI and AI 諗行程 are one sheet. Opened on a day it starts with that
+  // day's wants and which other days to plan with it.
+  function openAiSheet(opts = {}){
+    const ctx = opts.day || null;
+    const others = ctx ? (state.snapshot.days || []).filter(d => d.id !== ctx.id) : [];
+    const stops = ctx ? ctx.items.filter(i => i.kind === "stop").length : 0;
+    const askHint = ctx ? "想點？例如：想食海鮮、同 Day 3 對調" : "叫 AI 做嘢或者問嘢，例如：Day 2 同 Day 3 對調";
     openSheet(`
-      <h3>問 AI</h3>
-      <p class="sec-sub">好似同秘書講嘢咁，喺下面打你想點：對調日子、搬地點、刪地點、改時間、換酒店、重新排都得，AI 會列出要做咩，你撳「照做」就幫你改好。</p>
-      ${aiHubHtml()}
+      <h3>${ctx ? "AI 諗行程" : "問 AI"}</h3>
+      <p class="sec-sub">${ctx ? (stops
+          ? `「${esc(ctx.title)}」而家有 ${stops} 個站，AI 會補唔夠嘅位，唔會推介重複嘅地方。`
+          : `「${esc(ctx.title)}」仲係空白嘅，AI 會由早到晚幫你砌一日出嚟。`) + "對調日子、搬地點、換酒店都可以直接喺下面講。"
+        : "好似同秘書講嘢咁，喺下面打你想點：對調日子、搬地點、刪地點、改時間、換酒店、重新排都得，AI 會列出要做咩，你撳「照做」就幫你改好。"}</p>
+      ${aiHubHtml(ctx || aiHubDay(), !!ctx)}
+      ${ctx ? `<div class="dai-form">
+        ${others.length ? `
+          <p class="picker-label">仲想埋埋邊幾日一齊諗？</p>
+          <div class="daypick daypick-compact">
+            ${others.map(d => `
+              <label class="daypick-check" style="--lc:${dayColorVar(d.id)}">
+                <input type="checkbox" data-dayai-pick="${d.id}">
+                <span class="bullet"></span>
+                <span class="dcode">Day ${d.id.replace('day','')}</span>
+                <span>${esc(d.title)}</span>
+              </label>`).join("")}
+          </div>` : ""}
+        <p class="picker-label">想呢日點？（可以揀幾個，或者自己打）</p>
+        <div class="chips1" id="dayai-wants">${DAY_WANTS.map(w => `<button type="button" class="pfchip" data-want="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+      </div>` : ""}
       <div class="ai-out" id="ai-out"></div>
       <div class="ai-chat" id="ai-chat"></div>
       <div class="askrow">
-        <input class="input" id="ai-q" placeholder="叫 AI 做嘢或者問嘢，例如：Day 2 同 Day 3 對調" enterkeyhint="send">
+        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
         <button class="btn primary" data-ai="ask">問</button>
       </div>
+      ${ctx ? `<p class="sec-sub" style="margin-top:6px;">留空都得，AI 會自己睇住辦。</p>` : ""}
       <div class="ai-foot">
         <button class="btn" id="ai-new" hidden>${icon("plus")}新對話</button>
         <button class="btn" id="go-notes">睇返問過啲咩</button>
@@ -13775,7 +13793,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         chat.innerHTML = "";
         aiChat.turns.forEach(t => { const el = document.createElement("div"); el.className = "ai-turn"; chat.append(el); paintTurn(t, el); });
         fresh.hidden = !aiChat.turns.length;
-        q.placeholder = aiChat.turns.length ? "繼續講…（會記得上面講過嘅）" : "叫 AI 做嘢或者問嘢，例如：Day 2 同 Day 3 對調";
+        q.placeholder = aiChat.turns.length && !ctx ? "繼續講…（會記得上面講過嘅）" : askHint;
       };
       paintChat();
       fresh.addEventListener("click", () => { aiChatReset(); paintChat(); out.innerHTML = ""; q.focus(); });
@@ -13787,7 +13805,31 @@ ${stayBlock}${dayBlocks}${secBlocks}
         stopBusy = busyIn(out, { steps:[what || "AI 諗緊"], hint:"大約 10-30 秒，睇下要睇幾多資料。" });
       };
 
-      const hubDay = aiHubDay();
+      const hubDay = ctx || aiHubDay();
+      const form = layer.querySelector(".dai-form");
+      // a tapped want goes into the box (and comes out again on a second tap)
+      layer.querySelectorAll("[data-want]").forEach(w => w.addEventListener("click", () => {
+        const parts = q.value.split(/[、，,]\s*/).map(x => x.trim()).filter(Boolean);
+        const k = parts.indexOf(w.dataset.want);
+        if (k >= 0) parts.splice(k, 1); else parts.push(w.dataset.want);
+        q.value = parts.join("、");
+        w.classList.toggle("on", k < 0);
+      }));
+      // the day's own planner, as a turn of this sheet
+      const planDay = (asked) => {
+        const picked = [ctx, ...others.filter(d => layer.querySelector(`[data-dayai-pick="${d.id}"]`)?.checked)];
+        const btn = layer.querySelector('[data-ai="ask"]');
+        const el = document.createElement("div"); el.className = "ai-turn dai-turn";
+        chat.append(el);
+        q.value = ""; layer.querySelectorAll("[data-want].on").forEach(w => w.classList.remove("on"));
+        if (form) form.hidden = true;
+        btn.disabled = true;
+        el.scrollIntoView({ block: "start" });
+        return runDayPlanIn(el, picked, asked, {
+          done: () => { btn.disabled = false; },
+          reask: () => { el.remove(); if (form) form.hidden = false; q.focus(); },
+        });
+      };
       layer.querySelectorAll("[data-hub]").forEach(b => b.addEventListener("click", () => {
         if (!hubDay) return;
         if (b.dataset.hub === "plan") openDayAiSheet(hubDay);
@@ -13822,7 +13864,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
             await commitLiveResult(act, r, note => { if (out.isConnected) out.innerHTML = html + note; });
           } else if (act === "ask"){
             const question = q.value.trim();
-            if (!question || b.disabled){ q.focus(); return; }
+            if (b.disabled) return;
+            if (ctx && wantsDayPlan(question, ctx)){ await planDay(question); return; }
+            if (!question){ q.focus(); return; }
             const history = aiChat.turns.slice(-6).map(t => ({ q: t.q, a: t.a }));
             const el = document.createElement("div"); el.className = "ai-turn";
             el.innerHTML = `<div class="ai-q">${esc(question)}</div><div class="ai-msg qa-a"></div>`;
@@ -13833,12 +13877,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
             let r;
             try {
               // the secretary first: it answers and says what to change
-              r = await callAi({ action:"assistant", question, here: dayById(state.view) ? state.view : "", today: (todayDay() || {}).id || "", itinerary: state.snapshot, history },
+              const also = ctx ? others.filter(d => layer.querySelector(`[data-dayai-pick="${d.id}"]`)?.checked).map(d => d.id) : [];
+              r = await callAi({ action:"assistant", question: question + (also.length ? `\n（同埋一齊諗：${also.map(id => "Day " + id.replace("day", "")).join("、")}）` : ""),
+                here: ctx ? ctx.id : dayById(state.view) ? state.view : "", today: (todayDay() || {}).id || "", itinerary: state.snapshot, history },
                 { title: "AI 秘書覆咗你", body: question.slice(0, 60) });
               if (r && r.error === "Unknown action"){
                 // an older server: the old way, which can only talk
-                const intent = tripIntent(question, dayById(state.view));
+                const intent = tripIntent(question, ctx || dayById(state.view));
                 if (intent){ stop(); b.disabled = false; el.remove(); if (await runTripIntent(intent, question)) return; }
+                if (ctx){ stop(); b.disabled = false; el.remove(); q.value = question; await planDay(question); return; }
                 r = await callAi({ action:"ask", question: question + REC_HINT, itinerary: state.snapshot, history },
                   { title: "AI 答咗你", body: question.slice(0, 60) });
                 if (!el.isConnected) chat.append(el);
@@ -13877,8 +13924,11 @@ ${stayBlock}${dayBlocks}${secBlocks}
           }
         } catch (e){ out.innerHTML = `<div class="ai-msg">出咗問題：${esc(e.message)}</div>`; }
       }));
+      // opened to do one thing straight away (落雨版), or with words ready
+      if (opts.ask){ q.value = opts.ask; if (opts.auto) layer.querySelector('[data-ai="ask"]').click(); }
     });
-  });
+  }
+  $("#btn-ai").addEventListener("click", () => openAiSheet());
 
   // ==================================================================
   // ASKED / ANSWERED — its own page, so a long history stays readable

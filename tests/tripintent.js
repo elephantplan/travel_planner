@@ -61,7 +61,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     const { p, errs, saved, calls } = await boot();
     await p.evaluate(() => document.querySelector('[data-go="day1"]').click()); await p.waitForTimeout(500);
     await p.locator('#dayai').click(); await p.waitForTimeout(300);
-    await p.fill('#dayai-q', '同第3日對調'); await p.locator('#dayai-go').click();
+    await p.fill('#ai-q', '同第3日對調'); await p.locator('[data-ai="ask"]').click();
     await p.waitForTimeout(1200);
     const s = last(saved);
     ok('兩日成日對調咗', s && s.days[0].title === '聖水洞・咖啡一日' && s.days[2].title === '抵達・明洞落腳' && stops(s, 'day3').includes('明洞餃子'), s && s.days.map(d => d.title));
