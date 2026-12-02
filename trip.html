@@ -2465,7 +2465,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-02-5";
+  const BUILD = "2026-12-02-6";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8148,7 +8148,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         <button type="button" class="btn primary" data-pick="${esc(k)}" data-kind="${kind}" aria-label="揀「${esc(title)}」">${kind === "eat" ? "揀呢間" : "揀呢個"}</button>
       </div>
       <div class="sc-facts">${[p.hyaku ? `<b class="sw-hy">${icon("star")}${esc(p.hyaku)}</b>` : p.unverified ? `<b class="sw-unv">AI 推介・未經 Google 核實</b>` : p.famous ? `<b class="sw-hy">${icon("star")}名店</b>` : "", label ? esc(label) : "",
-        Number.isFinite(p.rating) ? `${icon("star")}<b>${p.rating.toFixed(1)}</b>（${(p.ratingCount || 0).toLocaleString()} 人評）` : "",
+        Number.isFinite(p.rating) ? `${icon("star")}<b>${p.rating.toFixed(1)}</b>${p.ratingCount > 0 ? `（${p.ratingCount.toLocaleString()} 人評）` : ""}` : "",
         Number.isFinite(p.price) && p.price > 0 ? "$".repeat(p.price) : ""].filter(Boolean).join("・")}</div>
       ${p.walk ? `<div class="sc-where">${p.onTheWay ? `<span class="sc-way">順路</span>` : ""}${p.nearName ? `離「${esc(p.nearName)}」行 ${p.walk} 分鐘` : `行 ${p.walk} 分鐘`}</div>` : ""}
       ${p.fit ? `<p class="sc-fit">${icon("check")}${esc(p.fit)}</p>` : ""}
@@ -8359,7 +8359,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           <span class="sw-flag" aria-hidden="true"></span>
           <div class="sc-top"><a class="sc-n" href="${esc(g)}" target="_blank" rel="noopener">${esc(p.name_zh || p.name)}${p.name_zh && p.name_zh !== p.name ? `<small>${esc(p.name)}</small>` : ""}</a></div>
           <div class="sc-facts">${[c ? esc(c.name) : "", p.hyaku ? `<b class="sw-hy">${esc(p.hyaku)}</b>` : p.unverified ? `<b class="sw-unv">未經 Google 核實</b>` : p.famous ? `<b class="sw-hy">名店</b>` : "",
-            Number.isFinite(p.rating) ? `${icon("star")}<b>${p.rating.toFixed(1)}</b>（${(p.ratingCount || 0).toLocaleString()} 人評）` : "",
+            Number.isFinite(p.rating) ? `${icon("star")}<b>${p.rating.toFixed(1)}</b>${p.ratingCount > 0 ? `（${p.ratingCount.toLocaleString()} 人評）` : ""}` : "",
             Number.isFinite(p.price) && p.price > 0 ? "$".repeat(p.price) : "", p.walk ? `行 ${p.walk} 分鐘` : ""].filter(Boolean).join("・")}</div>
           ${p.openNote ? `<div class="sw-open">${icon("check")}${esc(p.openNote)}</div>` : ""}
           ${p.fit ? `<p class="sc-fit">${icon("check")}${esc(p.fit)}</p>` : ""}
@@ -8864,6 +8864,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         sheet.querySelector("#ins-nearres").innerHTML = "";
         sheetToTop(form);
       });
+      const shown = new Set();   // placeIds already offered, skipped by 「搵過第啲」
       const run = async () => {
         if (go.disabled) return;
         const out = sheet.querySelector("#ins-nearres");
@@ -8884,8 +8885,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         let list;
         try {
           const searchAt = points => kind === "eat"
-            ? searchRestaurants(points, { ...o, want: w }, { skip: [...onDay], day })
-            : searchInsertSuggestions(points, kind, [...onDay], [], w, { near: o.near, kids: o.kids });
+            ? searchRestaurants(points, { ...o, want: w }, { skip: [...onDay, ...shown], day })
+            : searchInsertSuggestions(points, kind, [...onDay, ...shown], [], w, { near: o.near, kids: o.kids });
           list = areas.length ? await searchInsertAreas(areas, searchAt) : await searchAt(anchors);
           if (!list) list = Object.assign([], { failed: "timeout" });
         } catch (_) {
@@ -8901,12 +8902,19 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const paint = () => {
           out.innerHTML = list.length
             ? `<div class="nearlist">${list.map((p, k) => { const id = `${kind}-${k}`; found[id] = p; return suggestRowHtml(p, id, kind); }).join("")}</div>
-               <p class="hint">${hyakuOnly ? "百名店資料由 AI 搜尋，位置以 Google 地圖配對。價錢、親子設施同排隊時間可以向餐廳確認。" : "由 Google 上面評分高嘅地方揀，介紹係 AI 睇 Google 評論整理，去之前自己再睇下。"}</p>`
+               <p class="hint">${hyakuOnly ? "百名店資料由 AI 搜尋，位置以 Google 地圖配對。價錢、親子設施同排隊時間可以向餐廳確認。" : "由 Google 上面評分高嘅地方揀，介紹係 AI 睇 Google 評論整理，去之前自己再睇下。"}</p>
+               <div class="sheet-row ins-again"><button type="button" class="btn" data-ins-more>${icon("refresh")}都唔啱，搵過第啲</button><button type="button" class="btn" data-ins-edit>${icon("pencil")}改要求</button></div>`
             : list.areaNote ? `<p class="hint" role="status">${esc(list.areaNote)}</p>`
             : list.failed ? `<p class="hint" role="status">${list.failed === "timeout" ? "搜尋等得太耐，請再試一次。" : "搜尋暫時失敗，請再試一次。"}</p>`
             : hyakuOnly ? `<p class="hint">附近搵唔到符合條件嘅百名店。試吓改菜式或者放寬距離。</p>`
             : `<p class="hint">附近冇搵到啱${w ? `「${esc(w)}」` : ""}嘅${SUG_KIND[kind]}。試吓改少啲要求、揀另一類，或者去「自己搵」。</p>`;
           if (list.length && list.areaNote) out.insertAdjacentHTML("afterbegin", `<p class="hint">${esc(list.areaNote)}</p>`);
+          out.querySelector("[data-ins-more]")?.addEventListener("click", () => {
+            // the ones just shown are left out of the next look
+            list.forEach(p => { if (p.placeId) shown.add(p.placeId); });
+            run();
+          });
+          out.querySelector("[data-ins-edit]")?.addEventListener("click", () => sheet.querySelector("#ins-edit").click());
           out.querySelectorAll("[data-pick]").forEach(button => button.addEventListener("click", () => {
             if (pickedPlace) return;
             const p = found[button.dataset.pick];
@@ -8937,6 +8945,13 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           }));
         };
         paint();                                   // Google's list first, straight away
+        // 百名店 kept from before carry Google's stars but not how many
+        // people rated them: looked up once, then shown
+        const noCount = list.filter(p => p.placeId && Number.isFinite(p.rating) && !(p.ratingCount > 0));
+        if (noCount.length) runBounded(noCount, 4, async p => {
+          const r = await withTimeout(callAi({ action: "place-rating", placeId: p.placeId }), 15000, null).catch(() => null);
+          if (r && r.ratingCount > 0){ p.ratingCount = r.ratingCount; if (Number.isFinite(r.rating)) p.rating = r.rating; }
+        }).then(() => { if (out.isConnected && runId === run.n && !pickedPlace && noCount.some(p => p.ratingCount > 0)) paint(); });
         const scroller = out.closest(".sheet");
         if (scroller) scroller.scrollTop += out.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 56;
         if (list.length && await briefsFor(list, kind) && out.isConnected && runId === run.n && !pickedPlace) paint();
@@ -15911,7 +15926,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
           }));
           if (best && best.m > 3000) return;          // nowhere near the plan
           items.push({ name_jp: h.name_jp || p.name, name_zh: h.name_zh || "", genre: h.genre || "", award: h.award || "", why: h.why || "",
-            placeId: p.placeId, lat: p.lat, lng: p.lng, rating: p.rating, dayId: best ? best.dayId : "", near: best ? best.near : "", meters: best ? best.m : null });
+            placeId: p.placeId, lat: p.lat, lng: p.lng, rating: p.rating, ratingCount: p.ratingCount, dayId: best ? best.dayId : "", near: best ? best.near : "", meters: best ? best.m : null });
         } catch (_){}
       });
       const seen = new Set();

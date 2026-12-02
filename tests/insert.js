@@ -85,6 +85,12 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('講明順路同行幾耐', /順路/.test(st2) && /離「景福宮」行 6 分鐘/.test(st2));
   ok('有介紹同必食', /人氣參雞湯老店/.test(st2) && /必食/.test(st2) && /原隻人參雞湯/.test(st2));
   ok('可以撳去 Google 睇相同評論', await sh.locator('.sugcard a[href*="google.com/maps"]').count() >= 1);
+  ok('名單下面有「搵過第啲」同「改要求」', await sh.locator('[data-ins-more]').count() === 1 && await sh.locator('[data-ins-edit]').count() === 1);
+  const n0 = near.length;
+  await sh.locator('[data-ins-more]').click();
+  await p.waitForTimeout(900);
+  const q1 = near[n0] || {};
+  ok('再搵一次，唔要啱啱見過嗰幾間', q1.kind === 'eat' && (q1.skip || []).includes('pN1') && q1.want === '參雞湯', q1);
   await sh.locator('.sugcard', { hasText: '土俗村參雞湯' }).first().locator('[data-pick]').click();
   await p.waitForTimeout(1700);
   const last = () => { const x = [...saved].reverse().find(v => v.snapshot); return x && x.snapshot; };
