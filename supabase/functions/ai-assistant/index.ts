@@ -201,19 +201,39 @@ function getFallbackModel(): string {
 }
 const isOverloaded = (e: unknown) => /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(String(e));
 
-async function callGeminiOnce(apiKey: string, prompt: string, opts?: { json?: boolean; label?: string; model?: string }): Promise<string> {
+type GemOpts = { json?: boolean; label?: string; model?: string; timeoutMs?: number; deadline?: number; fast?: boolean };
+async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): Promise<string> {
   const model = opts?.model || getTextModel();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const generationConfig: Record<string, unknown> = {};
   if (opts?.json) generationConfig.responseMimeType = "application/json";
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      ...(Object.keys(generationConfig).length ? { generationConfig } : {}),
-    }),
-  });
+  // a chat answer doesn't need long thinking, and long thinking is most of
+  // the wait (15-50s per answer before this)
+  if (opts?.fast) generationConfig.thinkingConfig = { thinkingLevel: "low" };
+  // A busy model can sit on a request for most of a minute before saying
+  // 503. With a time limit, a slow try ends early and counts as "busy", so
+  // the next key or the fallback model still gets its turn in time.
+  let ms = opts?.timeoutMs || 0;
+  if (opts?.deadline) ms = Math.min(ms || Infinity, opts.deadline - Date.now());
+  if (opts?.deadline && ms < 3000) throw new Error(`Gemini error 503 (model=${model}): TIMEOUT no time left`);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        ...(Object.keys(generationConfig).length ? { generationConfig } : {}),
+      }),
+      ...(ms && isFinite(ms) ? { signal: AbortSignal.timeout(ms) } : {}),
+    });
+  } catch (e) {
+    if (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError")) {
+      console.error(`Gemini text call slow (model=${model}, ${opts?.label || "key ?"}): no answer in ${Math.round(ms / 1000)}s`);
+      throw new Error(`Gemini error 503 (model=${model}): TIMEOUT after ${Math.round(ms / 1000)}s`);
+    }
+    throw e;
+  }
   if (!res.ok) {
     const errText = await res.text();
     // Logged raw (not just the friendly-message version) so a real quota-vs-
@@ -223,6 +243,8 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: { json?: bo
     // request-level logs available via the dashboard/MCP tools only show
     // status codes, never stdout, so friendlyGeminiError() below needs the
     // model+quotaId in the error itself to ever surface them to the user.
+    // a model that doesn't take the thinking setting: ask again without it
+    if (opts?.fast && res.status === 400 && /thinking/i.test(errText)) return callGeminiOnce(apiKey, prompt, { ...opts, fast: false });
     console.error(`Gemini text call failed (model=${model}, ${opts?.label || "key ?"}): ${res.status} ${errText.slice(0, 500)}`);
     throw new Error(`Gemini error ${res.status} (model=${model}): ${errText.slice(0, 300)}`);
   }
@@ -237,15 +259,19 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: { json?: bo
   const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
   return text || "（AI冇回覆內容）";
 }
-async function callGemini(apiKeys: string[], prompt: string, opts?: { json?: boolean }): Promise<string> {
+async function callGemini(apiKeys: string[], prompt: string, opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean }): Promise<string> {
   let lastErr: unknown = new Error("Gemini key 未設定");
+  const o: GemOpts = { json: opts?.json, fast: opts?.fast, timeoutMs: opts?.timeoutMs, deadline: opts?.budgetMs ? Date.now() + opts.budgetMs : undefined };
   // "key 2/2" in the log (never the key itself) shows which secret failed
   for (const [i, apiKey] of apiKeys.entries()) {
     try {
-      return await callGeminiOnce(apiKey, prompt, { ...opts, label: `key ${i + 1}/${apiKeys.length}` });
+      return await callGeminiOnce(apiKey, prompt, { ...o, label: `key ${i + 1}/${apiKeys.length}` });
     } catch (e) {
       lastErr = e;
       if (!isRetryableError(e)) throw e;   // not quota/overload — another key won't help
+      // the model itself is busy (not this key's quota): another key on the
+      // same model is busy too, so go straight to the fallback model
+      if (isOverloaded(e) && getFallbackModel()) break;
     }
   }
   // every key said the model is busy: try the fallback model once per key
@@ -253,7 +279,7 @@ async function callGemini(apiKeys: string[], prompt: string, opts?: { json?: boo
   if (fb && isOverloaded(lastErr)) {
     for (const [i, apiKey] of apiKeys.entries()) {
       try {
-        return await callGeminiOnce(apiKey, prompt, { ...opts, model: fb, label: `fallback key ${i + 1}/${apiKeys.length}` });
+        return await callGeminiOnce(apiKey, prompt, { ...o, model: fb, label: `fallback key ${i + 1}/${apiKeys.length}` });
       } catch (e) {
         if (!isRetryableError(e)) break;   // e.g. the fallback name is wrong: report the original busy error
       }
@@ -1031,7 +1057,7 @@ async function handle(req: Request): Promise<Response> {
 - 要改嘅嘢牽涉時間（例如搭車返東京、去機場、倒數），要對返行程入面嘅時間同航班，唔好排到時間撞。\n- reply 用廣東話、純文字、唔好 markdown，1-4 句：有 actions 就講你會幫佢做咩；冇就直接答。如果推介具體地點，每個一行，格式「【推介】中文名｜當地語言名｜一句介紹｜Day 幾｜放喺邊個地點之後」；放喺邊度要跟時間次序，晚餐要放喺夜晚活動（倒數、夜景、祭典）之前嗰個地點後面，唔好放喺夜晚活動後面。\n- 用戶問「係咪應該…」「…好啲？」而你覺得應該改，就喺 reply 講原因，同時出埋相應 actions（例如刪走舊晚餐、加新晚餐），佢撳「照做」就得，唔使佢再講多次。\n\n只回覆一個JSON物件（唔好有其他文字、唔好 code fence）：\n{"reply":"...","actions":[]}`;
       let aiText: string;
       try {
-        aiText = await callGemini(apiKeys, prompt, { json: true });
+        aiText = await callGemini(apiKeys, prompt, { json: true, fast: true, timeoutMs: 40000, budgetMs: 66000 });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
       }

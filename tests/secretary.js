@@ -140,6 +140,23 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     ok('冇 JS error', !errs.length, errs);
   }
 
+  console.log('\nH. AI 塞車答唔到：問題留低，撳「再問一次」再問');
+  {
+    let n = 0;
+    const { p, errs, calls } = await boot(() => (++n === 1 ? { ok: false, message: 'Google 而家好多人用緊' } : { ok: true, reply: '早啲去就唔使排。', actions: [] }));
+    await say(p, '明洞幾點去好？');
+    const t = await p.locator('.ai-turn').last().innerText();
+    ok('問題仲喺度、講咗出咩事', /明洞幾點去好/.test(t) && /好多人用緊/.test(t), t);
+    ok('有「再問一次」', await p.locator('[data-ai-retry]').count() === 1);
+    await p.locator('[data-ai-retry]').click();
+    await p.waitForSelector('.ai-turn .qa-a:not(:empty)', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    const all = await p.locator('.ai-turn').allInnerTexts();
+    ok('再問到答案，冇重複嘅問題', all.length === 1 && /早啲去/.test(all[0]) && /明洞幾點去好/.test(all[0]), all);
+    ok('問咗兩次', calls.filter(c => c.action === 'assistant').length === 2);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
   console.log('\nE. 推介晚餐唔會放喺倒數後面；答案冇多餘空行');
   {
     const { p, errs } = await boot(() => ({ ok: true, reply: '可以返東京食。\n\n【推介】今半｜今半｜壽喜燒晚餐，食完去倒數｜Day 2｜跨年倒數\n【推介】天丼店｜天丼｜晚餐｜Day 2｜跨年倒數\n\n記得訂位。', actions: [] }),

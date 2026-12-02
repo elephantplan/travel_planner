@@ -1762,6 +1762,8 @@ body.readonly .sechide{display:none;}
 .ai-turn{display:flex;flex-direction:column;gap:6px;}
 .ai-q{align-self:flex-end;max-width:88%;padding:9px 13px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--gold) 18%,var(--surface));color:var(--ink);font-size:14.5px;line-height:1.5;white-space:pre-wrap;}
 .ai-turn .qa-a{margin:0;border:0;background:none;padding:2px 2px 0;font-size:14.5px;line-height:1.75;color:var(--ink);}
+.ai-turn .ai-fail{color:var(--muted);font-size:14px;line-height:1.6;}
+.ai-turn .ai-retry{margin-top:8px;}
 .ai-turn .qa-a .aibusy{margin-top:0;}
 .ai-turn .qa-a .aibusy-note{display:none;}
 .ai-turn .qa-a .qa-rec{margin:8px 0;}
@@ -2463,7 +2465,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-02-4";
+  const BUILD = "2026-12-02-5";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -2868,7 +2870,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     // Bail well before the platform's own ~150s kill, which closes the socket
     // with no status and no CORS header — i.e. silently, with nothing to show.
     // a day plan is the longest answer the AI writes, and a busy model is slow
-    const waitMs = body.action === "day-plan" ? 120000 : 60000;
+    const waitMs = body.action === "day-plan" ? 120000 : body.action === "assistant" ? 75000 : 60000;
     const timer = setTimeout(() => ctl.abort(), waitMs);
     let res;
     try {
@@ -2882,7 +2884,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       res = await fetch(kept ? SUPABASE_URL + "/functions/v1/trip-import" : FUNCTIONS_URL, { method:"POST", headers: sbHeaders(), body: JSON.stringify(body), signal: ctl.signal });
     } catch (e){
       if (e && e.name === "AbortError"){
-        throw new Error(`AI 諗咗超過 ${waitMs / 1000} 秒都未有回音，可能係 Gemini 塞緊車。等一陣再撳多次。`);
+        throw new Error(`AI 等咗 ${waitMs / 1000} 秒都未答到，Google 嗰邊而家好多人用緊。等一陣再試多次。`);
       }
       if (e instanceof TypeError){
         // NOT the same story as a dead database — the page itself is clearly
@@ -13890,6 +13892,17 @@ ${stayBlock}${dayBlocks}${secBlocks}
                   { title: "AI 答咗你", body: question.slice(0, 60) });
                 if (!el.isConnected) chat.append(el);
               }
+              if (r && r.ok === false && !r.reply && !r.aiSummary) throw new Error(r.message || "AI 今次答唔到。");
+            }
+            catch (e){
+              // keep the question where it was, say what went wrong under it,
+              // and one tap asks it again
+              stop(); b.disabled = false;
+              const a = el.querySelector(".qa-a");
+              a.innerHTML = `<div class="ai-fail">${esc(e.message || "出咗問題")}</div><button type="button" class="btn ai-retry" data-ai-retry>再問一次</button>`;
+              a.querySelector("[data-ai-retry]").addEventListener("click", () => { el.remove(); q.value = question; b.click(); });
+              if (!q.value) q.value = question;
+              return;
             }
             finally { stop(); b.disabled = false; }
             const actions = (r && Array.isArray(r.actions)) ? r.actions : [];
