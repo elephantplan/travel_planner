@@ -901,6 +901,11 @@ img{max-width:100%;}
 .inshotel .i{color:var(--gold);flex:none;} .inshotel span{display:flex;flex-direction:column;min-width:0;}
 .inshotel b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ovtools{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap;}
+.planall{margin:14px 0 6px;padding:16px;border-radius:var(--r-md);border:1.5px solid color-mix(in srgb,var(--accent) 55%,var(--rule));background:color-mix(in srgb,var(--accent) 7%,var(--surface));}
+.planall h2{margin:0 0 4px;font-size:18px;color:var(--ink);}
+.planall-sub{margin:0 0 12px;font-size:13.5px;line-height:1.6;color:var(--ink-soft);}
+.planall-l{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;}
+.planall .textarea{width:100%;box-sizing:border-box;margin-bottom:10px;font-size:15px;line-height:1.6;}
 .ovtools .ovupdate{flex:1 1 220px;} .ovtools .ovpush{flex:0 0 auto;}
 .ovpush.on{border-color:var(--gold);color:var(--gold);}
 .pushhow{border:1px solid var(--rule);border-radius:var(--r-sm);padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.6;}
@@ -2448,7 +2453,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-01-2";
+  const BUILD = "2026-12-02-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -5766,6 +5771,56 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     </section>`;
   }
 
+  // The want they wrote when making the trip lives at the end of tripBrief,
+  // after a fixed opening sentence; split it so only their words are edited.
+  const BRIEF_HEAD = /^你係一個廣東話（香港口語）旅遊助理，幫緊去 [^\n]*?嘅一次旅行。/;
+  function tripWants(d){
+    const b = briefText(d), m = b.match(BRIEF_HEAD);
+    return m ? { head: m[0], text: b.slice(m[0].length).trim() } : { head: "", text: b };
+  }
+  function emptyDayIds(d){ return (d.days || []).filter(x => !(x.items || []).some(i => i.kind === "stop")).map(x => x.id); }
+  // Days with nothing on them (the first plan died, or was never run): say so
+  // on the overview, show what was asked for, and plan them in one tap.
+  function planAllCardHtml(d){
+    if (state.readonly || state.planningAll) return "";
+    const ids = emptyDayIds(d);
+    if (!ids.length || (state.genStatus && Object.keys(state.genStatus).length)) return "";
+    const all = ids.length === d.days.length, w = tripWants(d);
+    return `<section class="planall" aria-label="未排嘅日子">
+      <h2>${all ? "行程仲未排" : `${ids.length} 日仲係空白`}</h2>
+      <p class="planall-sub">${all ? `${d.days.length} 日都未有地點。` : `${ids.map(id => "Day " + id.replace("day", "")).join("、")} 未有地點，其他日唔會郁。`}AI 會跟住下面嘅要求排，想改就直接改。</p>
+      <label class="planall-l" for="planall-want">你嘅要求</label>
+      <textarea class="textarea" id="planall-want" rows="4" placeholder="例如：2 大 1 小，想食海鮮同行街，唔好太趕">${esc(state.planAllDraft != null ? state.planAllDraft : w.text)}</textarea>
+      <button type="button" class="btn primary wide" id="planall-go">${icon("sparkle")}AI 排${all ? "全部行程" : `晒呢 ${ids.length} 日`}</button>
+    </section>`;
+  }
+  async function planAllEmpty(want){
+    const d = state.snapshot, w = tripWants(d);
+    want = String(want || "").trim();
+    if (want !== w.text){
+      d.tripBrief = (w.head || (defaultTripBrief(d) + "\n")) + want;
+      await saveNow("改咗行程要求", true);
+    }
+    const ids = emptyDayIds(d);
+    if (!ids.length) return;
+    state.planningAll = true; state.planAllDraft = null; state.genEmpty = []; state.areaPlan = {};
+    render();
+    const say = msg => genBanner(msg);
+    genBanner(`AI 跟住你嘅要求排緊 ${ids.length} 日…可以留喺呢版等`);
+    try {
+      await generateTripFromScratch(say, ids);
+      if (!(d.stays || []).length) await recommendAccommodation(say);
+      await recommendStandardSections(say);
+      await saveNow(`AI 排好咗 ${ids.length} 日行程`);
+      const left = emptyDayIds(d).filter(id => ids.includes(id));
+      genBanner(left.length
+        ? `排好咗，但 ${left.map(id => "Day " + id.replace("day", "")).join("、")} AI 太忙未排到，主頁再撳一次「AI 排」就得。`
+        : "排好咗，可以逐日睇同再微調。", { done: true });
+    } catch (e){
+      genBanner("排嘅時候出咗問題：" + e.message + "（排好咗嘅已經存低，主頁再撳一次就會補返其餘）", { done: true });
+    } finally { state.planningAll = false; render(); }
+    setTimeout(() => genBanner(null), 8000);
+  }
   function overviewHtml(){
     const d = state.snapshot;
     const m = d.meta || {};
@@ -5790,7 +5845,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
             }${st.more ? `<span class="dayline-more">＋${st.more}</span>` : ""}</span>` : ""}
             <span class="dayline-count">${state.genStatus && state.genStatus[day.id] === "doing" ? `<span class="spin"></span>AI 排緊呢日…`
               : state.genStatus && state.genStatus[day.id] === "wait" && !count ? "等緊排…"
-              : !count && state.genEmpty && state.genEmpty.includes(day.id) ? `<span class="dayline-miss">AI 太忙未排到，撳入去「AI 諗行程」補返</span>`
+              : !count && state.genEmpty && state.genEmpty.includes(day.id) ? `<span class="dayline-miss">AI 太忙未排到，上面撳「AI 排」補返</span>`
               : `${count} 站`}</span>
           </span>
         </button>`;
@@ -5831,6 +5886,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 
       ${todayCardHtml(d)}
       ${offlineRowHtml(d)}
+      ${planAllCardHtml(d)}
       <nav class="linemap" aria-label="每一日">
         ${lines}
       </nav>
@@ -6790,6 +6846,10 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   }
 
   function wireOverview(){
+    const pa = document.getElementById("planall-go");
+    if (pa) pa.addEventListener("click", () => planAllEmpty(document.getElementById("planall-want").value));
+    const pw = document.getElementById("planall-want");
+    if (pw) pw.addEventListener("input", () => { state.planAllDraft = pw.value; });
     const upd = document.getElementById("ov-update");
     if (upd) upd.addEventListener("click", openUpdateFromSource);
     const pb = document.getElementById("ov-push");
@@ -14811,9 +14871,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (f.budget === "HK$800 以下") snap.meta.budget = "慳";
     snap.factsLearned = true;
   }
-  async function generateTripFromScratch(onProgress){
+  async function generateTripFromScratch(onProgress, only){
     await learnTripFacts(onProgress);
-    const blankDayIds = state.snapshot.days.filter(d => !(d.items || []).length).map(d => d.id);
+    const blankDayIds = only || state.snapshot.days.filter(d => !(d.items || []).length).map(d => d.id);
     await planAreas(blankDayIds, onProgress);
     await generateDaysFor(blankDayIds, onProgress);
     // anything still empty gets one more go, a day at a time
