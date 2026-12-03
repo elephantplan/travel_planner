@@ -278,11 +278,11 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
 // starts once the budget is spent, so a busy Google can't eat the wait that
 // the app on the phone gives up after.
 async function callGemini(apiKeys: string[], prompt: string,
-  opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean; search?: boolean }): Promise<string> {
+  opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean; search?: boolean; models?: string[] }): Promise<string> {
   let firstErr: unknown = null, lastErr: unknown = new Error("Gemini key 未設定");
   const o: GemOpts = { json: opts?.json, fast: opts?.fast, search: opts?.search, timeoutMs: opts?.timeoutMs ?? 45000,
     deadline: Date.now() + (opts?.budgetMs ?? 55000) };
-  const models = [getTextModel(), ...fallbackModels()];
+  const models = opts?.models?.length ? opts.models : [getTextModel(), ...fallbackModels()];
   for (const [mi, model] of models.entries()) {
     for (const [i, apiKey] of apiKeys.entries()) {
       if (o.deadline! - Date.now() < 4000) throw firstErr || lastErr;
@@ -1027,7 +1027,7 @@ async function handle(req: Request): Promise<Response> {
           const prompt = `${brief}\n\n根據以下天氣資料，用廣東話（香港口語）寫一段簡短（3-4句）嘅穿搭同行程提示俾佢哋參考：\n${summary}`;
           // the forecast itself is already here; the advice is a nice-to-have,
           // so it gets a short wait and the forecast goes back regardless
-          const aiText = await callGemini(apiKeys, prompt, { fast: true, timeoutMs: 12000, budgetMs: 22000 });
+          const aiText = await callGemini(apiKeys, prompt, { fast: true, timeoutMs: 10000, budgetMs: 22000, models: [getTextModel(), "gemini-3.5-flash-lite", ...fallbackModels()] });
           return json({ ok: true, raw: weather, summary, aiSummary: aiText });
         } catch (e) {
           return json({ ok: true, raw: weather, summary, aiSummary: null, aiNotice: friendlyGeminiError(e) });
@@ -1055,12 +1055,13 @@ async function handle(req: Request): Promise<Response> {
 唔好用 markdown 符號，分點就每點開新一行用「・」開頭，350 字以內。`;
       try {
         let aiText = "";
-        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 25000, budgetMs: 42000 }); }
+        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 30000, budgetMs: 44000 }); }
         catch (e) {
           // search not available right now (quota or busy): still answer, from
           // what the model knows, and say it isn't live
           aiText = await callGemini(apiKeys, prompt.replace("請用 Google 搜尋最新資料（今季嘅紅葉／銀杏／櫻花見頃報告、今日或者呢個星期嘅狀況），", "（暫時冇得上網搜尋，用你知嘅歷年規律估，開頭講明唔係即時資料）"),
-            { fast: true, timeoutMs: 12000, budgetMs: 14000 });
+            // the lite model: least asked-for, answers in a second or two
+            { fast: true, timeoutMs: 8000, budgetMs: 12000, models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", getTextModel()] });
         }
         return json({ ok: true, aiSummary: aiText });
       } catch (e) {
