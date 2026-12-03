@@ -108,6 +108,30 @@ const label = d => `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}�
     await p.close();
   }
 
+  console.log('\nA2. 冇寫時間嘅酒店喺晚餐之前：下一站係酒店');
+  {
+    const now = new Date(), start = new Date(now); start.setDate(now.getDate() - 1);
+    const end = new Date(now); end.setDate(now.getDate() + 1);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    let first = '', third = '';
+    const { p, errs } = await boot(c => {
+      c.meta.dateStart = iso(start); c.meta.dateEnd = iso(end);
+      c.days.forEach((d, i) => { const x = new Date(start); x.setDate(start.getDate() + i); d.date = label(x); });
+      const stops = c.days[1].items.filter(i => i.kind === 'stop');
+      stops.forEach(s => { s.time = ''; });
+      // the first stop already gone by an hour ago, the second has no time,
+      // the last one later today
+      if (nowMin >= 120) stops[0].time = hm(nowMin - 90);
+      stops[stops.length - 1].time = hm(Math.min(1439, nowMin + 120));
+      first = stops[0].title; third = stops[1].title;
+    });
+    const nx = await p.locator('.todaywrap .nextstop').innerText();
+    ok('下一站係冇時間嗰個，唔係跳去之後有時間嗰個', nx.includes(nowMin >= 120 ? third : first), nx);
+    ok('冇 JS 錯誤', errs.length === 0, errs);
+    await p.close();
+  }
+
   console.log('\nB. 營業時間撞期同時間好趕');
   {
     const { p, errs, saved } = await boot(c => {

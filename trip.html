@@ -197,7 +197,7 @@ body{
   font-size:15px;
   line-height:1.7;
   -webkit-font-smoothing:antialiased;
-  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  padding-bottom:0;
   overflow-wrap:break-word;
   /* the page does its own pull-to-refresh, so the browser must not also do
      one (Chrome Android) or rubber-band the whole document away under it */
@@ -290,6 +290,7 @@ img{max-width:100%;}
 }
 
 .wrap{max-width:720px;margin:0 auto;padding:0 18px;}
+#app{min-height:calc(100vh - 64px - env(safe-area-inset-bottom));min-height:calc(100svh - 64px - env(safe-area-inset-bottom));box-sizing:border-box;}
 
 /* ---------- top bar ---------- */
 .topbar{
@@ -1881,16 +1882,17 @@ body.readonly .qa-del{display:none;}
 .buildstamp{margin-top:10px;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-faint);}
 
 .dock{
-  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  /* sticky, not fixed: in the installed iPhone app a fixed bar kept being
+     painted mid-screen after scrolling, and nothing that re-placed it held.
+     A sticky bar is part of the page, scrolled and painted with it, and
+     still sits on the bottom edge of the screen. The negative margin lets
+     its fade overlap the end of the page as before. */
+  position:-webkit-sticky;position:sticky;bottom:0;z-index:60;
+  margin-top:-28px;
   display:flex;gap:8px;align-items:center;justify-content:center;
   padding:10px 16px calc(12px + env(safe-area-inset-bottom));
   background:linear-gradient(to top, var(--paper) 58%, transparent);
   pointer-events:none;
-  /* its own layer: in the installed iPhone app a fixed bar could be left
-     painted mid-screen after a sheet closed or the page re-laid out while
-     scrolling; a composited layer is re-placed by the GPU instead */
-  transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
-  will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;
 }
 .dock > *{pointer-events:auto;}
 .dockbtn{
@@ -2465,7 +2467,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-02-6";
+  const BUILD = "2026-12-03-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -4762,9 +4764,13 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     let last = -1;
     stops.forEach((x, i) => { if (been.has(arriveKey(x))) last = i; });
     if (last >= 0) return stops[last + 1] || null;
-    const timed = stops.filter(x => clockMin(x.time) != null);
-    if (!timed.length) return stops[0];
-    return timed.find(x => clockMin(x.time) + 30 >= nowMin) || null;
+    // a stop with no time (the hotel after landing) counts by its place in
+    // the day: it is still ahead until a timed stop after it has gone by,
+    // so it comes before the timed dinner that follows it
+    const tm = x => clockMin(x.time);
+    let passed = -1;
+    stops.forEach((x, i) => { if (tm(x) != null && tm(x) + 30 < nowMin) passed = i; });
+    return stops.slice(passed + 1).find(x => tm(x) == null || tm(x) + 30 >= nowMin) || null;
   }
   function navUrlTo(s){
     const name = plain(s.title) || plain(s.kr);
@@ -12289,38 +12295,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     repinDock();
     document.removeEventListener("keydown", onLayerKey);
   }
-  // iOS (Home Screen app) sometimes leaves position:fixed bars where they
-  // were before the page re-laid out — a sheet closing, the keyboard going
-  // away, a big redraw. Taking the bar out and back forces it to be placed again.
-  function repinDock(){
-    const d = document.querySelector(".dock");
-    if (!d) return;
-    requestAnimationFrame(() => {
-      d.style.display = "none";
-      void d.offsetHeight;
-      d.style.display = "";
-    });
-  }
-  if (window.visualViewport){
-    let t = null;
-    window.visualViewport.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(repinDock, 120); });
-  }
-  window.addEventListener("orientationchange", () => setTimeout(repinDock, 300));
-  // back from another app (Maps, with its banner up top) the page can be
-  // laid out again a moment later, so place it again then too
-  const repinSoon = () => { repinDock(); setTimeout(repinDock, 400); setTimeout(repinDock, 1200); };
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") repinSoon(); });
-  window.addEventListener("pageshow", repinSoon);
-  window.addEventListener("focus", repinSoon);
-  window.addEventListener("resize", () => setTimeout(repinDock, 150));
-  // and whenever scrolling stops, if it has drifted off the bottom edge
-  { let t = null;
-    window.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => {
-      const d = document.querySelector(".dock"); if (!d || d.style.display === "none") return;
-      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      if (Math.abs(d.getBoundingClientRect().bottom - vh) > 3) repinDock();
-    }, 180); }, { passive: true }); }
-  document.addEventListener("focusout", e => { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(repinDock, 250); });
+  // the bar is sticky now (see .dock), so nothing has to re-place it
+  function repinDock(){}
   function onLayerKey(e){ if (e.key === "Escape") closeLayer(); }
   // A confirm the app draws itself. After a few of the browser's own,
   // iPhone Safari offers to stop the page showing them — and once that is
