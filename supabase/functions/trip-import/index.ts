@@ -33,7 +33,9 @@ function geminiKeys(): string[] {
   }
   return keys;
 }
-const model = () => (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
+// trying 3.8 Flash, the same as ai-assistant; empty it to go back to the secret
+const MODEL_PICK = "gemini-3.8-flash";
+const model = () => MODEL_PICK || (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
 // When the main model is overloaded (503) or out of quota (429) — search
 // grounding in particular has its own, smaller quota — one other model is
 // tried before giving up. Google retires older models for new users (2.5
