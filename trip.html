@@ -2463,7 +2463,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-2";
+  const BUILD = "2026-12-03-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -12291,34 +12291,37 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     repinDock();
     document.removeEventListener("keydown", onLayerKey);
   }
-  // The bottom bar on the iPhone app: after the keyboard has been up, iOS can
-  // keep laying the page out as if the screen ended where the keyboard's top
-  // was, so a bar fixed to "the bottom" sits mid-screen. Where the screen
-  // really ends is the bottom of the visual viewport, or, as a Home Screen app
-  // (which fills the whole screen), the tallest the page has been in this
-  // orientation. When the bar's bottom is above that and nobody is typing,
-  // it is moved down by the difference.
+  // The bottom bar on the iPhone app. After the keyboard has been up, iOS
+  // can go on treating the screen as ending where the keyboard's top was, so
+  // anything placed from "the bottom" (fixed or sticky) floats mid-screen,
+  // and the page's own height numbers can't be trusted to correct it. The
+  // top of the screen never moves, and a Home Screen app fills the whole
+  // screen, so there the bar is placed from the top: screen height less its
+  // own height. In the browser, plain bottom:0.
   const STANDALONE = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
-  const typingNow = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
-  let fullH = 0, fullW = 0;
   function placeDock(){
     const d = document.querySelector(".dock");
     if (!d) return;
-    const w = window.innerWidth, h = window.innerHeight;
-    if (w !== fullW){ fullW = w; fullH = 0; }               // turned the phone
-    const typing = typingNow();
-    if (!typing && h > fullH) fullH = h;
-    let off = 0;
-    if (!typing){
-      const vv = window.visualViewport;
-      const real = Math.max(vv ? vv.offsetTop + vv.height : h, STANDALONE ? fullH : 0);
-      const cur = Number(d.dataset.off || 0);
-      off = Math.round(real - (d.getBoundingClientRect().bottom - cur));
-      if (off < 2 || off > 600) off = 0;
+    d.style.transform = "";
+    if (!STANDALONE || !window.screen){ d.style.top = ""; d.style.bottom = ""; return; }
+    const land = window.matchMedia && matchMedia("(orientation: landscape)").matches;
+    const sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    const h = d.offsetHeight;
+    if (!sh || !h || sh < 300){ d.style.top = ""; d.style.bottom = ""; return; }
+    // the page may start under the status bar rather than at the very top
+    // of the screen: how much is measured once per orientation, before any
+    // keyboard has been up (when the page's height is still right)
+    const typing = (a => !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))(document.activeElement);
+    const key = land ? "l" : "p";
+    placeDock.gap = placeDock.gap || {};
+    if (placeDock.gap[key] == null){
+      if (typing) return;
+      const g = sh - window.innerHeight;
+      placeDock.gap[key] = g >= 0 && g <= 80 ? g : 0;
     }
-    d.style.transform = off ? `translateY(${off}px)` : "";
-    d.dataset.off = String(off);
-    placeDock.last = { h, vv: window.visualViewport ? Math.round(window.visualViewport.height) : 0, full: fullH, off, sa: STANDALONE ? 1 : 0 };
+    d.style.top = Math.max(0, sh - placeDock.gap[key] - h) + "px";
+    d.style.bottom = "auto";
+    placeDock.last = { h: window.innerHeight, vv: window.visualViewport ? Math.round(window.visualViewport.height) : 0, full: sh, off: placeDock.gap[key], sa: 1 };
   }
   const repinDock = () => requestAnimationFrame(placeDock);
   const placeSoon = () => { repinDock(); setTimeout(repinDock, 350); setTimeout(repinDock, 900); };
