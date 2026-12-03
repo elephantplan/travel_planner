@@ -183,8 +183,11 @@ function isRetryableError(e: unknown): boolean {
 // Model names are Supabase secrets (not hardcoded) so a stuck/renamed/quota'd
 // model can be swapped from the Dashboard alone, no redeploy needed. Defaults
 // match what shipped originally.
+// Trying 3.8 Flash: set here so it wins over the GEMINI_TEXT_MODEL secret
+// (still 3.6). Empty this to go back to the secret.
+const TEXT_MODEL_PICK = "gemini-3.8-flash";
 function getTextModel(): string {
-  return (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
+  return TEXT_MODEL_PICK || (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
 }
 
 // NOTE: deliberately no maxOutputTokens. Setting one caps the model BELOW its
