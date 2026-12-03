@@ -335,7 +335,7 @@ section.triplist{margin-bottom:36px;}
 .formcard #form-err:not(:empty){padding:12px 18px 0;}
 .formcard #f-go{margin:16px 18px 18px;width:calc(100% - 36px);}
 .formcard .suggest{left:12px;right:12px;}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:#14110A;font-weight:700;letter-spacing:.02em;}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--on-gold,#14110A);font-weight:700;letter-spacing:.02em;}
 .btn.primary:disabled{background:var(--surface-2);border-color:var(--surface-2);color:var(--ink-faint);}
 
 .triplist-head h2{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--ink-soft);}
@@ -427,7 +427,7 @@ html,body{overflow-x:clip;max-width:100%;}
 .pass-cell small{font-size:11px;color:var(--ink-faint);}
 .pass-status{justify-self:end;align-self:center;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;
   color:var(--tc);background:color-mix(in srgb,var(--tc) 13%,transparent);white-space:nowrap;}
-.pass.live .pass-status{color:#14110A;background:var(--gold);}
+.pass.live .pass-status{color:var(--on-gold,#14110A);background:var(--gold);}
 .pass.done .pass-status{color:var(--ink-faint);background:var(--surface-2);}
 .pass.done .pass-code,.pass.done .pass-pt.to .pass-code{color:var(--ink-faint);}
 .pass.done .pass-flight{color:var(--ink-faint);}
@@ -514,7 +514,7 @@ html,body{overflow-x:clip;max-width:100%;}
 .impdays{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;}
 .impdays li{background:var(--stock);border:1px solid var(--rule-soft);border-radius:14px;padding:12px 14px;}
 .impday-h{display:flex;align-items:center;gap:10px;}
-.impday-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:var(--gold);color:#14110A;
+.impday-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:var(--gold);color:var(--on-gold,#14110A);
   font-family:'Archivo',sans-serif;font-stretch:75%;font-weight:800;font-size:13px;}
 .impday-h b{font-size:14.5px;flex:1;min-width:0;}
 .impday-h small{font-size:11.5px;color:var(--ink-faint);white-space:nowrap;}
@@ -538,6 +538,113 @@ html,body{overflow-x:clip;max-width:100%;}
 @keyframes ldr-hop{0%,50%{transform:translateY(0) scale(1)}60%{transform:translateY(-6px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}78%,100%{transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.ldr *{animation:none !important;}.ldr-route{stroke-dashoffset:0;}}
 .loading .ldrbox,.empty .ldrbox{margin:20px auto;}
+/* ---------- 藍染・櫻・抹茶・紅葉・和紙 ----------
+   Five more looks, each from the trip's own world: indigo dye at night,
+   blossom on plum, a tea house, autumn leaves on pine, and washi paper.
+   --gold stays the accent's name (it is used everywhere); --gold-2 ends its
+   gradient and --on-gold is the text written on it. Placed after the
+   base themes so it wins at equal specificity. */
+:root[data-theme="indigo"]{
+  color-scheme:dark;
+  --paper:#0B1020; --surface:#121830; --surface-2:#1A2240;
+  --ink:#EAEEFA; --ink-soft:#9AA3BD; --ink-faint:#626B86;
+  --rule:#232C4A; --rule-soft:#161D36;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#9AA3BD;--bookmark-bg:#1A2240;
+  --gold:#9DB8FF; --gold-2:#6E8EF0; --on-gold:#0B1020; --stock:#121830;
+  --glow:rgba(80,110,220,.30); --glow-strong:rgba(126,164,255,.45); --title-a:#FFFFFF; --title-b:#B8CCFF;
+}
+:root[data-theme="sakura"]{
+  color-scheme:dark;
+  --paper:#170F16; --surface:#201520; --surface-2:#2A1C29;
+  --ink:#F7EAEE; --ink-soft:#B89AA6; --ink-faint:#7C6370;
+  --rule:#352433; --rule-soft:#251923;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#B89AA6;--bookmark-bg:#2A1C29;
+  --gold:#F4A9BE; --gold-2:#E07A98; --on-gold:#2A0E19; --stock:#201520;
+  --glow:rgba(200,90,130,.28); --glow-strong:rgba(242,160,184,.45); --title-a:#FFF4F7; --title-b:#F4B6C8;
+}
+:root[data-theme="matcha"]{
+  color-scheme:dark;
+  --paper:#0F1411; --surface:#161D18; --surface-2:#1E2620;
+  --ink:#EEF1E6; --ink-soft:#A2AA98; --ink-faint:#677060;
+  --rule:#263027; --rule-soft:#1A221C;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#A2AA98;--bookmark-bg:#1E2620;
+  --gold:#B4CC86; --gold-2:#8FAE5E; --on-gold:#132010; --stock:#161D18;
+  --glow:rgba(110,150,80,.26); --glow-strong:rgba(168,196,122,.42); --title-a:#FFFFFF; --title-b:#CFE0AD;
+}
+:root[data-theme="momiji"]{
+  color-scheme:dark;
+  --paper:#0C1617; --surface:#122022; --surface-2:#192B2D;
+  --ink:#F1EDE8; --ink-soft:#9DADAA; --ink-faint:#617371;
+  --rule:#223638; --rule-soft:#172628;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#9DADAA;--bookmark-bg:#192B2D;
+  --gold:#EE9A6C; --gold-2:#D9714A; --on-gold:#2A1206; --stock:#122022;
+  --glow:rgba(40,110,110,.32); --glow-strong:rgba(234,138,92,.45); --title-a:#FFF4EC; --title-b:#F2B48F;
+}
+:root[data-theme="washi"]{
+  color-scheme:light;
+  --paper:#F3F1EC; --surface:#FFFFFF; --surface-2:#E9E6DF;
+  --ink:#1A1E28; --ink-soft:#5E6472; --ink-faint:#9096A2;
+  --rule:#DAD6CC; --rule-soft:#E7E3DA;
+  --shadow-1:0 1px 2px rgba(26,30,40,.05);
+  --shadow-2:0 10px 32px -14px rgba(26,30,40,.22), 0 2px 6px rgba(26,30,40,.05);
+  --d1:#B07D00; --d2:#C2412D; --d3:#2A7355; --d4:#2B4C8C; --d5:#C4651A; --d6:#6F4682;
+  --day-l:36%;
+  --ok:#2A7355;      --ok-bg:#E4EDE8;
+  --warn:#8A6100;    --warn-bg:#F3EEDF;
+  --danger:#C2412D;  --danger-bg:#F6E7E4;
+  --niece:#6F4682;   --niece-bg:#EFE9F2;
+  --info:#2B4C8C;    --info-bg:#E5EAF3;
+  --bookmark:#5E6472;--bookmark-bg:#E9E6DF;
+  --gold:#2B4C8C; --gold-2:#1E3A70; --on-gold:#FFFFFF; --stock:#FFFFFF;
+  --glow:rgba(43,76,140,.10); --glow-strong:rgba(43,76,140,.28); --title-a:#1A1E28; --title-b:#2B4C8C;
+}
+/* the finish these five share: a glow from the top corner, the accent as a
+   gradient that lights what it sits on, titles inked in the accent */
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) body{background:radial-gradient(130% 55% at 92% -8%,var(--glow),transparent 62%) no-repeat,var(--paper);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .btn.primary,:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dockbtn.accent{background:linear-gradient(180deg,var(--gold),var(--gold-2));border-color:transparent;color:var(--on-gold);box-shadow:0 8px 22px -10px var(--glow-strong);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dayhead h2,:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .hero.tpass h1{background:linear-gradient(180deg,var(--title-a),var(--title-b));-webkit-background-clip:text;background-clip:text;color:transparent;}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dayhead,:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .hero.tpass{box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 26%,transparent),0 26px 60px -32px var(--glow-strong);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap{position:relative;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 10%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--gold) 38%,var(--rule));box-shadow:0 20px 50px -26px var(--glow-strong);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap::before{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,var(--glow-strong),transparent 65%);opacity:.55;pointer-events:none;}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap > *{position:relative;}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dockbtn:not(.accent){background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:color-mix(in srgb,var(--gold) 22%,var(--rule));}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .sheet{box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 18%,transparent),0 -20px 60px -30px var(--glow-strong);}
 </style>
 </head>
 <body>
@@ -691,8 +798,8 @@ html,body{overflow-x:clip;max-width:100%;}
   // ---------- theme (shares the same toggle/localStorage key as trip.html) ----------
   // Shares the stored preference with trip.html, so the cycle and the names
   // have to match it exactly or the two pages disagree about what you picked.
-  const THEMES = ["auto", "light", "dark", "navy"];
-  const THEME_BAR = { light:"#F1F3EF", dark:"#0E1211", navy:"#0C1420" };
+  const THEMES = ["auto", "light", "dark", "navy", "indigo", "sakura", "matcha", "momiji", "washi"];
+  const THEME_BAR = { light:"#F1F3EF", dark:"#0E1211", navy:"#0C1420", indigo:"#0B1020", sakura:"#170F16", matcha:"#0F1411", momiji:"#0C1617", washi:"#F3F1EC" };
   function setThemeBar(t){
     let m = document.getElementById("theme-bar");
     if (t === "auto" || !THEME_BAR[t]){ if (m) m.remove(); return; }

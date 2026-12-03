@@ -1079,7 +1079,7 @@ img{max-width:100%;}
 :root[data-theme="navy"]{ --gold:#E8BC57; --stock:#152036; }
 
 .brandmark .sys{font-weight:800;font-size:14.5px;}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:#14110A;font-weight:700;}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--on-gold,#14110A);font-weight:700;}
 
 .hero.tpass{position:relative;margin-top:22px;padding:20px 20px 0;background:var(--stock);
   border-radius:22px;box-shadow:0 0 0 1px var(--rule),var(--shadow-2,0 10px 30px -14px rgba(0,0,0,.4));}
@@ -1108,7 +1108,7 @@ img{max-width:100%;}
 .tp-cell small{font-size:11px;color:var(--ink-faint);}
 .tp-status{justify-self:end;align-self:center;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap;
   color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);}
-.tp-status.live{color:#14110A;background:var(--gold);}
+.tp-status.live{color:var(--on-gold,#14110A);background:var(--gold);}
 .tp-status.done{color:var(--ink-faint);background:var(--surface-2);}
 
 /* the itinerary: each stop on pass stock, the line running beside it */
@@ -1237,14 +1237,14 @@ img{max-width:100%;}
 .adv-h{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--ink);line-height:1.5;}
 .adv-h .i{width:14px;height:14px;color:var(--gold);flex:0 0 auto;margin-top:3px;}
 .adv-s{font-size:12px;color:var(--ink-soft);line-height:1.5;padding-left:20px;}
-.advice .advmore{margin:4px 0 0 20px;padding:8px 14px;font-size:13px;font-weight:700;background:var(--gold);color:#14110A;border-color:var(--gold);}
+.advice .advmore{margin:4px 0 0 20px;padding:8px 14px;font-size:13px;font-weight:700;background:var(--gold);color:var(--on-gold,#14110A);border-color:var(--gold);}
 .advice .advmore .i{width:14px;height:14px;transform:rotate(-90deg);}
 .adv-warn{padding-left:20px;font-size:11px;color:var(--ink-faint);}
 .seg-text > .advbtn{order:5;}
 .advbtn{flex:1 1 100%;display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:10px 12px;text-align:left;cursor:pointer;
   font:inherit;color:var(--ink);background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:1.5px solid var(--gold);border-radius:var(--r-md, 12px);}
 .advbtn:hover,.advbtn:focus-visible{background:color-mix(in srgb,var(--gold) 26%,var(--surface));}
-.advbtn-i{width:30px;height:30px;flex:none;border-radius:999px;background:var(--gold);color:#14110A;display:grid;place-items:center;}
+.advbtn-i{width:30px;height:30px;flex:none;border-radius:999px;background:var(--gold);color:var(--on-gold,#14110A);display:grid;place-items:center;}
 .advbtn-i .i{width:16px;height:16px;}
 .advbtn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .advbtn-t b{font-size:14px;font-weight:700;} .advbtn-t small{font-size:12px;color:var(--ink-soft);line-height:1.4;}
@@ -1331,7 +1331,7 @@ img{max-width:100%;}
 .sc-facts b{color:var(--ink);}
 .sc-facts .i{width:12px;height:12px;color:var(--gold);vertical-align:-1px;}
 .sc-where{font-size:12px;color:var(--ink-soft);display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
-.sc-way{font-size:11px;font-weight:800;color:#14110A;background:var(--gold);padding:1px 8px;border-radius:999px;}
+.sc-way{font-size:11px;font-weight:800;color:var(--on-gold,#14110A);background:var(--gold);padding:1px 8px;border-radius:999px;}
 .sc-what{margin:4px 0 0;font-size:13px;color:var(--ink);line-height:1.55;}
 .sc-must{margin:2px 0 0;font-size:13px;color:var(--ink);line-height:1.55;}
 .sc-must i{font-style:normal;font-size:11px;font-weight:800;color:var(--gold);margin-right:6px;}
@@ -1341,7 +1341,7 @@ img{max-width:100%;}
 .nearbtns .btn{flex:1 1 45%;font-size:13px;}
 .nearbtns .btn.on{border-color:var(--gold);color:var(--gold);}
 .nr-f .i{width:11px;height:11px;color:var(--gold);vertical-align:-1px;margin-right:2px;}
-.nr-add{flex:0 0 auto;width:34px;height:34px;border:0;cursor:pointer;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#14110A;}
+.nr-add{flex:0 0 auto;width:34px;height:34px;border:0;cursor:pointer;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--on-gold,#14110A);}
 .nr-add .i{width:16px;height:16px;}
 #ins-q{margin:10px 0 12px;}
 .ins-more{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
@@ -1371,7 +1371,7 @@ img{max-width:100%;}
 .stopcard:not(:has(> .stopmain > .thumb)) > .stopmain{padding-right:80px;}
 .hotelrow{margin:2px 0 6px;}
 .hotelnode{width:22px !important;height:22px !important;border-radius:50% !important;display:grid !important;place-items:center;
-  background:var(--gold) !important;color:#14110A;border:0 !important;}
+  background:var(--gold) !important;color:var(--on-gold,#14110A);border:0 !important;}
 .hotelnode .i{width:12px;height:12px;}
 .hotelcard{margin:0 0 4px 2px;padding:10px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
   background:color-mix(in srgb,var(--gold) 10%,var(--stock));display:flex;flex-direction:column;gap:2px;}
@@ -1505,7 +1505,7 @@ img{max-width:100%;}
 .usec-list li{display:flex;flex-direction:column;}
 .usec-add,.usec-inday{align-self:flex-start;margin-top:8px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;
   font-family:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:0;}
-.usec-add{color:#14110A;background:var(--gold);}
+.usec-add{color:var(--on-gold,#14110A);background:var(--gold);}
 .usec-add .i{width:13px;height:13px;}
 .usec-inday{color:var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);}
 
@@ -1515,7 +1515,7 @@ a.btn{text-decoration:none;}
 .todaycard{margin:16px 0 4px;padding:16px 18px;border-radius:20px;background:color-mix(in srgb,var(--lc) 12%,var(--stock));
   border:1px solid color-mix(in srgb,var(--lc) 35%,transparent);}
 .tc-top{display:flex;align-items:center;gap:10px;}
-.tc-live{font-size:11px;font-weight:800;letter-spacing:.1em;color:#14110A;background:var(--gold);padding:3px 9px;border-radius:999px;}
+.tc-live{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--on-gold,#14110A);background:var(--gold);padding:3px 9px;border-radius:999px;}
 .tc-day{font-size:13px;font-weight:700;color:var(--ink-soft);}
 .tc-top .tc-go{margin-left:auto;min-height:32px;padding:0 12px;font-size:12.5px;}
 .nextstop{margin-top:12px;display:flex;flex-direction:column;gap:4px;}
@@ -1671,7 +1671,7 @@ body.readonly .sechide{display:none;}
 .stepper button{flex:0 0 32px;height:36px;border-radius:10px;border:0;background:var(--surface-2);color:var(--ink);font-size:18px;cursor:pointer;}
 .chips1{display:flex;flex-wrap:wrap;gap:6px;}
 .pfchip{font-family:inherit;font-size:13px;padding:8px 12px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink-soft);cursor:pointer;}
-.pfchip.on{background:var(--gold);border-color:var(--gold);color:#14110A;font-weight:700;}
+.pfchip.on{background:var(--gold);border-color:var(--gold);color:var(--on-gold,#14110A);font-weight:700;}
 
 
 .stayempty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;}
@@ -1683,7 +1683,7 @@ body.readonly .sechide{display:none;}
 .sgh-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding-right:36px;}
 .sgh-top .sgd{min-width:0;}
 .sgnew,.sgmine{white-space:nowrap;flex-shrink:0;}
-.sgnew{font-size:11px;font-weight:800;color:#14110A;background:var(--gold);padding:1px 8px;border-radius:999px;}
+.sgnew{font-size:11px;font-weight:800;color:var(--on-gold,#14110A);background:var(--gold);padding:1px 8px;border-radius:999px;}
 .sgchosen{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--ok);}
 .sgchosen .i{width:15px;height:15px;}
 .sgmore{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:12px;}
@@ -1696,12 +1696,12 @@ body.readonly .sechide{display:none;}
 
 
 .sgmap{height:260px;margin:4px 0 6px;border-radius:16px;}
-.sgmarker{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#14110A;
+.sgmarker{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--on-gold,#14110A);
   font:800 13px/1 'Archivo',sans-serif;box-shadow:0 0 0 3px rgba(0,0,0,.35);}
 .sgmaplegend{display:flex;align-items:center;gap:6px;margin:0 0 12px;}
-.lg-h{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;background:var(--gold);color:#14110A;font:800 11px/1 'Archivo',sans-serif;}
+.lg-h{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;background:var(--gold);color:var(--on-gold,#14110A);font:800 11px/1 'Archivo',sans-serif;}
 .lg-s{width:10px;height:10px;border-radius:50%;background:var(--ink-faint);display:inline-block;margin-left:6px;}
-.sgpin{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;background:var(--gold);color:#14110A;
+.sgpin{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;background:var(--gold);color:var(--on-gold,#14110A);
   font:800 12px/1 'Archivo',sans-serif;flex:0 0 auto;}
 
 
@@ -1712,7 +1712,7 @@ body.readonly .sechide{display:none;}
 .sgarea.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--surface-2));}
 .sga-top{display:flex;align-items:center;gap:8px;}
 .sga-top b{font-size:16px;font-weight:800;}
-.sgbest{font-size:11px;font-weight:800;color:#14110A;background:var(--gold);padding:1px 8px;border-radius:999px;}
+.sgbest{font-size:11px;font-weight:800;color:var(--on-gold,#14110A);background:var(--gold);padding:1px 8px;border-radius:999px;}
 .sga-n{margin-left:auto;font-size:12px;color:var(--ink-faint);}
 .sga-row{display:flex;gap:8px;font-size:13px;line-height:1.55;color:var(--ink-soft);}
 .sga-row i{font-style:normal;flex:0 0 auto;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;height:fit-content;margin-top:2px;
@@ -1908,7 +1908,7 @@ body.readonly .qa-del{display:none;}
 .dockbtn .dockbtn-i{display:inline-flex;}
 .dockbtn .i{width:15px;height:15px;}
 .dockbtn:hover{color:var(--ink);}
-.dockbtn.accent{background:var(--gold);color:#14110A;border-color:var(--gold);font-weight:700;}
+.dockbtn.accent{background:var(--gold);color:var(--on-gold,#14110A);border-color:var(--gold);font-weight:700;}
 .dockbtn:active{transform:scale(.96);}
 .savestate{
   position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));
@@ -2410,6 +2410,121 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important;}
   html{scroll-behavior:auto;}
 }
+.themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
+.themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+.themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
+.tt-look{display:block;width:100%;aspect-ratio:1.25;border-radius:11px;position:relative;margin-bottom:6px;border:1px solid rgba(128,128,128,.18);overflow:hidden;}
+.tt-look i{position:absolute;left:12%;right:12%;bottom:14%;height:42%;border-radius:8px;border:1px solid;}
+.tt-look b{position:absolute;left:10%;bottom:18%;width:46%;height:28%;border-radius:999px;}
+.tt-name{font-size:14px;font-weight:800;}
+.tt-note{font-size:11px;color:var(--ink-faint);line-height:1.4;}
+/* ---------- 藍染・櫻・抹茶・紅葉・和紙 ----------
+   Five more looks, each from the trip's own world: indigo dye at night,
+   blossom on plum, a tea house, autumn leaves on pine, and washi paper.
+   --gold stays the accent's name (it is used everywhere); --gold-2 ends its
+   gradient and --on-gold is the text written on it. Placed after the
+   base themes so it wins at equal specificity. */
+:root[data-theme="indigo"]{
+  color-scheme:dark;
+  --paper:#0B1020; --surface:#121830; --surface-2:#1A2240;
+  --ink:#EAEEFA; --ink-soft:#9AA3BD; --ink-faint:#626B86;
+  --rule:#232C4A; --rule-soft:#161D36;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#9AA3BD;--bookmark-bg:#1A2240;
+  --gold:#9DB8FF; --gold-2:#6E8EF0; --on-gold:#0B1020; --stock:#121830;
+  --glow:rgba(80,110,220,.30); --glow-strong:rgba(126,164,255,.45); --title-a:#FFFFFF; --title-b:#B8CCFF;
+}
+:root[data-theme="sakura"]{
+  color-scheme:dark;
+  --paper:#170F16; --surface:#201520; --surface-2:#2A1C29;
+  --ink:#F7EAEE; --ink-soft:#B89AA6; --ink-faint:#7C6370;
+  --rule:#352433; --rule-soft:#251923;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#B89AA6;--bookmark-bg:#2A1C29;
+  --gold:#F4A9BE; --gold-2:#E07A98; --on-gold:#2A0E19; --stock:#201520;
+  --glow:rgba(200,90,130,.28); --glow-strong:rgba(242,160,184,.45); --title-a:#FFF4F7; --title-b:#F4B6C8;
+}
+:root[data-theme="matcha"]{
+  color-scheme:dark;
+  --paper:#0F1411; --surface:#161D18; --surface-2:#1E2620;
+  --ink:#EEF1E6; --ink-soft:#A2AA98; --ink-faint:#677060;
+  --rule:#263027; --rule-soft:#1A221C;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#A2AA98;--bookmark-bg:#1E2620;
+  --gold:#B4CC86; --gold-2:#8FAE5E; --on-gold:#132010; --stock:#161D18;
+  --glow:rgba(110,150,80,.26); --glow-strong:rgba(168,196,122,.42); --title-a:#FFFFFF; --title-b:#CFE0AD;
+}
+:root[data-theme="momiji"]{
+  color-scheme:dark;
+  --paper:#0C1617; --surface:#122022; --surface-2:#192B2D;
+  --ink:#F1EDE8; --ink-soft:#9DADAA; --ink-faint:#617371;
+  --rule:#223638; --rule-soft:#172628;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 12px 36px -16px rgba(0,0,0,.9), 0 2px 8px rgba(0,0,0,.5);
+  --d1:#E8B44A; --d2:#E87760; --d3:#4FBE8C; --d4:#6FB4EE; --d5:#EE9A52; --d6:#B48BD4;
+  --day-l:66%;
+  --ok:#4FBE8C;      --ok-bg:#0F2A22;
+  --warn:#E8B44A;    --warn-bg:#2A2112;
+  --danger:#E87760;  --danger-bg:#2B1A17;
+  --niece:#B48BD4;   --niece-bg:#221B2C;
+  --info:#6FB4EE;    --info-bg:#122234;
+  --bookmark:#9DADAA;--bookmark-bg:#192B2D;
+  --gold:#EE9A6C; --gold-2:#D9714A; --on-gold:#2A1206; --stock:#122022;
+  --glow:rgba(40,110,110,.32); --glow-strong:rgba(234,138,92,.45); --title-a:#FFF4EC; --title-b:#F2B48F;
+}
+:root[data-theme="washi"]{
+  color-scheme:light;
+  --paper:#F3F1EC; --surface:#FFFFFF; --surface-2:#E9E6DF;
+  --ink:#1A1E28; --ink-soft:#5E6472; --ink-faint:#9096A2;
+  --rule:#DAD6CC; --rule-soft:#E7E3DA;
+  --shadow-1:0 1px 2px rgba(26,30,40,.05);
+  --shadow-2:0 10px 32px -14px rgba(26,30,40,.22), 0 2px 6px rgba(26,30,40,.05);
+  --d1:#B07D00; --d2:#C2412D; --d3:#2A7355; --d4:#2B4C8C; --d5:#C4651A; --d6:#6F4682;
+  --day-l:36%;
+  --ok:#2A7355;      --ok-bg:#E4EDE8;
+  --warn:#8A6100;    --warn-bg:#F3EEDF;
+  --danger:#C2412D;  --danger-bg:#F6E7E4;
+  --niece:#6F4682;   --niece-bg:#EFE9F2;
+  --info:#2B4C8C;    --info-bg:#E5EAF3;
+  --bookmark:#5E6472;--bookmark-bg:#E9E6DF;
+  --gold:#2B4C8C; --gold-2:#1E3A70; --on-gold:#FFFFFF; --stock:#FFFFFF;
+  --glow:rgba(43,76,140,.10); --glow-strong:rgba(43,76,140,.28); --title-a:#1A1E28; --title-b:#2B4C8C;
+}
+/* the finish these five share: a glow from the top corner, the accent as a
+   gradient that lights what it sits on, titles inked in the accent */
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) body{background:radial-gradient(130% 55% at 92% -8%,var(--glow),transparent 62%) no-repeat,var(--paper);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .btn.primary,:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dockbtn.accent{background:linear-gradient(180deg,var(--gold),var(--gold-2));border-color:transparent;color:var(--on-gold);box-shadow:0 8px 22px -10px var(--glow-strong);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dayhead h2,:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .hero.tpass h1{background:linear-gradient(180deg,var(--title-a),var(--title-b));-webkit-background-clip:text;background-clip:text;color:transparent;}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dayhead,:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .hero.tpass{box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 26%,transparent),0 26px 60px -32px var(--glow-strong);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap{position:relative;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 10%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--gold) 38%,var(--rule));box-shadow:0 20px 50px -26px var(--glow-strong);}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap::before{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,var(--glow-strong),transparent 65%);opacity:.55;pointer-events:none;}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap > *{position:relative;}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dockbtn:not(.accent){background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:color-mix(in srgb,var(--gold) 22%,var(--rule));}
+:root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .sheet{box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 18%,transparent),0 -20px 60px -30px var(--glow-strong);}
 </style>
 </head>
 <body>
@@ -2427,7 +2542,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         <button class="topbtn" id="btn-undo" hidden aria-label="返上一步" title="返上一步"><span class="topbtn-i"></span><span>上一步</span></button>
         <button class="topbtn icononly" id="btn-reload" hidden aria-label="重新載入行程" title="重新載入行程"><span class="topbtn-i"></span></button>
         <button class="topbtn icononly" id="btn-text" aria-label="字體大細同只睇模式" title="字體大細同只睇模式"><span class="topbtn-i"></span></button>
-        <button class="topbtn icononly" id="btn-theme" aria-label="切換深淺色" title="切換深淺色"><span class="topbtn-i"></span></button>
+        <button class="topbtn icononly" id="btn-theme" aria-label="揀主題" title="揀主題"><span class="topbtn-i"></span></button>
       </nav>
     </div>
     <div class="lineswrap">
@@ -2470,7 +2585,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-5";
+  const BUILD = "2026-12-03-6";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -2730,9 +2845,17 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 
   // Four states behind one unlabelled button is one too many to guess at, so
   // switching says which one you landed on.
-  const THEMES = ["auto", "light", "dark", "navy"];
-  const THEME_NAMES = { auto:"跟系統", light:"淺色", dark:"深色", navy:"深藍" };
-  const THEME_BAR = { light:"#F1F3EF", dark:"#0E1211", navy:"#0C1420" };
+  const THEMES = ["auto", "light", "dark", "navy", "indigo", "sakura", "matcha", "momiji", "washi"];
+  const THEME_NAMES = { auto:"跟系統", light:"淺色", dark:"深色", navy:"深藍",
+    indigo:"藍染", sakura:"櫻", matcha:"抹茶", momiji:"紅葉", washi:"和紙" };
+  const THEME_BAR = { light:"#F1F3EF", dark:"#0E1211", navy:"#0C1420",
+    indigo:"#0B1020", sakura:"#170F16", matcha:"#0F1411", momiji:"#0C1617", washi:"#F3F1EC" };
+  // what each looks like, for the picker: page, card, accent
+  const THEME_SWATCH = { light:["#F1F3EF","#FFFFFF","#A8740C"], dark:["#0E1211","#161B1A","#E2B24A"], navy:["#0C1420","#141E2E","#E8BC57"],
+    indigo:["#0B1020","#121830","#9DB8FF"], sakura:["#170F16","#201520","#F4A9BE"], matcha:["#0F1411","#161D18","#B4CC86"],
+    momiji:["#0C1617","#122022","#EE9A6C"], washi:["#F3F1EC","#FFFFFF","#2B4C8C"] };
+  const THEME_NOTE = { auto:"手機用深色就深色", light:"清爽", dark:"夜晚唔刺眼", navy:"黃昏城市",
+    indigo:"夜空同月光", sakura:"櫻花同梅紫", matcha:"京都茶室", momiji:"紅葉配松綠", washi:"和紙同藍染" };
 
   // The two <meta theme-color> tags in the markup answer the SYSTEM setting,
   // so they say nothing useful once a theme is picked by hand. An explicit
@@ -2790,12 +2913,27 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     });
   }
   $("#btn-text").addEventListener("click", openEasySheet);
+  // nine looks are too many to cycle through blind: a sheet of them, each
+  // drawn in its own colours, applied as soon as it is tapped
   $("#btn-theme").addEventListener("click", () => {
-    const cur = localStorage.getItem("seoul_theme") || "auto";
-    const next = THEMES[(THEMES.indexOf(cur) + 1 + THEMES.length) % THEMES.length];
-    applyTheme(next);
-    render();
-    flash(THEME_NAMES[next]);
+    const cur = () => localStorage.getItem("seoul_theme") || "auto";
+    const tile = t => {
+      const [pg, card, acc] = THEME_SWATCH[t] || ["#F1F3EF", "#0E1211", "#A8740C"];
+      const look = t === "auto"
+        ? `background:linear-gradient(135deg,#F1F3EF 50%,#0E1211 50%)`
+        : `background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,${acc} 30%,transparent),transparent 60%),${pg}`;
+      return `<button type="button" class="themetile${cur() === t ? " on" : ""}" data-theme-pick="${t}" role="radio" aria-checked="${cur() === t}">
+        <span class="tt-look" style="${look}">${t === "auto" ? "" : `<i style="background:${card};border-color:color-mix(in srgb,${acc} 35%,transparent)"><b style="background:${acc}"></b></i>`}</span>
+        <span class="tt-name">${esc(THEME_NAMES[t])}</span><span class="tt-note">${esc(THEME_NOTE[t] || "")}</span></button>`;
+    };
+    openSheet(`<h3>揀個樣</h3><p class="sec-sub">只係改呢部手機，其他人睇到嘅唔會變。</p>
+      <div class="themegrid" role="radiogroup" aria-label="主題">${THEMES.map(tile).join("")}</div>`, sheet => {
+      sheet.querySelectorAll("[data-theme-pick]").forEach(b => b.addEventListener("click", () => {
+        applyTheme(b.dataset.themePick);
+        render();
+        sheet.querySelectorAll("[data-theme-pick]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
+      }));
+    });
   });
 
   // ==================================================================
