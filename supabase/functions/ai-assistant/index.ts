@@ -955,6 +955,25 @@ async function handle(req: Request): Promise<Response> {
   const locationHint = (body?.destinationLocal ?? "").toString().trim();
 
   try {
+    if (action === "status" && body?.probe && apiKeys.length) {
+      // which models this key can use, and how long a one-word answer takes
+      // on each — to tell a wrong model name from a busy one. Key never sent back.
+      const key = apiKeys[apiKeys.length > 1 ? 1 : 0];
+      let names: string[] = [];
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${key}`, { signal: AbortSignal.timeout(10000) });
+        const j = await r.json();
+        names = (j.models || []).map((m: any) => String(m.name || "").replace("models/", ""))
+          .filter((n: string) => /flash|pro/.test(n) && !/image|tts|audio|live|embed|vision/.test(n));
+      } catch (e) { names = ["list failed: " + String(e).slice(0, 80)]; }
+      const want = [getTextModel(), getFallbackModel(), ...((body?.try as string[]) || [])].filter(Boolean).slice(0, 6);
+      const pings = await Promise.all([...new Set(want)].map(async m => {
+        const t = Date.now();
+        try { await callGeminiOnce(key, "Reply with the single word: ok", { model: m, fast: true, timeoutMs: 20000 }); return { model: m, ms: Date.now() - t, ok: true }; }
+        catch (e) { return { model: m, ms: Date.now() - t, ok: false, err: String(e).slice(0, 120) }; }
+      }));
+      return json({ ok: true, textModel: getTextModel(), fallback: getFallbackModel(), names, pings });
+    }
     if (action === "status") {
       return json({
         ok: true,
