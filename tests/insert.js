@@ -14,6 +14,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const cur = JSON.parse(JSON.stringify(snap));
+  cur.days[0].items.forEach(i => { if (i.title === '明洞餃子') i.type = 'eat'; });
   // a leg saved half-way through a calculation
   cur.days[1].items.splice(3, 0, { kind: 'connector', html: '', stale: true, checking: true });
   const saved = [], many = [], nearQ = [], near = [], transit = [], briefs = [];
@@ -71,6 +72,10 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('揀景點／購物／餐廳', (await sh.locator('[data-sugkind]:visible').allInnerTexts()).map(x => x.trim()).join() === '景點,購物,餐廳');
   ok('問有冇咩特別想要', await sh.locator('#po-want:visible').count() === 1);
   await sh.locator('[data-sugkind="eat"]').click();
+  await sh.locator('[data-po-cuisine="中菜／點心"]').click();
+  ok('揀咗菜式就講邊日已經食過', /中菜／點心：Day 1「明洞餃子」.*已經排咗/.test(await sh.locator('.po-had').innerText().catch(() => '')), await sh.locator('.po-had').innerText().catch(() => ''));
+  await sh.locator('[data-po-cuisine="中菜／點心"]').click();
+  ok('取消咗就收返', await sh.locator('.po-had').isHidden());
   await p.fill('#po-want', '參雞湯');
   await sh.locator('[data-po-price="2"]').click();
   await sh.locator('[data-po-flag="kids"]').click();

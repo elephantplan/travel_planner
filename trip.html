@@ -2410,6 +2410,10 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important;}
   html{scroll-behavior:auto;}
 }
+.po-had{display:flex;gap:8px;align-items:flex-start;margin:2px 0 12px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 30%,var(--rule));font-size:12.5px;line-height:1.55;color:var(--ink-soft);}
+.po-had .i{width:15px;height:15px;flex:none;margin-top:2px;color:var(--gold);}
+.po-had p{margin:0;}
+.po-had b{color:var(--ink);}
 .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
 .themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
@@ -2585,7 +2589,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-6";
+  const BUILD = "2026-12-03-7";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8401,6 +8405,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       <div data-eatonly>
         <p class="picker-label">想食咩？（可以揀幾個）</p>
         <div class="chips1" role="group" aria-label="菜式">${restaurantCuisineChoices(jp).map(([n]) => chip(`data-po-cuisine="${esc(n)}"`, esc(n))).join("")}</div>
+        <div class="po-had" role="status" hidden></div>
       </div>
       ${area ? `<label class="picker-label" for="po-area">想喺邊區搵？</label>
       <input class="input" id="po-area" placeholder="例如：新宿／澀谷（留空就搵順路）" autocomplete="off" maxlength="80">` : ""}
@@ -8430,8 +8435,28 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     box.querySelectorAll("[data-po-cuisine]").forEach(b => {
       const n = b.dataset.poCuisine;
       if (cuisines.includes(n)){ picked.add(n); press(b, true); }
-      b.addEventListener("click", () => { if (picked.has(n)) picked.delete(n); else picked.add(n); press(b, picked.has(n)); });
+      b.addEventListener("click", () => { if (picked.has(n)) picked.delete(n); else picked.add(n); press(b, picked.has(n)); showHad(); });
     });
+    // what's already on the trip of each kind picked: 「蕎麥／烏冬：Day 2 已經有…」
+    const had = box.querySelector(".po-had");
+    function showHad(){
+      if (!had) return;
+      const lines = [...picked].map(n => {
+        const row = CUISINES.find(c => c[0] === n);
+        const hits = [];
+        (state.snapshot.days || []).forEach((d, i) => (d.items || []).forEach(st => {
+          if (st.kind !== "stop" || !(st.type === "eat" || st.isFood)) return;
+          const named = [plain(st.cuisine), plain(st.title), plain(st.kr)].join(" ");
+          const c = cuisineOf(st);
+          if ((c && c.name === n) || (row && row[2].test(named))) hits.push({ day: i + 1, name: cleanPlaceName(plain(st.title)) || plain(st.kr) });
+        }));
+        if (!hits.length) return "";
+        return `<p><b>${esc(n)}</b>：${hits.slice(0, 4).map(h => `Day ${h.day}「${esc(h.name)}」`).join("、")}${hits.length > 4 ? ` 等 ${hits.length} 間` : ""}已經排咗</p>`;
+      }).filter(Boolean);
+      had.innerHTML = lines.length ? `${icon("eat")}<div>${lines.join("")}</div>` : "";
+      had.hidden = !lines.length;
+    }
+    showHad();
     box.querySelectorAll("[data-po-price]").forEach(b => b.addEventListener("click", () => {
       price = +b.dataset.poPrice;
       box.querySelectorAll("[data-po-price]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
