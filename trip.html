@@ -2463,7 +2463,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-3";
+  const BUILD = "2026-12-03-4";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8866,9 +8866,11 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         sheet.querySelector("#ins-nearres").innerHTML = "";
         sheetToTop(form);
       });
-      const shown = new Set();   // placeIds already offered, skipped by 「搵過第啲」
+      const shown = new Set();   // placeIds already offered, skipped by 「搵多幾間」
+      let keepList = null;       // 「搵多幾間」: the list so far, kept and added to
       const run = async () => {
         if (go.disabled) return;
+        const prev = keepList; keepList = null;
         const out = sheet.querySelector("#ins-nearres");
         const o = options.read();
         const { areas, want: w } = insertSearchAreas(o.area, o.want);
@@ -8879,10 +8881,18 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         actions.hidden = true;
         go.disabled = true;
         out.setAttribute("aria-busy", "true");
-        out.innerHTML = kind === "eat"
+        const loading = kind === "eat"
           ? foodLoaderHtml(hyakuOnly ? "搵緊附近嘅食べログ百名店…" : "搵緊附近嘅餐廳…")
           : loaderHtml(`搵緊${SUG_KIND[kind]}…`);
-        sheetToTop(out);
+        if (prev){
+          // the ones already found stay; the search shows under them
+          out.querySelector(".ins-again")?.remove();
+          out.insertAdjacentHTML("beforeend", `<div class="ins-morewait">${loading}</div>`);
+          out.querySelector(".ins-morewait").scrollIntoView({ block: "center", behavior: "smooth" });
+        } else {
+          out.innerHTML = loading;
+          sheetToTop(out);
+        }
         const runId = (run.n = (run.n || 0) + 1);
         let list;
         try {
@@ -8898,6 +8908,12 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           out.removeAttribute("aria-busy");
         }
         if (!out.isConnected || runId !== run.n) return;
+        let fresh = list;
+        if (prev){
+          const had = new Set(prev.map(p => p.placeId || p.name));
+          fresh = list.filter(p => !had.has(p.placeId || p.name));
+          list = Object.assign([...prev, ...fresh], { noMore: !fresh.length, areaNote: prev.areaNote });
+        }
         actions.hidden = false;
         retry.hidden = !!list.length;
         let pickedPlace, pickedStop;
@@ -8905,15 +8921,17 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           out.innerHTML = list.length
             ? `<div class="nearlist">${list.map((p, k) => { const id = `${kind}-${k}`; found[id] = p; return suggestRowHtml(p, id, kind); }).join("")}</div>
                <p class="hint">${hyakuOnly ? "百名店資料由 AI 搜尋，位置以 Google 地圖配對。價錢、親子設施同排隊時間可以向餐廳確認。" : "由 Google 上面評分高嘅地方揀，介紹係 AI 睇 Google 評論整理，去之前自己再睇下。"}</p>
-               <div class="sheet-row ins-again"><button type="button" class="btn" data-ins-more>${icon("refresh")}都唔啱，搵過第啲</button><button type="button" class="btn" data-ins-edit>${icon("pencil")}改要求</button></div>`
+               ${list.noMore ? `<p class="hint" role="status">冇再搵到新嘅。試吓「改要求」，例如放寬距離或者換菜式。</p>` : ""}
+               <div class="sheet-row ins-again"><button type="button" class="btn" data-ins-more>${icon("plus")}搵多幾間</button><button type="button" class="btn" data-ins-edit>${icon("pencil")}改要求</button></div>`
             : list.areaNote ? `<p class="hint" role="status">${esc(list.areaNote)}</p>`
             : list.failed ? `<p class="hint" role="status">${list.failed === "timeout" ? "搜尋等得太耐，請再試一次。" : "搜尋暫時失敗，請再試一次。"}</p>`
             : hyakuOnly ? `<p class="hint">附近搵唔到符合條件嘅百名店。試吓改菜式或者放寬距離。</p>`
             : `<p class="hint">附近冇搵到啱${w ? `「${esc(w)}」` : ""}嘅${SUG_KIND[kind]}。試吓改少啲要求、揀另一類，或者去「自己搵」。</p>`;
           if (list.length && list.areaNote) out.insertAdjacentHTML("afterbegin", `<p class="hint">${esc(list.areaNote)}</p>`);
           out.querySelector("[data-ins-more]")?.addEventListener("click", () => {
-            // the ones just shown are left out of the next look
+            // the ones already shown stay, and are left out of the next look
             list.forEach(p => { if (p.placeId) shown.add(p.placeId); });
+            keepList = list;
             run();
           });
           out.querySelector("[data-ins-edit]")?.addEventListener("click", () => sheet.querySelector("#ins-edit").click());
@@ -8955,8 +8973,10 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           if (r && r.ratingCount > 0){ p.ratingCount = r.ratingCount; if (Number.isFinite(r.rating)) p.rating = r.rating; }
         }).then(() => { if (out.isConnected && runId === run.n && !pickedPlace && noCount.some(p => p.ratingCount > 0)) paint(); });
         const scroller = out.closest(".sheet");
-        if (scroller) scroller.scrollTop += out.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 56;
-        if (list.length && await briefsFor(list, kind) && out.isConnected && runId === run.n && !pickedPlace) paint();
+        const firstNew = prev && fresh.length ? out.querySelectorAll(".sugcard")[prev.length] : null;
+        if (firstNew) firstNew.scrollIntoView({ block: "start", behavior: "smooth" });
+        else if (scroller && !prev) scroller.scrollTop += out.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 56;
+        if (fresh.length && await briefsFor(fresh, kind) && out.isConnected && runId === run.n && !pickedPlace) paint();
         if (pickedStop){
           let updated = false;
           if (pickedPlace.name_zh && pickedStop.title === pickedPlace.name){
@@ -8971,7 +8991,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           }
           if (updated){ render(); saveSoon("補返地點中文名同介紹"); }
         }
-        if (list.length) saveAiPicksWithRetry(out, day, kind, summary, anchors, list, () => runId === run.n);
+        if (fresh.length) saveAiPicksWithRetry(out, day, kind, summary, anchors, fresh, () => runId === run.n);
       };
       const past = sheet.querySelector("#ins-past");
       if (past) past.addEventListener("click", () => {
