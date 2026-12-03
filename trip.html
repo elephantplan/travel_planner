@@ -2589,7 +2589,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-7";
+  const BUILD = "2026-12-03-8";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -2998,6 +2998,14 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     // back "no forecast yet" though six of its days were covered. Clamp here
     // so it works against the function as deployed, and say which days are
     // still beyond reach.
+    // the leaves: today's date and the places on the plan, so the answer is
+    // about this week at these spots (the server searches Google for it)
+    if (body.action === "foliage" && state.snapshot){
+      body.today = localIso(new Date());
+      body.places = (state.snapshot.days || []).flatMap((d, i) => (d.items || [])
+        .filter(x => x.kind === "stop" && plain(x.title) && x.type !== "eat" && !x.isFood)
+        .map(x => ({ day: `Day ${i + 1}`, name: cleanPlaceName(plain(x.title)) }))).slice(0, 40);
+    }
     if (body.action === "weather" && body.dateEnd){
       const last = new Date(); last.setDate(last.getDate() + 15);
       const lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}`;
@@ -14122,12 +14130,17 @@ ${stayBlock}${dayBlocks}${secBlocks}
               const stopL = busyIn(a, { steps:[liveActs.length > 1 ? "查緊實時天氣同季節情況" : liveActs[0] === "weather" ? "查緊實時天氣" : "查緊而家嘅季節情況"], hint:"大約 10-30 秒。" });
               const parts = [];
               try {
-                for (const act of liveActs){
-                  const lr = await callAi({ action: act });
-                  if (lr && lr.ok === false && !lr.summary && !lr.aiSummary) throw new Error(lr.message || "查唔到");
-                  parts.push([act, lr]);
-                  if (lr && (lr.summary || lr.aiSummary)) markLiveChecked(act);
-                }
+                // both at once; whichever answers is shown, and one failing
+                // doesn't lose the other
+                const got = await Promise.allSettled(liveActs.map(act => callAi(act === "foliage" ? { action: act, question } : { action: act })));
+                const fails = [];
+                got.forEach((g, k) => {
+                  const act = liveActs[k], lr = g.status === "fulfilled" ? g.value : null;
+                  if (lr && (lr.summary || lr.aiSummary)){ parts.push([act, lr]); markLiveChecked(act); }
+                  else fails.push((lr && lr.message) || (g.reason && g.reason.message) || "查唔到");
+                });
+                if (!parts.length) throw new Error(fails[0]);
+                if (fails.length) parts.push(["fail", { message: (liveActs.length > 1 ? (parts[0][0] === "weather" ? "季節情況今次查唔到：" : "天氣今次查唔到：") : "") + fails[0] }]);
               } catch (e){
                 stopL(); b.disabled = false;
                 a.innerHTML = `<div class="ai-fail">${esc(e.message || "出咗問題")}</div><button type="button" class="btn ai-retry" data-ai-retry>再問一次</button>`;
@@ -14135,15 +14148,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
                 return;
               }
               stopL(); b.disabled = false;
-              const html = parts.map(([act, lr]) => liveAnswerHtml(act, lr)).join("");
-              const text = parts.map(([act, lr]) => liveAnswerText(act, lr)).join("\n\n");
+              const html = parts.map(([act, lr]) => act === "fail" ? `<div class="ai-fail">${esc(lr.message)}</div>` : liveAnswerHtml(act, lr)).join("");
+              const text = parts.filter(([act]) => act !== "fail").map(([act, lr]) => liveAnswerText(act, lr)).join("\n\n");
               const t = { q: question, a: text };
               aiChat.turns.push(t); aiChatStore(); saveAiNote("ask", question, text);
               a.innerHTML = html;
               fresh.hidden = false;
               q.placeholder = "繼續問…（會記得上面講過嘅）";
               // write each into the weather table / season note, as the tiles do
-              for (const [act, lr] of parts) await commitLiveResult(act, lr, note => { if (a.isConnected) a.innerHTML = html + note; });
+              for (const [act, lr] of parts) if (act !== "fail") await commitLiveResult(act, lr, note => { if (a.isConnected) a.innerHTML = html + note; });
               return;
             }
             const stop = busyIn(el.querySelector(".qa-a"), { steps:["AI 睇緊你個行程"], hint:"大約 10-30 秒。" });

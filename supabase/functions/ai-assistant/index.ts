@@ -204,7 +204,15 @@ function getFallbackModel(): string {
 }
 const isOverloaded = (e: unknown) => /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(String(e));
 
-type GemOpts = { json?: boolean; label?: string; model?: string; timeoutMs?: number; deadline?: number; fast?: boolean };
+type GemOpts = { json?: boolean; label?: string; model?: string; timeoutMs?: number; deadline?: number; fast?: boolean; search?: boolean };
+// When the main model is busy, these are tried in turn (each once per key
+// while time allows). Google's busy spells hit one model at a time more
+// often than all of them, and the lite model is the least asked-for.
+function fallbackModels(): string[] {
+  const env = (Deno.env.get("GEMINI_FALLBACK_MODEL") || "").trim();
+  const list = [env, "gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite-latest"].filter(Boolean);
+  return [...new Set(list)].filter(m => m !== getTextModel());
+}
 async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): Promise<string> {
   const model = opts?.model || getTextModel();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -226,6 +234,8 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
+        // Google search grounding: for what is true today (leaves, events)
+        ...(opts?.search ? { tools: [{ google_search: {} }] } : {}),
         ...(Object.keys(generationConfig).length ? { generationConfig } : {}),
       }),
       ...(ms && isFinite(ms) ? { signal: AbortSignal.timeout(ms) } : {}),
@@ -262,33 +272,35 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
   const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
   return text || "（AI冇回覆內容）";
 }
-async function callGemini(apiKeys: string[], prompt: string, opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean }): Promise<string> {
-  let lastErr: unknown = new Error("Gemini key 未設定");
-  const o: GemOpts = { json: opts?.json, fast: opts?.fast, timeoutMs: opts?.timeoutMs, deadline: opts?.budgetMs ? Date.now() + opts.budgetMs : undefined };
-  // "key 2/2" in the log (never the key itself) shows which secret failed
-  for (const [i, apiKey] of apiKeys.entries()) {
-    try {
-      return await callGeminiOnce(apiKey, prompt, { ...o, label: `key ${i + 1}/${apiKeys.length}` });
-    } catch (e) {
-      lastErr = e;
-      if (!isRetryableError(e)) throw e;   // not quota/overload — another key won't help
-      // the model itself is busy (not this key's quota): another key on the
-      // same model is busy too, so go straight to the fallback model
-      if (isOverloaded(e) && getFallbackModel()) break;
-    }
-  }
-  // every key said the model is busy: try the fallback model once per key
-  const fb = getFallbackModel();
-  if (fb && isOverloaded(lastErr)) {
+// One answer, within a time budget: the main model on each key (another key
+// helps when one key's quota is used up), and when the model itself is busy,
+// the fallback models in turn. Every try is cut off at timeoutMs and none
+// starts once the budget is spent, so a busy Google can't eat the wait that
+// the app on the phone gives up after.
+async function callGemini(apiKeys: string[], prompt: string,
+  opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean; search?: boolean }): Promise<string> {
+  let firstErr: unknown = null, lastErr: unknown = new Error("Gemini key 未設定");
+  const o: GemOpts = { json: opts?.json, fast: opts?.fast, search: opts?.search, timeoutMs: opts?.timeoutMs ?? 45000,
+    deadline: Date.now() + (opts?.budgetMs ?? 55000) };
+  const models = [getTextModel(), ...fallbackModels()];
+  for (const [mi, model] of models.entries()) {
     for (const [i, apiKey] of apiKeys.entries()) {
+      if (o.deadline! - Date.now() < 4000) throw firstErr || lastErr;
       try {
-        return await callGeminiOnce(apiKey, prompt, { ...o, model: fb, label: `fallback key ${i + 1}/${apiKeys.length}` });
+        return await callGeminiOnce(apiKey, prompt, { ...o, model, label: `${mi ? "fallback " : ""}key ${i + 1}/${apiKeys.length}` });
       } catch (e) {
-        if (!isRetryableError(e)) break;   // e.g. the fallback name is wrong: report the original busy error
+        lastErr = e; if (!firstErr) firstErr = e;
+        if (!isRetryableError(e)) {
+          // a fallback that doesn't exist or can't do this: try the next one
+          if (mi > 0) break;
+          throw e;
+        }
+        // busy model (not this key's quota): the other keys are busy too
+        if (isOverloaded(e)) break;
       }
     }
   }
-  throw lastErr;
+  throw firstErr || lastErr;
 }
 
 function friendlyGeminiError(e: unknown): string {
@@ -1013,7 +1025,9 @@ async function handle(req: Request): Promise<Response> {
       if (apiKeys.length) {
         try {
           const prompt = `${brief}\n\n根據以下天氣資料，用廣東話（香港口語）寫一段簡短（3-4句）嘅穿搭同行程提示俾佢哋參考：\n${summary}`;
-          const aiText = await callGemini(apiKeys, prompt);
+          // the forecast itself is already here; the advice is a nice-to-have,
+          // so it gets a short wait and the forecast goes back regardless
+          const aiText = await callGemini(apiKeys, prompt, { fast: true, timeoutMs: 12000, budgetMs: 22000 });
           return json({ ok: true, raw: weather, summary, aiSummary: aiText });
         } catch (e) {
           return json({ ok: true, raw: weather, summary, aiSummary: null, aiNotice: friendlyGeminiError(e) });
@@ -1025,9 +1039,29 @@ async function handle(req: Request): Promise<Response> {
     if (action === "foliage") {
       const brief = briefOf(body);
       if (!apiKeys.length) return json({ ok: false, message: NOT_CONFIGURED_MSG });
-      const prompt = `${brief}\n\n請用廣東話（香港口語）簡短講吓佢哋今次去嗰陣，當地嘅季節情況：\n1. 呢段時間當地大概咩天氣、有咩當造嘅嘢食、有咩應節嘅景色或者節慶活動（用你所知嘅歷年規律推斷，唔使假裝有即時數據）\n2. 有咩季節性嘅注意事項（例如雨季、颱風、酷熱、嚴寒、旺季人多、某啲景點季節性休息）\n3. 提醒用戶你冇即時上網能力，實際情況要去當地官方旅遊網站或者天氣台做最後確認\n4. 語氣親切，300字以內`;
+      const today = (body?.today ?? "").toString().slice(0, 10) || new Date().toISOString().slice(0, 10);
+      const dest = (body?.destinationLocal ?? "").toString().slice(0, 60);
+      const places = (Array.isArray(body?.places) ? body.places : []).slice(0, 40)
+        .map((x: any) => `${String(x?.day ?? "").slice(0, 10)}：${String(x?.name ?? "").slice(0, 40)}`).filter((x: string) => x.length > 3);
+      const ask = (body?.question ?? "").toString().slice(0, 300);
+      // with Google search: what the leaves (or blossom) are doing THIS week,
+      // at the places on the plan, and where else is still worth it
+      const prompt = `${brief}\n\n今日係 ${today}。目的地：${dest || "（見上面）"}。\n${ask ? `用戶問：${ask}\n` : ""}${places.length ? `佢哋行程入面嘅地方：\n${places.join("\n")}\n` : ""}
+請用 Google 搜尋最新資料（今季嘅紅葉／銀杏／櫻花見頃報告、今日或者呢個星期嘅狀況），用廣東話（香港口語）答：
+1. 而家當地嘅紅葉（或者當季景色）去到邊個階段（未紅、開始、見頃、落葉），講埋資料嚟源係幾時嘅
+2. 佢哋行程入面邊幾個地方而家仲睇得、邊個已經過咗
+3. 附近仲正嘅賞葉地方推介 2-3 個（寫埋喺邊區、點去）
+4. 有冇夜楓點燈、限定活動
+唔好用 markdown 符號，分點就每點開新一行用「・」開頭，350 字以內。`;
       try {
-        const aiText = await callGemini(apiKeys, prompt);
+        let aiText = "";
+        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 25000, budgetMs: 42000 }); }
+        catch (e) {
+          // search not available right now (quota or busy): still answer, from
+          // what the model knows, and say it isn't live
+          aiText = await callGemini(apiKeys, prompt.replace("請用 Google 搜尋最新資料（今季嘅紅葉／銀杏／櫻花見頃報告、今日或者呢個星期嘅狀況），", "（暫時冇得上網搜尋，用你知嘅歷年規律估，開頭講明唔係即時資料）"),
+            { fast: true, timeoutMs: 12000, budgetMs: 14000 });
+        }
         return json({ ok: true, aiSummary: aiText });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
@@ -1049,7 +1083,7 @@ async function handle(req: Request): Promise<Response> {
         : "";
       const prompt = `${brief}\n\n你而家睇緊佢哋個行程JSON。${talk}\n\n用戶問：${question || "睇吓成個行程有冇邊度可以優化"}\n\n成個行程（只供你參考現有內容，唔使全部覆述）：\n${JSON.stringify(compactItinerary(itinerary))?.slice(0, 20000)}\n\n**呢度係自由文字回覆，冇機制即時核實地方仲有冇營業**：如果你提到任何未係現有行程入面嘅新地方（餐廳／景點），你嘅知識可能已經過時（間舖有機會已經結業），唔可以講到好肯定咁話個地方一定仲開緊，要提一句「建議出發前用Google地圖或者當地慣用嘅地圖app確認吓仲有冇開」。如果想加返落行程，叫佢哋用「AI 諗行程」或者「執一執行程」，嗰邊會自動用Google核實過先至畀套用。\n\n請用廣東話回覆，回覆用純文字，唔使JSON，唔好用 markdown 符號（# 或者 * 號）；要分點就每點開新一行，用「・」開頭。`;
       try {
-        const aiText = await callGemini(apiKeys, prompt);
+        const aiText = await callGemini(apiKeys, prompt, { fast: true, timeoutMs: 30000, budgetMs: 55000 });
         return json({ ok: true, aiSummary: aiText });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
@@ -1320,7 +1354,7 @@ async function handle(req: Request): Promise<Response> {
 
       let aiText: string;
       try {
-        aiText = await callGemini(apiKeys, prompt, { json: true });
+        aiText = await callGemini(apiKeys, prompt, { json: true, timeoutMs: 60000, budgetMs: 110000 });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
       }
