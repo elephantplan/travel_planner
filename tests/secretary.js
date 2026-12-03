@@ -29,6 +29,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
       calls.push(body);
       const J = o => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
       if (body.action === 'assistant') return J(reply(body));
+      if (body.action === 'weather') return J({ ok: true, summary: '12-03: 晴，8–15°C，降雨機率10%', aiSummary: '早晚凍，著厚褸' });
+      if (body.action === 'foliage') return J({ ok: true, aiSummary: '永觀堂而家落葉期，仲有紅葉地毯' });
       if (body.action === 'day-plan') return J({ ok: true, notes: '好', changes: (body.dayIds || []).map(id =>
         ({ op: 'add', dayId: id, stop: { time: '約 12:30', title: '壽司店 ' + id, type: 'eat', desc: 'x' }, reason: '壽司' })), dayTitles: {} });
       if (body.action === 'place-search') return J({ ok: true, places: [{ name: '樂天酒店 首爾', placeId: 'lotte', lat: 37.565, lng: 126.981 }] });
@@ -154,6 +156,18 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     const all = await p.locator('.ai-turn').allInnerTexts();
     ok('再問到答案，冇重複嘅問題', all.length === 1 && /早啲去/.test(all[0]) && /明洞幾點去好/.test(all[0]), all);
     ok('問咗兩次', calls.filter(c => c.action === 'assistant').length === 2);
+    ok('冇 JS error', !errs.length, errs);
+  }
+
+  console.log('\nI. 問天氣同紅葉：查實時，唔係靠 AI 估');
+  {
+    const { p, errs, calls } = await boot(() => ({ ok: true, reply: '12 月通常好凍。', actions: [] }));
+    await say(p, '天氣點 紅葉點');
+    await p.waitForTimeout(600);
+    const t = await p.locator('.ai-turn').last().innerText();
+    ok('查咗實時天氣同季節', calls.some(c => c.action === 'weather') && calls.some(c => c.action === 'foliage'), calls.map(c => c.action));
+    ok('冇交俾秘書估', !calls.some(c => c.action === 'assistant'));
+    ok('答案有預報同紅葉', /8–15°C/.test(t) && /落葉期/.test(t), t);
     ok('冇 JS error', !errs.length, errs);
   }
 

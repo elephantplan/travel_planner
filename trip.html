@@ -197,7 +197,7 @@ body{
   font-size:15px;
   line-height:1.7;
   -webkit-font-smoothing:antialiased;
-  padding-bottom:0;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
   overflow-wrap:break-word;
   /* the page does its own pull-to-refresh, so the browser must not also do
      one (Chrome Android) or rubber-band the whole document away under it */
@@ -290,7 +290,6 @@ img{max-width:100%;}
 }
 
 .wrap{max-width:720px;margin:0 auto;padding:0 18px;}
-#app{min-height:calc(100vh - 64px - env(safe-area-inset-bottom));min-height:calc(100svh - 64px - env(safe-area-inset-bottom));box-sizing:border-box;}
 
 /* ---------- top bar ---------- */
 .topbar{
@@ -1882,13 +1881,10 @@ body.readonly .qa-del{display:none;}
 .buildstamp{margin-top:10px;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-faint);}
 
 .dock{
-  /* sticky, not fixed: in the installed iPhone app a fixed bar kept being
-     painted mid-screen after scrolling, and nothing that re-placed it held.
-     A sticky bar is part of the page, scrolled and painted with it, and
-     still sits on the bottom edge of the screen. The negative margin lets
-     its fade overlap the end of the page as before. */
-  position:-webkit-sticky;position:sticky;bottom:0;z-index:60;
-  margin-top:-28px;
+  /* fixed to the bottom; placeDock() below moves it back down if the
+     iPhone app leaves the page thinking the screen is shorter than it is
+     (after the keyboard has been up, it can sit where the keyboard's top was) */
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
   display:flex;gap:8px;align-items:center;justify-content:center;
   padding:10px 16px calc(12px + env(safe-area-inset-bottom));
   background:linear-gradient(to top, var(--paper) 58%, transparent);
@@ -2467,7 +2463,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-1";
+  const BUILD = "2026-12-03-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -5930,7 +5926,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         地圖為示意路線，實際導航請以地圖 app 為準。<br>
         地點相片由 Google Places 提供。行程可以一齊編輯，每次改動都會自動存低版本。<br>
         祝旅途愉快
-        <div class="buildstamp">版本 ${esc(BUILD)}</div>
+        <div class="buildstamp">版本 ${esc(BUILD)}${placeDock.last ? ` · ${placeDock.last.sa ? "app" : "web"} ${placeDock.last.h}/${placeDock.last.vv}/${placeDock.last.full}/${placeDock.last.off}` : ""}</div>
       </footer>
     `;
   }
@@ -12295,8 +12291,49 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     repinDock();
     document.removeEventListener("keydown", onLayerKey);
   }
-  // the bar is sticky now (see .dock), so nothing has to re-place it
-  function repinDock(){}
+  // The bottom bar on the iPhone app: after the keyboard has been up, iOS can
+  // keep laying the page out as if the screen ended where the keyboard's top
+  // was, so a bar fixed to "the bottom" sits mid-screen. Where the screen
+  // really ends is the bottom of the visual viewport, or, as a Home Screen app
+  // (which fills the whole screen), the tallest the page has been in this
+  // orientation. When the bar's bottom is above that and nobody is typing,
+  // it is moved down by the difference.
+  const STANDALONE = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  const typingNow = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+  let fullH = 0, fullW = 0;
+  function placeDock(){
+    const d = document.querySelector(".dock");
+    if (!d) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    if (w !== fullW){ fullW = w; fullH = 0; }               // turned the phone
+    const typing = typingNow();
+    if (!typing && h > fullH) fullH = h;
+    let off = 0;
+    if (!typing){
+      const vv = window.visualViewport;
+      const real = Math.max(vv ? vv.offsetTop + vv.height : h, STANDALONE ? fullH : 0);
+      const cur = Number(d.dataset.off || 0);
+      off = Math.round(real - (d.getBoundingClientRect().bottom - cur));
+      if (off < 2 || off > 600) off = 0;
+    }
+    d.style.transform = off ? `translateY(${off}px)` : "";
+    d.dataset.off = String(off);
+    placeDock.last = { h, vv: window.visualViewport ? Math.round(window.visualViewport.height) : 0, full: fullH, off, sa: STANDALONE ? 1 : 0 };
+  }
+  const repinDock = () => requestAnimationFrame(placeDock);
+  const placeSoon = () => { repinDock(); setTimeout(repinDock, 350); setTimeout(repinDock, 900); };
+  if (window.visualViewport){
+    window.visualViewport.addEventListener("resize", placeSoon);
+    window.visualViewport.addEventListener("scroll", repinDock);
+  }
+  window.addEventListener("resize", placeSoon);
+  window.addEventListener("orientationchange", () => setTimeout(placeSoon, 300));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") placeSoon(); });
+  window.addEventListener("pageshow", placeSoon);
+  window.addEventListener("focus", placeSoon);
+  document.addEventListener("focusout", () => placeSoon());
+  { let t = null; window.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(repinDock, 150); }, { passive: true }); }
+  placeSoon();
   function onLayerKey(e){ if (e.key === "Escape") closeLayer(); }
   // A confirm the app draws itself. After a few of the browser's own,
   // iPhone Safari offers to stop the page showing them — and once that is
@@ -13601,10 +13638,21 @@ ${stayBlock}${dayBlocks}${secBlocks}
   // A plain want typed on a day (or a tapped chip) plans that day straight
   // away as cards to pick from; anything else (swap, move, hotel, a
   // question) goes to the secretary.
+  // a question only a live look can answer: the forecast, or how the leaves
+  // (blossom) are doing right now. Not when it asks for a change to the plan.
+  function liveAskActs(text){
+    const t = String(text || "");
+    if (!t || /加|搬|刪|換|改|排|對調|調轉|唔去|取消|酒店/.test(t)) return [];
+    const acts = [];
+    if (/天氣|氣溫|幾度|落雨|落雪|下雨|下雪|凍唔凍|熱唔熱|著咩|著幾多|帶遮|weather/i.test(t)) acts.push("weather");
+    if (/紅葉|楓|銀杏|櫻花|賞葉|見頃|落葉|季節/.test(t)) acts.push("foliage");
+    return acts;
+  }
   function wantsDayPlan(text, day){
     const t = String(text || "").trim();
     if (!t || t === RAIN_ASK) return true;
     if (t.split(/[、，,]\s*/).every(x => DAY_WANTS.includes(x.trim()))) return true;
+    if (liveAskActs(t).length) return false;
     if (tripIntent(t, day)) return false;
     return !/對調|調轉|調換|交換|互換|搬|刪|唔去|取消|拎走|改(?:時間|做|去|成|名|標題)|酒店|住宿|重新|重排|全程|成個行程|day\s*\d|第\s*\d+\s*日|[?？]|點樣|邊度|邊間|幾點|好唔好|使唔使|應唔應|係咪/i.test(t);
   }
@@ -13866,6 +13914,39 @@ ${stayBlock}${dayBlocks}${secBlocks}
             chat.append(el);
             q.value = ""; b.disabled = true;
             el.scrollIntoView({ block: "start" });
+            // 「天氣點」「紅葉點」: the live checks (today's forecast, a search
+            // for this week's leaves), the same as the 實時天氣／季節情況 tiles —
+            // the chat model on its own only knows what December is usually like
+            const liveActs = liveAskActs(question);
+            if (liveActs.length){
+              const a = el.querySelector(".qa-a");
+              const stopL = busyIn(a, { steps:[liveActs.length > 1 ? "查緊實時天氣同季節情況" : liveActs[0] === "weather" ? "查緊實時天氣" : "查緊而家嘅季節情況"], hint:"大約 10-30 秒。" });
+              const parts = [];
+              try {
+                for (const act of liveActs){
+                  const lr = await callAi({ action: act });
+                  if (lr && lr.ok === false && !lr.summary && !lr.aiSummary) throw new Error(lr.message || "查唔到");
+                  parts.push([act, lr]);
+                  if (lr && (lr.summary || lr.aiSummary)) markLiveChecked(act);
+                }
+              } catch (e){
+                stopL(); b.disabled = false;
+                a.innerHTML = `<div class="ai-fail">${esc(e.message || "出咗問題")}</div><button type="button" class="btn ai-retry" data-ai-retry>再問一次</button>`;
+                a.querySelector("[data-ai-retry]").addEventListener("click", () => { el.remove(); q.value = question; b.click(); });
+                return;
+              }
+              stopL(); b.disabled = false;
+              const html = parts.map(([act, lr]) => liveAnswerHtml(act, lr)).join("");
+              const text = parts.map(([act, lr]) => liveAnswerText(act, lr)).join("\n\n");
+              const t = { q: question, a: text };
+              aiChat.turns.push(t); aiChatStore(); saveAiNote("ask", question, text);
+              a.innerHTML = html;
+              fresh.hidden = false;
+              q.placeholder = "繼續問…（會記得上面講過嘅）";
+              // write each into the weather table / season note, as the tiles do
+              for (const [act, lr] of parts) await commitLiveResult(act, lr, note => { if (a.isConnected) a.innerHTML = html + note; });
+              return;
+            }
             const stop = busyIn(el.querySelector(".qa-a"), { steps:["AI 睇緊你個行程"], hint:"大約 10-30 秒。" });
             let r;
             try {
