@@ -1289,19 +1289,26 @@ img{max-width:100%;}
 .ldrbox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 12px;text-align:center;}
 .ldrbox > span{font-size:13px;color:var(--ink-soft);line-height:1.5;}
 .ldrbox.small{flex-direction:row;padding:6px 0;gap:10px;text-align:left;}
-.ldrfood{padding:22px 8px 18px;}
-.ldrfood .lf-bowl{fill:var(--gold);}
-.ldrfood .lf-rim{fill:var(--gold);filter:brightness(1.12);}
-.ldrfood .lf-foot{fill:var(--gold);opacity:.75;}
-.ldrfood .lf-steam{stroke:var(--ink-soft);opacity:.55;}
-.ldrfood .lf-steam path{animation:lfSteam 1.8s ease-in-out infinite;}
-.ldrfood .lf-steam path:nth-child(2){animation-delay:.45s;}
-.ldrfood .lf-steam path:nth-child(3){animation-delay:.9s;}
-.ldrfood .lf-sticks{fill:var(--ink);transform-origin:72px 40px;animation:lfLift 1.4s ease-in-out infinite;}
-.ldrfood .lf-noodle{stroke:#f2d58b;}
-@keyframes lfSteam{0%{transform:translateY(6px);opacity:0}40%{opacity:.7}100%{transform:translateY(-8px);opacity:0}}
-@keyframes lfLift{0%,100%{transform:translateY(4px) rotate(0deg)}50%{transform:translateY(-6px) rotate(-4deg)}}
-@media (prefers-reduced-motion: reduce){.ldrfood .lf-steam path,.ldrfood .lf-sticks{animation:none;}}
+.ldrscan{padding:20px 8px 16px;gap:12px;}
+.ldrscan svg{overflow:visible;color:var(--gold);}
+.ldrscan .ls-disc{fill:color-mix(in srgb,var(--ink) 6%,var(--surface));stroke:var(--rule);stroke-width:1;}
+.ldrscan .ls-streets path{fill:none;stroke:color-mix(in srgb,var(--ink) 14%,transparent);stroke-width:2.4;stroke-linecap:round;}
+.ldrscan .ls-ring{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:2 3;}
+.ldrscan .ls-b0{stop-color:var(--gold);stop-opacity:.42;}
+.ldrscan .ls-b1{stop-color:var(--gold);stop-opacity:0;}
+.ldrscan .ls-sweep{transform-origin:64px 56px;animation:lsSweep 2.6s linear infinite;}
+.ldrscan .ls-me{fill:var(--gold);}
+.ldrscan .ls-me-ring{fill:none;stroke:var(--gold);stroke-width:.8;transform-origin:64px 56px;animation:lsPulse 2.6s ease-out infinite;}
+.ldrscan .ls-spot{transform-box:fill-box;transform-origin:center;opacity:0;animation:lsSpot 2.6s ease-out infinite;animation-delay:calc(var(--d) * .52s);}
+.ldrscan .ls-dot{fill:var(--gold);}
+.ldrscan .ls-halo{fill:var(--gold);opacity:.22;}
+.ldrscan .ls-t{font-weight:600;letter-spacing:.01em;background:linear-gradient(90deg,var(--ink-soft) 0%,var(--ink-soft) 40%,var(--gold) 50%,var(--ink-soft) 60%,var(--ink-soft) 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:lsShine 2.6s linear infinite;}
+@keyframes lsSweep{to{transform:rotate(360deg)}}
+@keyframes lsPulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(5.5);opacity:0}}
+@keyframes lsSpot{0%{transform:scale(0);opacity:0}12%{transform:scale(1.25);opacity:1}22%{transform:scale(1)}70%{opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes lsShine{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion: reduce){.ldrscan .ls-sweep,.ldrscan .ls-me-ring,.ldrscan .ls-t{animation:none;}.ldrscan .ls-spot{animation:none;opacity:1;}.ldrscan .ls-t{color:var(--ink-soft);}}
 .ldr{width:96px;height:44px;overflow:visible;}
 .ldrbox.small .ldr{width:52px;height:24px;flex:none;}
 .sc-wait{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-faint);margin:6px 0 0;}
@@ -2463,7 +2470,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-4";
+  const BUILD = "2026-12-03-5";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8041,17 +8048,22 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       <g class="hl-pin"><path d="M23 2 c-4.4 0 -7.2 3.2 -7.2 6.9 c0 4.8 7.2 10.7 7.2 10.7 s7.2 -5.9 7.2 -10.7 c0 -3.7 -2.8 -6.9 -7.2 -6.9 z"/><circle cx="23" cy="8.9" r="2.4"/></g>
     </svg><span>${esc(text)}</span></div>`;
   }
-  // For a restaurant search: a bowl with steam rising and chopsticks
-  // lifting noodles, so the wait reads as "finding you something to eat".
+  // For a restaurant search: a small dark map, a light sweeping round from
+  // where you are, and places lighting up as it passes them — the wait reads
+  // as "looking around you", not as a cartoon of food.
   function foodLoaderHtml(text){
-    return `<div class="ldrbox ldrfood" role="status"><svg viewBox="0 0 120 100" width="120" height="100" aria-hidden="true">
-      <g class="lf-steam" fill="none" stroke-linecap="round" stroke-width="3">
-        <path d="M44 34c-6-7 6-11 0-18"/><path d="M60 30c-6-7 6-11 0-18"/><path d="M76 34c-6-7 6-11 0-18"/></g>
-      <g class="lf-sticks"><path class="lf-noodle" d="M70 58c-2-8 3-14 1-22M76 58c-2-8 3-14 1-22" fill="none" stroke-width="2.5" stroke-linecap="round"/>
-        <rect x="66" y="10" width="4" height="40" rx="2" transform="rotate(14 68 30)"/><rect x="76" y="10" width="4" height="40" rx="2" transform="rotate(20 78 30)"/></g>
-      <path class="lf-bowl" d="M18 56h84c0 20-18 34-42 34S18 76 18 56z"/>
-      <rect class="lf-rim" x="14" y="52" width="92" height="7" rx="3.5"/>
-      <rect class="lf-foot" x="46" y="89" width="28" height="5" rx="2.5"/></svg><span>${esc(text)}</span></div>`;
+    const spots = [[86, 30, 0], [36, 26, 1], [98, 62, 2], [28, 66, 3], [64, 84, 4]];
+    return `<div class="ldrbox ldrscan" role="status"><svg viewBox="0 0 128 112" width="148" height="130" aria-hidden="true">
+      <defs><radialGradient id="ls-fade"><stop offset="0" stop-color="currentColor" stop-opacity=".0"/><stop offset="1" stop-color="currentColor" stop-opacity=".18"/></radialGradient>
+        <linearGradient id="ls-beam" gradientUnits="userSpaceOnUse" x1="60" y1="8" x2="110" y2="36"><stop offset="0" class="ls-b1"/><stop offset="1" class="ls-b0"/></linearGradient>
+        <clipPath id="ls-clip"><circle cx="64" cy="56" r="50"/></clipPath></defs>
+      <circle class="ls-disc" cx="64" cy="56" r="50"/>
+      <g clip-path="url(#ls-clip)" class="ls-streets"><path d="M4 40 C40 34 70 52 124 44"/><path d="M10 82 C46 70 80 90 124 76"/><path d="M48 0 C42 40 58 76 50 112"/><path d="M92 0 C86 44 100 70 90 112"/></g>
+      <circle class="ls-ring" cx="64" cy="56" r="34"/><circle class="ls-ring" cx="64" cy="56" r="18"/>
+      <g class="ls-sweep"><path d="M64 56 L64 6 A50 50 0 0 1 107.3 31 Z" fill="url(#ls-beam)"/></g>
+      ${spots.map(([x, y, i]) => `<g class="ls-spot" style="--d:${i}"><circle class="ls-halo" cx="${x}" cy="${y}" r="7"/><circle class="ls-dot" cx="${x}" cy="${y}" r="3.2"/></g>`).join("")}
+      <circle class="ls-me" cx="64" cy="56" r="4.2"/><circle class="ls-me-ring" cx="64" cy="56" r="4.2"/>
+    </svg><span class="ls-t">${esc(text)}</span></div>`;
   }
   function loaderHtml(text, small){
     return `<div class="ldrbox${small ? " small" : ""}" role="status">${loaderSvg()}<span>${esc(text)}</span></div>`;
@@ -8107,13 +8119,14 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       ...(Array.isArray(p.probe?.weekdayText) ? { weekdayText: p.probe.weekdayText } : {}),
       mapUrl: googlePlaceUrl({ title: p.name, placeId: p.placeId }) };
   }
-  function showSuggestionBackups(out, { title, note, remaining, keep, unit = "個" }){
+  function showSuggestionBackups(out, { title, note, remaining, keep, unit = "個", kind = unit === "間" ? "eat" : "see" }){
     const head = out.closest(".sheet")?.querySelector("h3");
     if (head) head.textContent = title;
     const kept = new Set();
     out.innerHTML = `<div class="sw-done">
       <p class="sw-done-t">${icon("check")}<span>${esc(note)}</span></p>
-      ${remaining.map((p, i) => `<button type="button" class="btn wide" data-keep-suggestion="${i}">${icon("ribbon")}留「${esc(p.name_zh || p.name)}」做後備</button>`).join("")}
+      ${remaining.length ? `<div class="nearlist">${remaining.map((p, i) => suggestRowHtml(p, "", kind,
+        `<button type="button" class="btn" data-keep-suggestion="${i}" aria-label="留「${esc(p.name_zh || p.name)}」做後備">${icon("ribbon")}留做後備</button>`)).join("")}</div>` : ""}
       ${remaining.length > 1 ? `<button type="button" class="btn primary wide" data-keep-remaining>${icon("ribbon")}其他 ${remaining.length} ${unit}都留做後備</button>` : ""}
       <button type="button" class="btn wide" data-close>${remaining.length ? "唔使，完成" : "完成"}</button>
     </div>`;
@@ -8126,7 +8139,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       keep([remaining[i]]);
       kept.add(i);
       button.disabled = true;
-      button.textContent = `已留「${remaining[i].name_zh || remaining[i].name}」做後備`;
+      button.innerHTML = `${icon("check")}留咗`;
       done.textContent = "完成";
       if (all && kept.size === remaining.length) all.hidden = true;
       else if (all) all.textContent = `其餘 ${remaining.length - kept.size} ${unit}都留做後備`;
@@ -8140,14 +8153,14 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     });
     sheetToTop(out);
   }
-  function suggestRowHtml(p, k, kind){
+  function suggestRowHtml(p, k, kind, act){
     const label = (p.types || []).map(t => PLACE_KIND[t]).find(Boolean) || SUG_KIND[kind] || "";
     const g = p.placeId ? googlePlaceUrl({ title: p.name, placeId: p.placeId }) : "";
     const title = p.name_zh || p.name;
     return `<div class="sugcard">
       <div class="sc-top">
         <a class="sc-n" href="${esc(g)}" target="_blank" rel="noopener">${esc(title)}${p.name_zh && p.name_zh !== p.name ? `<small>${esc(p.name)}</small>` : ""}</a>
-        <button type="button" class="btn primary" data-pick="${esc(k)}" data-kind="${kind}" aria-label="揀「${esc(title)}」">${kind === "eat" ? "揀呢間" : "揀呢個"}</button>
+        ${act || `<button type="button" class="btn primary" data-pick="${esc(k)}" data-kind="${kind}" aria-label="揀「${esc(title)}」">${kind === "eat" ? "揀呢間" : "揀呢個"}</button>`}
       </div>
       <div class="sc-facts">${[p.hyaku ? `<b class="sw-hy">${icon("star")}${esc(p.hyaku)}</b>` : p.unverified ? `<b class="sw-unv">AI 推介・未經 Google 核實</b>` : p.famous ? `<b class="sw-hy">${icon("star")}名店</b>` : "", label ? esc(label) : "",
         Number.isFinite(p.rating) ? `${icon("star")}<b>${p.rating.toFixed(1)}</b>${p.ratingCount > 0 ? `（${p.ratingCount.toLocaleString()} 人評）` : ""}` : "",
@@ -8954,7 +8967,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
               showSuggestionBackups(out, {
                 title: `加咗「${p.name_zh || p.name}」`,
                 note: "已加落行程，可以將其他推介留喺呢個站下面做後備。",
-                remaining, unit: kind === "eat" ? "間" : "個",
+                remaining, unit: kind === "eat" ? "間" : "個", kind,
                 keep: items => {
                   st.alts = [...(st.alts || []), ...items.map(item => suggestionBackup(item, kind))];
                   render();

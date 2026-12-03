@@ -66,7 +66,7 @@ async function run(b, japan){
     await p.locator('[data-po-cuisine]', { hasText: '壽司' }).click();
     await p.locator('[data-po-cuisine]', { hasText: '拉麵' }).click();
     await p.locator('#sw-go').click();
-    ok('撳咗搵：表格收埋，喺頂度顯示食物動畫', await p.locator('#sw-form').isHidden() && await p.locator('#sw-out .ldrfood').count() === 1);
+    ok('撳咗搵：表格收埋，喺頂度顯示食物動畫', await p.locator('#sw-form').isHidden() && await p.locator('#sw-out .ldrscan').count() === 1);
     await p.waitForTimeout(1500);
     ok('有結果之後有「改條件再搵」', await p.locator('#sw-edit').isVisible());
     ok('每間都有「留做後備」，底下有計數同「全部留低」', await p.locator('[data-swkeep]').count() === 2 && /想之後再考慮嘅/.test(await p.locator('.sw-tray').innerText()) && await p.locator('#sw-keepall').count() === 1);
