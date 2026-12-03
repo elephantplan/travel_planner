@@ -48,8 +48,8 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     ok('主頁見到「加一個大段落」', await p.locator('#addgroup').isVisible());
     await p.locator('#addgroup').click();
     await p.waitForTimeout(400);
-    await p.locator('input.input').first().fill('出發前搞掂佢');
-    await p.locator('input.input').nth(1).fill('入境卡・換錢・上網卡');
+    await p.locator('#layer input.input').first().fill('出發前搞掂佢');
+    await p.locator('#layer input.input').nth(1).fill('入境卡・換錢・上網卡');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
 
@@ -85,7 +85,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     ok('揀得返自己加嘅資料', opts.some(x => /自己加嘅資料/.test(x)), opts);
     ok('自己開嗰個都喺度揀得', opts.some(x => /出發前搞掂佢/.test(x)), opts);
 
-    await p.locator('input.input').nth(1).fill('電子入境卡');
+    await p.locator('#layer input.input').nth(1).fill('電子入境卡');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     ok('真係加咗落呢個大段落',
@@ -108,7 +108,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await p.waitForTimeout(400);
     await p.locator('[data-groupedit="gTEST"]').click();
     await p.waitForTimeout(400);
-    await p.locator('input.input').first().fill('新名');
+    await p.locator('#layer input.input').first().fill('新名');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     const page = await p.locator('#app').innerText();

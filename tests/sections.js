@@ -124,7 +124,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
 
     await second.locator('[data-usecedit]').click();
     await p.waitForTimeout(400);
-    const title = p.locator('input.input').nth(1);
+    const title = p.locator('#layer input.input').nth(1);
     ok('撳改開到嘅真係 C，唔係隔籬嗰個', (await title.inputValue()) === 'C 喺行前準備',
        await title.inputValue());
     await p.locator('[data-ecancel]').click();
@@ -165,11 +165,11 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await p.locator('#usec-topic').fill('換錢攻略');
     await p.locator('#usec-manual').click();
     await p.waitForTimeout(400);
-    ok('標題格預先填咗', (await p.locator('input.input').nth(1).inputValue()) === '換錢攻略',
-       await p.locator('input.input').nth(1).inputValue());
+    ok('標題格預先填咗', (await p.locator('#layer input.input').nth(1).inputValue()) === '換錢攻略',
+       await p.locator('#layer input.input').nth(1).inputValue());
     ok('AI 更新用嘅題目都一齊帶咗入去',
-       (await p.locator('input.input').nth(3).inputValue()) === '換錢攻略',
-       await p.locator('input.input').nth(3).inputValue());
+       (await p.locator('#layer input.input').nth(3).inputValue()) === '換錢攻略',
+       await p.locator('#layer input.input').nth(3).inputValue());
     ok('冇 JS 錯誤', errs.length === 0, errs);
     await p.close();
   }
@@ -272,7 +272,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
 
     await box.locator('[data-groupedit="prep"]').click();
     await p.waitForTimeout(400);
-    await p.locator('input.input').first().fill('出發前搞掂佢');
+    await p.locator('#layer input.input').first().fill('出發前搞掂佢');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     ok('改到名', /出發前搞掂佢/.test(await p.locator('#app').innerText()));
@@ -340,8 +340,8 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await openFold(p, 'prep');
     await p.locator('[data-hskey="transit"] [data-editsec]').click();
     await p.waitForTimeout(400);
-    ok('開到編輯版', (await p.locator('input.input').first().inputValue()) === '交通點畀錢');
-    await p.locator('input.input').first().fill('車錢點計');
+    ok('開到編輯版', (await p.locator('#layer input.input').first().inputValue()) === '交通點畀錢');
+    await p.locator('#layer input.input').first().fill('車錢點計');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     ok('改到名', /車錢點計/.test(await p.locator('#app').innerText()));
@@ -374,7 +374,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     ok('粒掣講明改得副題', /改名同副題/.test(await p.locator('[data-groupedit="prep"]').innerText()));
     await p.locator('[data-groupedit="prep"]').click();
     await p.waitForTimeout(400);
-    await p.locator('input.input').nth(1).fill('入境卡・換錢・天氣');
+    await p.locator('#layer input.input').nth(1).fill('入境卡・換錢・天氣');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     h = await head();
@@ -384,7 +384,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     // clearing it hands it back to the automatic list rather than leaving it blank
     await p.locator('[data-groupedit="prep"]').click();
     await p.waitForTimeout(400);
-    await p.locator('input.input').nth(1).fill('');
+    await p.locator('#layer input.input').nth(1).fill('');
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     h = await head();

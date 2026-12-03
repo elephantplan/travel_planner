@@ -2141,6 +2141,23 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 .usec-list li{font-size:13.5px;line-height:1.8;margin-bottom:4px;color:var(--ink-soft);}
 .usec-list li::marker{color:var(--ink-faint);}
 .usec-by{margin-top:10px;font-size:11px;color:var(--ink-faint);}
+.usec-prog{margin-left:8px;font-family:'Archivo',var(--f-mono);font-size:12px;font-weight:700;color:var(--gold);padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--gold) 12%,transparent);vertical-align:middle;}
+.usec-list.usec-check{padding-left:0;}
+.usec-list li.usec-chk{flex-direction:row;align-items:center;gap:10px;padding:6px 6px 6px 8px;margin:0;}
+.usec-list li.usec-chk::before{display:none;}
+.usec-chk > span{flex:1;min-width:0;color:var(--ink);line-height:1.5;}
+.usec-tick{flex:none;width:28px;height:28px;border-radius:9px;border:1.5px solid color-mix(in srgb,var(--gold) 55%,var(--rule));background:transparent;display:grid;place-items:center;cursor:pointer;color:transparent;padding:0;}
+.usec-tick .i{width:16px;height:16px;}
+.usec-chk.done .usec-tick{background:var(--gold);border-color:var(--gold);color:var(--on-gold,#14110A);}
+.usec-chk.done > span{color:var(--ink-faint);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ink-faint) 70%,transparent);}
+.usec-x{flex:none;width:30px;height:30px;border:0;background:none;color:var(--ink-faint);display:grid;place-items:center;cursor:pointer;opacity:.55;padding:0;}
+.usec-x .i{width:14px;height:14px;}
+.usec-addrow{display:flex;gap:8px;margin-top:8px;}
+.usec-addrow .input{flex:1;margin:0;min-height:44px;}
+.usec-addrow .btn{flex:none;width:44px;min-height:44px;padding:0;justify-content:center;border-radius:12px;}
+.usec-addrow .btn .i{width:18px;height:18px;margin:0;}
+body.readonly .usec-addrow,body.readonly .usec-x{display:none !important;}
+body.readonly .usec-tick{pointer-events:none;}
 .lastupd{margin-top:8px;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-faint);letter-spacing:.01em;}
 .lastupd:empty{display:none;}
 .usec.lifted{z-index:30;box-shadow:var(--shadow-2);border-color:var(--ink-faint);}
@@ -2589,7 +2606,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-8";
+  const BUILD = "2026-12-03-9";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -6177,7 +6194,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   function sectionBlockHtml(d, s, i, move){
     return `
         <div class="usec" data-usec="${i}">
-          <h3>${s.icon ? esc(s.icon) + " " : ""}${esc(s.title || "未命名")}<span class="sectools">
+          <h3>${s.icon ? esc(s.icon) + " " : ""}${esc(s.title || "未命名")}${isChecklist(s) && (s.lines || []).length ? `<span class="usec-prog">${doneCount(s)}／${(s.lines || []).length}</span>` : ""}<span class="sectools">
             ${move}
             <button class="secedit" data-usecedit="${i}" aria-label="改" title="改">${icon("pencil")}</button>
             <button class="secedit secdel" data-usecdel="${i}" aria-label="刪走" title="刪走">${icon("trash")}</button>
@@ -6185,8 +6202,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           ${s.sub ? `<p class="sec-sub">${esc(s.sub)}</p>` : ""}
           ${sectionLinesHtml(s.lines || [], s, i)}
           ${sectionLinksHtml(s)}
-          <button class="btn" data-secrefresh="${i}" style="margin-top:9px;">${icon("refresh")}問 AI 攞「${esc(s.topic || s.title || "呢個題目")}」最新資料</button>
-          <div class="lastupd">${s.updatedAt ? "上次更新：" + esc(whenLabel(s.updatedAt)) : "重未更新過"}</div>
+          ${isChecklist(s) ? "" : `<button class="btn" data-secrefresh="${i}" style="margin-top:9px;">${icon("refresh")}問 AI 攞「${esc(s.topic || s.title || "呢個題目")}」最新資料</button>
+          <div class="lastupd">${s.updatedAt ? "上次更新：" + esc(whenLabel(s.updatedAt)) : "重未更新過"}</div>`}
           <div class="ai-out" id="secout-${i}"></div>
         </div>`;
   }
@@ -6264,7 +6281,22 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     else if (lp || (tipSec && !(head && /[：:]/.test(text.slice(head.length, head.length + 2)) && NOT_A_PLACE.test(head)) && PLACE_WORD.test(text.replace(/交通|普通|通常|街頭|行街/g, "")))) tool = `<button type="button" class="usec-add" data-addplace="${si}|${li}">${icon("plus")}加去行程</button>`;
     return head ? `<li><b>${esc(head)}</b><span>${esc(body)}</span>${tool}</li>` : `<li><span>${esc(text)}</span>${tool}</li>`;
   }
+  // A section the family wrote themselves is a checklist: every item shows
+  // (no fold), each can be ticked (kept in the trip, so everyone sees it),
+  // and a new one is typed straight in at the bottom. AI notes stay as they were.
+  function isChecklist(sec){ return !!sec && sec.source !== "ai"; }
+  const doneSet = sec => new Set(Array.isArray(sec.done) ? sec.done : []);
+  function doneCount(sec){ const d = doneSet(sec); return (sec.lines || []).filter(l => d.has(plain(l).trim())).length; }
+  function sectionChecklistHtml(lines, sec, si){
+    const d = doneSet(sec);
+    return `<ul class="usec-list usec-check">${lines.map((l, k) => {
+      const t = plain(l).trim(), on = d.has(t);
+      return `<li class="usec-chk${on ? " done" : ""}"><button type="button" class="usec-tick" data-usectick="${si}|${k}" role="checkbox" aria-checked="${on}" aria-label="剔「${esc(t)}」">${icon("check")}</button><span>${esc(t)}</span><button type="button" class="usec-x" data-usecx="${si}|${k}" aria-label="刪走「${esc(t)}」">${icon("close")}</button></li>`;
+    }).join("")}</ul>
+    <form class="usec-addrow" data-usecaddrow="${si}"><input class="input" name="item" placeholder="加一項，例如：買眼藥水" maxlength="120" autocomplete="off" enterkeyhint="done"><button type="submit" class="btn primary" aria-label="加">${icon("plus")}</button></form>`;
+  }
   function sectionLinesHtml(lines, sec, si){
+    if (isChecklist(sec)) return sectionChecklistHtml(lines, sec, si);
     if (!lines.length) return "";
     const head = lines.slice(0, 5), rest = lines.slice(5);
     const row = (l, k) => sectionLineHtml(l, sec, si, k);
@@ -6524,7 +6556,46 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       }));
     }, { tall: true });
   }
+  // checklist: tick, delete, and add straight from the list
+  const secAt = v => { const [si, li] = String(v).split("|").map(Number); return { sec: (state.snapshot.sections || [])[si], si, li }; };
+  document.addEventListener("submit", e => {
+    const f = e.target.closest && e.target.closest("[data-usecaddrow]");
+    if (!f) return;
+    e.preventDefault();
+    if (state.readonly) return;
+    const si = Number(f.dataset.usecaddrow), sec = (state.snapshot.sections || [])[si];
+    const inp = f.querySelector("input"), t = inp.value.trim();
+    if (!sec || !t) return;
+    sec.lines = [...(sec.lines || []), t];
+    render();
+    saveSoon(`「${sec.title || "清單"}」加咗「${t}」`);
+    // ready for the next one
+    const again = document.querySelector(`[data-usecaddrow="${si}"] input`);
+    if (again) again.focus({ preventScroll: true });
+  });
   document.addEventListener("click", e => {
+    const tick = e.target.closest && e.target.closest("[data-usectick]");
+    if (tick){
+      e.preventDefault(); if (state.readonly) return;
+      const { sec, li } = secAt(tick.dataset.usectick); if (!sec) return;
+      const t = plain((sec.lines || [])[li] || "").trim(), d = doneSet(sec);
+      if (d.has(t)) d.delete(t); else d.add(t);
+      sec.done = [...d];
+      render();
+      saveSoon(`「${sec.title || "清單"}」${d.has(t) ? "剔咗" : "取消剔"}「${t}」`);
+      return;
+    }
+    const x = e.target.closest && e.target.closest("[data-usecx]");
+    if (x){
+      e.preventDefault(); if (state.readonly) return;
+      const { sec, li } = secAt(x.dataset.usecx); if (!sec) return;
+      const t = plain((sec.lines || [])[li] || "").trim();
+      sec.lines = (sec.lines || []).filter((_, k) => k !== li);
+      sec.done = (sec.done || []).filter(v => v !== t);
+      render();
+      saveSoon(`「${sec.title || "清單"}」刪咗「${t}」`);
+      return;
+    }
     const add = e.target.closest && e.target.closest("[data-addplace]");
     if (add){ e.preventDefault(); const [si, li] = add.dataset.addplace.split("|").map(Number); openAddPlaceSheet(si, li); return; }
     const go = e.target.closest && e.target.closest("[data-inday-go]");
@@ -16750,7 +16821,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       // no 🏨 pin; fill it in once, in the background
       geocodeStays(state.snapshot);
     } catch (e){
-      $("#app").innerHTML = `<div class="sec"><div class="errbox">行程讀到咗，但畫唔出嚟：${esc(e.message)}<br>可以撳上面日子掣試下第二日。</div></div>`;
+      console.error("render failed", e && e.stack); $("#app").innerHTML = `<div class="sec"><div class="errbox">行程讀到咗，但畫唔出嚟：${esc(e.message)}<br>可以撳上面日子掣試下第二日。</div></div>`;
       return;
     }
     wirePullToRefresh();
