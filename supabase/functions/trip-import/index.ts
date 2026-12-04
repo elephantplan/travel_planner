@@ -50,6 +50,7 @@ const retryable = (m: string) =>
 // gives up before Supabase's own limit (~150 s, which answers 546 and nothing
 // the app can show), so the family gets a message instead of an empty page.
 let noThinkingLevel = false;     // a model that rejects thinkingLevel, once seen
+const keyBusyUntil = new Map<number, number>();
 async function callGemini(parts: unknown[], search = false, opts: { fast?: boolean; ms?: number; transit?: boolean } = {}): Promise<string> {
   let last = "Gemini key 未設定";
   let firstErr = "";        // the configured model's own failure is the one worth reporting
@@ -57,13 +58,17 @@ async function callGemini(parts: unknown[], search = false, opts: { fast?: boole
   const keys = geminiKeys();
   const started = Date.now();
   const budget = opts.ms || 115000;
-  models: for (const m of models) for (const [ki, key] of keys.entries()) {
+  // the key that was just busy goes last for a while (busy turned out to be per key)
+  const order = keys.map((key, ki) => ({ key, ki })).sort((a, b) => (keyBusyUntil.get(a.ki) || 0) - (keyBusyUntil.get(b.ki) || 0));
+  models: for (const m of models) for (const { key, ki } of order) {
     const left = budget - (Date.now() - started);
     if (left < 5000) throw new Error("TIMEOUT");
+    // one slow key can't eat the whole wait: each try stops at 45 s
+    const cap = Math.min(left, 45000);
     const gen: Record<string, unknown> = search ? {} : { responseMimeType: "application/json" };
     if (opts.fast && !noThinkingLevel) gen.thinkingConfig = { thinkingLevel: "low" };
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), left);
+    const timer = setTimeout(() => ac.abort(), cap);
     let res: Response;
     try {
       res = await fetch(
@@ -80,7 +85,12 @@ async function callGemini(parts: unknown[], search = false, opts: { fast?: boole
       );
     } catch (e) {
       clearTimeout(timer);
-      if (ac.signal.aborted) throw new Error("TIMEOUT");
+      if (ac.signal.aborted){
+        keyBusyUntil.set(ki, Date.now() + 10 * 60 * 1000);
+        console.error(`Gemini slow (model=${m}${search ? ", search" : ""}, key ${ki + 1}/${keys.length}): no answer in ${Math.round(cap / 1000)}s`);
+        if (cap < left) continue;
+        throw new Error("TIMEOUT");
+      }
       throw e;
     }
     clearTimeout(timer);
@@ -93,7 +103,7 @@ async function callGemini(parts: unknown[], search = false, opts: { fast?: boole
       }
       console.error(last);
       if (!firstErr) firstErr = last;
-      if (retryable(last)) continue;
+      if (retryable(last)){ keyBusyUntil.set(ki, Date.now() + 10 * 60 * 1000); continue; }
       // a model that can't do this (e.g. no search grounding) won't on
       // another key either — but the fallback model might
       if (m !== models[models.length - 1]) continue models;

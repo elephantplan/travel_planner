@@ -272,6 +272,7 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
   const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
   return text || "（AI冇回覆內容）";
 }
+const keyBusyUntil = new Map<number, number>();
 // One answer, within a time budget: the main model on each key (another key
 // helps when one key's quota is used up), and when the model itself is busy,
 // the fallback models in turn. Every try is cut off at timeoutMs and none
@@ -283,11 +284,18 @@ async function callGemini(apiKeys: string[], prompt: string,
   const o: GemOpts = { json: opts?.json, fast: opts?.fast, search: opts?.search, timeoutMs: opts?.timeoutMs ?? 45000,
     deadline: Date.now() + (opts?.budgetMs ?? 55000) };
   const models = opts?.models?.length ? opts.models : [getTextModel(), ...fallbackModels()];
+  // A key that was just busy or out of quota goes to the back of the line
+  // for a while: "high demand" turned out to be per key (one key timing out
+  // while the other answered every model in seconds), so the next key is
+  // always worth trying, and the good one is tried first next time.
+  const order = apiKeys.map((k, i) => ({ k, i })).sort((a, b) => (keyBusyUntil.get(a.i) || 0) - (keyBusyUntil.get(b.i) || 0));
   for (const [mi, model] of models.entries()) {
-    for (const [i, apiKey] of apiKeys.entries()) {
+    for (const { k: apiKey, i } of order) {
       if (o.deadline! - Date.now() < 4000) throw firstErr || lastErr;
       try {
-        return await callGeminiOnce(apiKey, prompt, { ...o, model, label: `${mi ? "fallback " : ""}key ${i + 1}/${apiKeys.length}` });
+        const out = await callGeminiOnce(apiKey, prompt, { ...o, model, label: `${mi ? "fallback " : ""}key ${i + 1}/${apiKeys.length}` });
+        keyBusyUntil.delete(i);
+        return out;
       } catch (e) {
         lastErr = e; if (!firstErr) firstErr = e;
         if (!isRetryableError(e)) {
@@ -295,8 +303,7 @@ async function callGemini(apiKeys: string[], prompt: string,
           if (mi > 0) break;
           throw e;
         }
-        // busy model (not this key's quota): the other keys are busy too
-        if (isOverloaded(e)) break;
+        keyBusyUntil.set(i, Date.now() + 10 * 60 * 1000);
       }
     }
   }
