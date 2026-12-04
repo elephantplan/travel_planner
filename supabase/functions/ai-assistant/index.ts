@@ -979,7 +979,7 @@ async function handle(req: Request): Promise<Response> {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${key}`, { signal: AbortSignal.timeout(10000) });
         const j = await r.json();
         names = (j.models || []).map((m: any) => String(m.name || "").replace("models/", ""))
-          .filter((n: string) => /flash|pro/.test(n) && !/image|tts|audio|live|embed|vision/.test(n));
+          .filter((n: string) => /flash|pro|gemini-4|hydrogen|carbon|argon/i.test(n) && !/image|tts|audio|live|embed|vision/.test(n));
       } catch (e) { names = ["list failed: " + String(e).slice(0, 80)]; }
       const want = [getTextModel(), getFallbackModel(), ...((body?.try as string[]) || [])].filter(Boolean).slice(0, 6);
       const pings = await Promise.all([...new Set(want)].map(async m => {
