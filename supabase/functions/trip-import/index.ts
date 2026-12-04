@@ -33,15 +33,15 @@ function geminiKeys(): string[] {
   }
   return keys;
 }
-// trying 3.8 Flash, the same as ai-assistant; empty it to go back to the secret
-const MODEL_PICK = "gemini-3.8-flash";
+// Gemini 4 Hydrogen, the same as ai-assistant; empty it to go back to the secret
+const MODEL_PICK = "gemini-4-hydrogen";
 const model = () => MODEL_PICK || (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
 // When the main model is overloaded (503) or out of quota (429) — search
 // grounding in particular has its own, smaller quota — one other model is
 // tried before giving up. Google retires older models for new users (2.5
 // answers 404 now), so the default is a current one; override with
 // GEMINI_FALLBACK_MODEL.
-const fallbackModel = () => (Deno.env.get("GEMINI_FALLBACK_MODEL") || "").trim() || "gemini-3.6-flash";
+const fallbackModel = () => (Deno.env.get("GEMINI_FALLBACK_MODEL") || "").trim() || "gemini-3.8-flash";
 const retryable = (m: string) =>
   /429|RESOURCE_EXHAUSTED|quota|503|UNAVAILABLE|high demand|overloaded/i.test(m);
 

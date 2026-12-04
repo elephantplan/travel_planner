@@ -183,9 +183,9 @@ function isRetryableError(e: unknown): boolean {
 // Model names are Supabase secrets (not hardcoded) so a stuck/renamed/quota'd
 // model can be swapped from the Dashboard alone, no redeploy needed. Defaults
 // match what shipped originally.
-// Trying 3.8 Flash: set here so it wins over the GEMINI_TEXT_MODEL secret
+// Gemini 4 Hydrogen, set here so it wins over the GEMINI_TEXT_MODEL secret
 // (still 3.6). Empty this to go back to the secret.
-const TEXT_MODEL_PICK = "gemini-3.8-flash";
+const TEXT_MODEL_PICK = "gemini-4-hydrogen";
 function getTextModel(): string {
   return TEXT_MODEL_PICK || (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
 }
@@ -210,7 +210,7 @@ type GemOpts = { json?: boolean; label?: string; model?: string; timeoutMs?: num
 // often than all of them, and the lite model is the least asked-for.
 function fallbackModels(): string[] {
   const env = (Deno.env.get("GEMINI_FALLBACK_MODEL") || "").trim();
-  const list = [env, "gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite-latest"].filter(Boolean);
+  const list = [env, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite-latest"].filter(Boolean);
   return [...new Set(list)].filter(m => m !== getTextModel());
 }
 async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): Promise<string> {
