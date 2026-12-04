@@ -51,7 +51,7 @@ const retryable = (m: string) =>
 // the app can show), so the family gets a message instead of an empty page.
 let noThinkingLevel = false;     // a model that rejects thinkingLevel, once seen
 const keyBusyUntil = new Map<number, number>();
-async function callGemini(parts: unknown[], search = false, opts: { fast?: boolean; ms?: number; transit?: boolean } = {}): Promise<string> {
+async function callGemini(parts: unknown[], search = false, opts: { fast?: boolean; ms?: number; transit?: boolean; cap?: number } = {}): Promise<string> {
   let last = "Gemini key 未設定";
   let firstErr = "";        // the configured model's own failure is the one worth reporting
   const models = [...new Set([model(), fallbackModel()])];
@@ -64,7 +64,7 @@ async function callGemini(parts: unknown[], search = false, opts: { fast?: boole
     const left = budget - (Date.now() - started);
     if (left < 5000) throw new Error("TIMEOUT");
     // one slow key can't eat the whole wait: each try stops at 45 s
-    const cap = Math.min(left, 45000);
+    const cap = Math.min(left, opts.cap || 45000);
     const gen: Record<string, unknown> = search ? {} : { responseMimeType: "application/json" };
     if (opts.fast && !noThinkingLevel) gen.thinkingConfig = { thinkingLevel: "low" };
     const ac = new AbortController();
@@ -1112,11 +1112,21 @@ Deno.serve(async (req) => {
   }
 
   if (body?.mode === "hyakumeiten") {
-    let raw = "";
-    try { raw = await callGemini([{ text: HYAKU_PROMPT(str(text, 6000), today) }], true); }
-    catch (e) { return json({ ok: false, message: whyFailed(String(e)) }); }
+    // Google search first; when search is used up or hangs (it did, for
+    // minutes, on both keys), from what the model already knows — the app
+    // still checks every name against Google Maps before showing it
+    let raw = "", recalled = false;
+    try { raw = await callGemini([{ text: HYAKU_PROMPT(str(text, 6000), today) }], true, { ms: 40000, cap: 22000 }); }
+    catch (_) {
+      try {
+        raw = await callGemini([{ text: HYAKU_PROMPT(str(text, 6000), today)
+          .replace("可以用 Google 搜尋。", "今次冇得上網搜尋。")
+          .replace("只可以用搜尋到嘅資料，唔肯定係百名店就唔好寫。", "只寫你好肯定入選過百名店嘅出名老店，唔肯定就唔好寫。") }], false, { fast: true, ms: 35000, cap: 20000 });
+        recalled = true;
+      } catch (e) { return json({ ok: false, message: whyFailed(String(e)) }); }
+    }
     const places = cleanHyaku(parseJson(raw));
-    return json({ ok: true, places });
+    return json({ ok: true, places, recalled });
   }
 
   if (body?.mode === "trip-advice") {

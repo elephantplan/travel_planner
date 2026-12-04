@@ -2607,7 +2607,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-04-1";
+  const BUILD = "2026-12-04-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8567,7 +8567,15 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   async function searchRestaurants(points, o, { skip = [], day } = {}){
     if (o.hyaku){
       const wants = o.cuisines.length ? o.cuisines.map(n => n.split("／")[0]) : o.want ? [o.want] : [];
-      const l = await withTimeout(hyakuNear(points, wants, day, { near: o.near, budget: o.budget, skip }), 130000, null);
+      const l = await withTimeout(hyakuNear(points, wants, day, { near: o.near, budget: o.budget, skip }), 90000, null);
+      if (l && l.length) return l;
+      // nothing from the 百名店 look (Google's search busy or used up): the
+      // well-rated places nearby instead of an empty sheet, and say so
+      const alt = await searchRestaurants(points, { ...o, hyaku: false }, { skip, day }).catch(() => []);
+      if (alt && alt.length){
+        alt.areaNote = (l && l.failed) || !l ? "百名店今次搵唔到（Google 搜尋塞緊），下面係附近 Google 評分高嘅餐廳。" : "附近搵唔到符合條件嘅百名店，下面係附近 Google 評分高嘅餐廳。";
+        return alt;
+      }
       return l || Object.assign([], { failed: "timeout" });
     }
     const list = await searchInsertSuggestions(points, "eat", skip, o.cuisines, o.want,
@@ -8793,7 +8801,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     let r = null;
     try {
       const res = await withTimeout(fetch(SUPABASE_URL + "/functions/v1/trip-import", { method: "POST", headers: sbHeaders(),
-        body: JSON.stringify({ mode: "hyakumeiten", text, today: localIso(new Date()) }) }), 110000, null);
+        body: JSON.stringify({ mode: "hyakumeiten", text, today: localIso(new Date()) }) }), 85000, null);
       r = res ? await res.json().catch(() => null) : null;
     } catch (_){}
     await runBounded(((r && r.places) || []).filter(h => h.award).slice(0, 8), 4, async h => {
@@ -8803,6 +8811,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     });
     const list = results();
     if (!r || r.ok === false) list.failed = (r && r.message) || "百名店搜尋暫時讀唔到";
+    if (r && r.recalled && list.length) list.areaNote = "Google 搜尋今次塞車，呢幾間係 AI 記得嘅百名店，已經喺 Google 地圖核實過位置；入選年份可以再上食べログ確認。";
     return list;
   }
   // a stop becomes another place; the one it was is kept as a backup under it
