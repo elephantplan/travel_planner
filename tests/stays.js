@@ -198,6 +198,15 @@ const SUGGEST = { ok: true, stays: {
   ok('自己打嘅價錢保留，AI 估價放隔籬', /HK\$1,100/.test(card) && /AI 估：兩間房每晚約 HK\$2,200/.test(card));
   ok('最近車站用 Google 計步行', /なんば駅[\s\S]*步行約 4 分鐘/.test(card));
   {
+    // an area picked that isn't this hotel's: it still shows
+    const other = accM.locator('.sgfilter [data-stayarea]:not([data-stayarea=""]):not([data-stayarea="難波"])').first();
+    if (await other.count()){
+      await other.click(); await p.waitForTimeout(300);
+      ok('揀咗第二區，自己加嘅仍然見到', /難波假日酒店|自己加/.test(await accM.innerText()) && await accM.locator('.sgh', { hasText: '自己加' }).count() === 1);
+      await accM.locator('.sgfilter [data-stayarea=""]').click(); await p.waitForTimeout(300);
+    }
+  }
+  {
     await p.evaluate(() => document.querySelector('[data-go="stays"]') && document.querySelector('[data-go="stays"]').click());
     await p.waitForTimeout(400);
     if (!(await p.locator('[data-stayunpick]').count())){ await p.locator('[data-staypick]').first().click(); await p.waitForTimeout(900); }

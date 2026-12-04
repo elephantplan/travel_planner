@@ -2431,6 +2431,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .po-had .i{width:15px;height:15px;flex:none;margin-top:2px;color:var(--gold);}
 .po-had p{margin:0;}
 .po-had b{color:var(--ink);}
+.sgh.sgh-hi{box-shadow:0 0 0 3px var(--gold),0 18px 40px -18px var(--gold);transition:box-shadow .3s;}
 .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
 .themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
@@ -2606,7 +2607,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-03-9";
+  const BUILD = "2026-12-04-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -10563,7 +10564,9 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         `<button type="button" class="pfchip${(state.stayArea || "") === k ? " on" : ""}" data-stayarea="${esc(k)}">${esc(l)}</button>`).join("")}</div>` : ""}
       ${pend}
       ${(() => {
-        const shown = k => !state.stayArea || sg.hotels[k].area === state.stayArea;
+        // one the family added themselves always shows, whichever area is
+        // picked — it used to vanish when its area wasn't the one filtered on
+        const shown = k => !state.stayArea || sg.hotels[k].area === state.stayArea || !!sg.hotels[k].manual;
         const order = sortedStayIdx(sg.hotels);
         if (!(sg.plan || []).length) return `<div class="sghotels">${order.filter(shown).map(card).join("")}</div>`;
         // one group per stretch of nights, so Day 1–4 and Day 7–10 in the same area each get their own
@@ -10583,7 +10586,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       <p class="hint">AI 推薦嘅價錢係網上搜尋嘅大約範圍，訂之前要自己再睇。評分同相嚟自 Google。</p>
     </div>`;
     function card(k){ const h = sg.hotels[k]; return `
-        <div class="sgh${h.fresh ? " fresh" : ""}">
+        <div class="sgh${h.fresh ? " fresh" : ""}" data-sghkey="${esc(h.placeId || h.name)}">
           <button class="sgh-x" data-stayskip="${k}" title="唔要呢間" aria-label="唔要「${esc(h.name)}」">×</button>
           ${h.photoUrl ? `<div class="sgh-photo"><img src="${esc(h.photoUrl)}" alt="" loading="lazy">${rateBadge(h)}</div>` : ""}
           <div class="sgh-body">
@@ -10724,8 +10727,13 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const sg = snap.staySuggest = snap.staySuggest || { at: new Date().toISOString(), plan: [], areas: [], hotels: [] };
         sg.hotels = [h].concat((sg.hotels || []).filter(x => !(x.placeId && x.placeId === h.placeId)));
         render();
+        // show where it went
+        requestAnimationFrame(() => {
+          const el = [...document.querySelectorAll("[data-sghkey]")].find(x => x.dataset.sghkey === (h.placeId || h.name));
+          if (el){ el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("sgh-hi"); setTimeout(() => el.classList.remove("sgh-hi"), 2600); }
+        });
         await saveNow(`自己加咗「${h.name}」去住宿推薦比較`);
-        flash(`加咗「${h.name}」`);
+        flash(`加咗「${h.name}」，喺「${h.area ? h.area + "・" : ""}Day ${h.fromDay}${h.toDay !== h.fromDay ? "–" + h.toDay : ""}」嗰度`);
       });
     });
   }
