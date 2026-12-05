@@ -303,7 +303,7 @@ async function callGemini(apiKeys: string[], prompt: string,
           if (mi > 0) break;
           throw e;
         }
-        keyBusyUntil.set(i, Date.now() + 10 * 60 * 1000);
+        keyBusyUntil.set(i, Date.now() + (/\b429\b|quota/i.test(String(e)) ? 60 : 10) * 60 * 1000);
       }
     }
   }
@@ -1061,15 +1061,15 @@ async function handle(req: Request): Promise<Response> {
 4. 有冇夜楓點燈、限定活動
 唔好用 markdown 符號，分點就每點開新一行用「・」開頭，350 字以內。`;
       try {
+        // the live search and a from-memory answer start together: the
+        // search wins if it comes back in time, else the other one is used
+        // (search hung for 45 s on one key while the other's quota was gone)
+        const fromMemory = callGemini(apiKeys, prompt.replace("請用 Google 搜尋最新資料（今季嘅紅葉／銀杏／櫻花見頃報告、今日或者呢個星期嘅狀況），", "（暫時冇得上網搜尋，用你知嘅歷年規律估，開頭講明唔係即時資料）"),
+          { fast: true, timeoutMs: 45000, budgetMs: 55000, models: [getTextModel(), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"] });
+        fromMemory.catch(() => {});
         let aiText = "";
-        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 30000, budgetMs: 44000 }); }
-        catch (e) {
-          // search not available right now (quota or busy): still answer, from
-          // what the model knows, and say it isn't live
-          aiText = await callGemini(apiKeys, prompt.replace("請用 Google 搜尋最新資料（今季嘅紅葉／銀杏／櫻花見頃報告、今日或者呢個星期嘅狀況），", "（暫時冇得上網搜尋，用你知嘅歷年規律估，開頭講明唔係即時資料）"),
-            // the lite model: least asked-for, answers in a second or two
-            { fast: true, timeoutMs: 8000, budgetMs: 12000, models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", getTextModel()] });
-        }
+        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 30000, budgetMs: 34000 }); }
+        catch (_) { aiText = await fromMemory; }
         return json({ ok: true, aiSummary: aiText });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
@@ -1121,7 +1121,7 @@ async function handle(req: Request): Promise<Response> {
 - 要改嘅嘢牽涉時間（例如搭車返東京、去機場、倒數），要對返行程入面嘅時間同航班，唔好排到時間撞。\n- reply 用廣東話、純文字、唔好 markdown，1-4 句：有 actions 就講你會幫佢做咩；冇就直接答。如果推介具體地點，每個一行，格式「【推介】中文名｜當地語言名｜一句介紹｜Day 幾｜放喺邊個地點之後」；放喺邊度要跟時間次序，晚餐要放喺夜晚活動（倒數、夜景、祭典）之前嗰個地點後面，唔好放喺夜晚活動後面。\n- 用戶問「係咪應該…」「…好啲？」而你覺得應該改，就喺 reply 講原因，同時出埋相應 actions（例如刪走舊晚餐、加新晚餐），佢撳「照做」就得，唔使佢再講多次。\n\n只回覆一個JSON物件（唔好有其他文字、唔好 code fence）：\n{"reply":"...","actions":[]}`;
       let aiText: string;
       try {
-        aiText = await callGemini(apiKeys, prompt, { json: true, fast: true, timeoutMs: 40000, budgetMs: 66000 });
+        aiText = await callGemini(apiKeys, prompt, { json: true, fast: true, timeoutMs: 55000, budgetMs: 68000 });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
       }
