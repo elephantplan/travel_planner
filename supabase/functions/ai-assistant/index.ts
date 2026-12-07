@@ -273,6 +273,12 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
   return text || "（AI冇回覆內容）";
 }
 const keyBusyUntil = new Map<number, number>();
+// The family's second key (GEMINI_API_KEY_2) is the paid one; the first is
+// free and runs out of its daily quota early. The paid key goes first, so it
+// gets the whole wait — before, the free one used the time up and the paid
+// key's answer was cut off. A key that was just busy still drops back.
+const PAID_KEY_INDEX = 1;
+const keyRank = (i: number) => (keyBusyUntil.get(i) || 0) + (i === PAID_KEY_INDEX ? 0 : 1);
 // One answer, within a time budget: the main model on each key (another key
 // helps when one key's quota is used up), and when the model itself is busy,
 // the fallback models in turn. Every try is cut off at timeoutMs and none
@@ -288,7 +294,7 @@ async function callGemini(apiKeys: string[], prompt: string,
   // for a while: "high demand" turned out to be per key (one key timing out
   // while the other answered every model in seconds), so the next key is
   // always worth trying, and the good one is tried first next time.
-  const order = apiKeys.map((k, i) => ({ k, i })).sort((a, b) => (keyBusyUntil.get(a.i) || 0) - (keyBusyUntil.get(b.i) || 0));
+  const order = apiKeys.map((k, i) => ({ k, i })).sort((a, b) => keyRank(a.i) - keyRank(b.i));
   for (const [mi, model] of models.entries()) {
     for (const { k: apiKey, i } of order) {
       if (o.deadline! - Date.now() < 4000) throw firstErr || lastErr;
@@ -1068,7 +1074,7 @@ async function handle(req: Request): Promise<Response> {
           { fast: true, timeoutMs: 45000, budgetMs: 55000, models: [getTextModel(), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"] });
         fromMemory.catch(() => {});
         let aiText = "";
-        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 30000, budgetMs: 34000 }); }
+        try { aiText = await callGemini(apiKeys, prompt, { search: true, timeoutMs: 34000, budgetMs: 38000, models: ["gemini-3.8-flash", getTextModel()] }); }
         catch (_) { aiText = await fromMemory; }
         return json({ ok: true, aiSummary: aiText });
       } catch (e) {

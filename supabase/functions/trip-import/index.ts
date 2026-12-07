@@ -51,15 +51,22 @@ const retryable = (m: string) =>
 // the app can show), so the family gets a message instead of an empty page.
 let noThinkingLevel = false;     // a model that rejects thinkingLevel, once seen
 const keyBusyUntil = new Map<number, number>();
+// The family's second key (GEMINI_API_KEY_2) is the paid one; the first is
+// free and runs out of its daily quota early. The paid key goes first, so it
+// gets the whole wait — before, the free one used the time up and the paid
+// key's answer was cut off. A key that was just busy still drops back.
+const PAID_KEY_INDEX = 1;
+const keyRank = (i: number) => (keyBusyUntil.get(i) || 0) + (i === PAID_KEY_INDEX ? 0 : 1);
 async function callGemini(parts: unknown[], search = false, opts: { fast?: boolean; ms?: number; transit?: boolean; cap?: number } = {}): Promise<string> {
   let last = "Gemini key 未設定";
   let firstErr = "";        // the configured model's own failure is the one worth reporting
-  const models = [...new Set([model(), fallbackModel()])];
+  // a search goes to 3.8 Flash first: with search on, Hydrogen hung for 45 s
+  const models = search ? [...new Set(["gemini-3.8-flash", model(), fallbackModel()])] : [...new Set([model(), fallbackModel()])];
   const keys = geminiKeys();
   const started = Date.now();
   const budget = opts.ms || 115000;
   // the key that was just busy goes last for a while (busy turned out to be per key)
-  const order = keys.map((key, ki) => ({ key, ki })).sort((a, b) => (keyBusyUntil.get(a.ki) || 0) - (keyBusyUntil.get(b.ki) || 0));
+  const order = keys.map((key, ki) => ({ key, ki })).sort((a, b) => keyRank(a.ki) - keyRank(b.ki));
   models: for (const m of models) for (const { key, ki } of order) {
     const left = budget - (Date.now() - started);
     if (left < 5000) throw new Error("TIMEOUT");
@@ -1116,7 +1123,7 @@ Deno.serve(async (req) => {
     // minutes, on both keys), from what the model already knows — the app
     // still checks every name against Google Maps before showing it
     let raw = "", recalled = false;
-    try { raw = await callGemini([{ text: HYAKU_PROMPT(str(text, 6000), today) }], true, { ms: 40000, cap: 22000 }); }
+    try { raw = await callGemini([{ text: HYAKU_PROMPT(str(text, 6000), today) }], true, { ms: 48000, cap: 40000 }); }
     catch (_) {
       try {
         raw = await callGemini([{ text: HYAKU_PROMPT(str(text, 6000), today)
