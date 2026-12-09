@@ -37,7 +37,7 @@ const NOTE = { id: 42, trip_id: 1, kind: 'day-plan', asked_by: 'tiffany', create
   await p.route('**tile**', r => r.abort());
   await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1200);
-  await p.evaluate(() => document.querySelector('[data-go="notes"]').click());
+  await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="notes"]').click();
   await p.waitForTimeout(800);
   await p.locator('[data-note="0"]').click();
   await p.waitForTimeout(200);
@@ -53,7 +53,7 @@ const NOTE = { id: 42, trip_id: 1, kind: 'day-plan', asked_by: 'tiffany', create
   const st = last && last.snapshot.days[2].items.find(i => i.kind === 'stop');
   ok('加咗落 Day 3，帶埋時間同原因', st && st.title === 'Blue Bottle Coffee 聖水店' && st.time === '約 15:30' && /歇歇腳/.test(st.desc), st);
 
-  await p.evaluate(() => document.querySelector('[data-go="notes"]').click());
+  await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="notes"]').click();
   await p.waitForTimeout(800);
   p.evaluate(() => new Promise(r => { const t = setInterval(() => { const y = document.querySelector('[role=alertdialog] [data-yes]'); if (y){ const m = y.closest('[role=alertdialog]').querySelector('p').textContent; y.click(); clearInterval(t); r(m); } }, 30); }));
   await p.locator('[data-notedel="0"]').click();

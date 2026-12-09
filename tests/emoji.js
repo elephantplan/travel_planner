@@ -14,6 +14,7 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 } });
   const p = await ctx.newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const cur = JSON.parse(JSON.stringify(snap));
   cur.meta.title = '🍁 ' + cur.meta.title;

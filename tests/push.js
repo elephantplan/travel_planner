@@ -21,6 +21,7 @@ const FAKE = () => {
 async function setup(b, opts){
   const ctx = await b.newContext(Object.assign({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } }, opts || {}));
   const p = await ctx.newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = [], calls = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

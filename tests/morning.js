@@ -12,6 +12,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 } })).newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const cur = JSON.parse(JSON.stringify(snap));
   const d2 = cur.days[1].items;
@@ -113,6 +114,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     // an old 「大眾運輸約」 leg, which in Japan was really a walking time
     jp.days[1].items.splice(4, 0, { kind: 'connector', mode: 'metro', text: '大眾運輸約 32 分鐘' });
     const p2 = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 } })).newPage();
+    await p2.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
     p2.on('pageerror', e => errs.push(e.message));
     const jl = [], ja = [], jq = [], adv = [];
     await p2.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

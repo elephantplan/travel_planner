@@ -14,6 +14,7 @@ async function run(b, japan){
   if (japan) Object.assign(snap.meta, { destinationLocal: 'Hokkaido', title: 'Hokkaido 行程' });
   Object.assign(snap.days[1].items.find(i => i.title === '南山塔 韓牛燒肉'), { title: '晚餐：韓牛燒肉', type: 'eat', time: '約 19:00', placeId: 'pOLD', weekdayText: ['星期六: 11:00–22:00'] });
   const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } })).newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const saved = [], wants = [], manyBodies = [];
   await p.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

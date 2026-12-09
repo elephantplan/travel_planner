@@ -16,6 +16,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   tgt.type = 'eat'; tgt.kr = '焼肉 万両'; tgt.mapUrl = 'https://maps.google.com/?q=x';
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } })).newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const saved = [], asked = [];
   await p.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

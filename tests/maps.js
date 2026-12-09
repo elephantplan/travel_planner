@@ -15,6 +15,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   async function boot(s0, goDay){
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 }, colorScheme: 'dark' });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     const cur = JSON.parse(JSON.stringify(s0));
     await p.route('**/rest/v1/itinerary_versions**', r => r.request().method() === 'POST'

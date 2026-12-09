@@ -6,7 +6,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); } else { f
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const ctx = await b.newContext({ serviceWorkers: 'block', permissions: ['clipboard-read','clipboard-write'] });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await ctx.newPage(); await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const cur = JSON.parse(JSON.stringify(snap));
   cur.days[1].items.push({ kind:'stop', title:'一蘭', kr:'一蘭 渋谷店', placeId:'pj' });
   await p.route('**/rest/v1/itinerary_versions**', r => r.request().method()==='POST'
@@ -30,6 +30,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); } else { f
     // own context: the first page is still open and keeps writing its resume
     // point into the shared localStorage, which would land this one on a day
     const p2 = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 } })).newPage();
+    await p2.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
     const jp = JSON.parse(JSON.stringify(cur)); jp.meta.destinationLocal = '東京'; jp.meta.title = '東京行';
     jp.days.forEach(d => d.items.forEach(i => { if (/[가-힣]/.test(i.kr || '')) i.kr = ''; }));
     await p2.route('**/rest/v1/itinerary_versions**', r => r.request().method()==='POST'

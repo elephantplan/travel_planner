@@ -11,6 +11,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 1000 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('seoul_trip_name', 'tiffany'); } catch (_){} });
   const p = await ctx.newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const saved = [];
   await p.route('**/rest/v1/itinerary_versions**', r => {
@@ -24,7 +25,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.route('**tile**', r => r.abort());
   await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1200);
-  await p.locator('#btn-history').click();
+  await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="history"]').click();
   await p.waitForTimeout(500);
   const wt = await p.locator('.whoami').innerText();
   ok('改動紀錄講明呢部機用緊咩名', /呢部機用緊嘅名：\s*tiffany/.test(wt), wt);

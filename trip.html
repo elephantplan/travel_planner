@@ -2011,11 +2011,12 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 /* 問 AI: one entry, tiles for what it can do here */
 .aihub-ctx{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-weight:700;}
 .aihub-ctx .dcode{background:var(--lc,var(--gold));color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;}
-.aitiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
-.aitile{display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:2px;align-items:start;text-align:left;padding:11px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;min-height:64px;}
-.aitile svg{grid-row:span 2;width:20px;height:20px;color:var(--gold);margin-top:1px;}
-.aitile b{font-size:14.5px;line-height:1.3;}
-.aitile span{font-size:12px;color:var(--ink-soft);line-height:1.35;}
+.aitiles{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 14px;}
+.aitile{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;min-height:38px;}
+.aitile svg{width:15px;height:15px;color:var(--gold);flex:none;}
+.aitile b{font-size:13px;font-weight:600;line-height:1.3;}
+.ask-top{margin:4px 0 0;}
+.ask-top .input{min-height:48px;font-size:15px;}
 .aitile:active{transform:scale(.98);}
 .aitile[data-hub]{border-color:var(--gold);}
 .aihub-days{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
@@ -2432,6 +2433,42 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .po-had p{margin:0;}
 .po-had b{color:var(--ink);}
 .sgh.sgh-hi{box-shadow:0 0 0 3px var(--gold),0 18px 40px -18px var(--gold);transition:box-shadow .3s;}
+/* ---------- 精簡地點卡: one line a place ---------- */
+.stopcard.compact{padding:0;border-radius:16px;overflow:visible;}
+.sc-row{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 10px;cursor:pointer;border-radius:16px;}
+.sc-row:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.sc-thumb{flex:none;width:54px;height:54px;border-radius:12px;object-fit:cover;background:var(--surface-2);}
+.sc-thumb.none{display:grid;place-items:center;color:var(--ink-faint);}
+.sc-thumb.none .i{width:22px;height:22px;}
+.sc-body{flex:1;min-width:0;}
+.stopcard.compact .stopname{font-size:15.5px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:12px;color:var(--ink-soft);line-height:1.4;}
+.sc-meta .i{width:12px;height:12px;vertical-align:-1px;margin-right:2px;}
+.sc-rate{color:var(--ink);font-weight:700;}
+.sc-rate .i{color:var(--gold);}
+.sc-meta .meta-chip{padding:0;border:0;background:none;font-size:12px;color:var(--ink-soft);}
+.sc-warns{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px;font-size:12px;color:var(--danger);}
+.sc-warns .meta-chip{padding:0;border:0;background:none;font-size:12px;color:var(--danger);}
+.sc-warn .i,.sc-warns .i{width:12px;height:12px;vertical-align:-1px;margin-right:2px;}
+.sc-nav{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--gold);background:var(--surface-2);border:1px solid color-mix(in srgb,var(--gold) 30%,var(--rule));}
+.sc-nav .i{width:18px;height:18px;}
+.sc-fold{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin:2px 0 0;padding:10px;border:0;border-top:1px solid var(--rule-soft);background:none;color:var(--ink-faint);font:inherit;font-size:12.5px;cursor:pointer;}
+.sc-fold .i{width:14px;height:14px;}
+.allsec{margin:14px 2px 6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-faint);}
+.allsec:first-of-type{margin-top:4px;}
+.allgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.allit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:84px;padding:12px 6px;border-radius:16px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;line-height:1.3;text-align:center;cursor:pointer;}
+.allit .i{width:22px;height:22px;color:var(--gold);}
+.allit:active{transform:scale(.97);}
+/* the bottom bar: four even buttons in one floating bar */
+.dock{gap:0;padding-left:12px;padding-right:12px;}
+.dock > .dockwrap, .dock{justify-content:center;}
+.dockbtn{flex:1 1 0;max-width:96px;flex-direction:column;gap:3px;padding:7px 4px;min-height:54px;border-radius:16px;font-size:11.5px;border:0;background:transparent;box-shadow:none;}
+.dockbtn .i{width:19px;height:19px;}
+.dock::before{content:"";position:absolute;left:12px;right:12px;top:6px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--rule);box-shadow:var(--shadow-2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);pointer-events:none;}
+.dock > *{position:relative;}
+.dockbtn.accent{background:linear-gradient(180deg,var(--gold),var(--gold-2,var(--gold)));color:var(--on-gold,#14110A);}
 .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
 .themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
@@ -2563,8 +2600,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         <button class="topbtn" id="btn-export"><span class="topbtn-i"></span><span>分享／匯出</span></button>
         <button class="topbtn" id="btn-undo" hidden aria-label="返上一步" title="返上一步"><span class="topbtn-i"></span><span>上一步</span></button>
         <button class="topbtn icononly" id="btn-reload" hidden aria-label="重新載入行程" title="重新載入行程"><span class="topbtn-i"></span></button>
-        <button class="topbtn icononly" id="btn-text" aria-label="字體大細同只睇模式" title="字體大細同只睇模式"><span class="topbtn-i"></span></button>
-        <button class="topbtn icononly" id="btn-theme" aria-label="揀主題" title="揀主題"><span class="topbtn-i"></span></button>
+        <button class="topbtn icononly" id="btn-text" hidden aria-label="字體大細同只睇模式" title="字體大細同只睇模式"><span class="topbtn-i"></span></button>
+        <button class="topbtn icononly" id="btn-theme" hidden aria-label="揀主題" title="揀主題"><span class="topbtn-i"></span></button>
       </nav>
     </div>
     <div class="lineswrap">
@@ -2585,9 +2622,12 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 </button>
 
 <div class="dock">
-  <button class="dockbtn" id="btn-boards"><span class="dockbtn-i"></span><span>清單</span></button>
-  <button class="dockbtn" id="btn-history"><span class="dockbtn-i"></span><span>改動紀錄</span></button>
+  <button class="dockbtn" id="btn-today"><span class="dockbtn-i"></span><span>今日</span></button>
+  <button class="dockbtn" id="btn-map"><span class="dockbtn-i"></span><span>地圖</span></button>
   <button class="dockbtn accent" id="btn-ai"><span class="dockbtn-i"></span><span>問 AI</span></button>
+  <button class="dockbtn" id="btn-all"><span class="dockbtn-i"></span><span>全部功能</span></button>
+  <button class="dockbtn" id="btn-boards" hidden><span class="dockbtn-i"></span><span>清單</span></button>
+  <button class="dockbtn" id="btn-history" hidden><span class="dockbtn-i"></span><span>改動紀錄</span></button>
 </div>
 <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-i"></span><span class="ptr-t"></span></div>
 <div class="savestate" id="savestate"></div>
@@ -2607,7 +2647,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-04-2";
+  const BUILD = "2026-12-09-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -2786,6 +2826,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     tripId: null,                  // which row in `trips` this page is showing — set once in boot()
     view: "overview",              // "overview" | dayId
     open: new Set(),               // "dayId:unitIndex" currently expanded
+    expanded: new Set(),           // "dayId:unitIndex" whose full card is showing (精簡 mode)
     mapsShut: new Set(),           // dayIds whose map the reader collapsed
     mapsOpen: new Set(),           // …or opened; otherwise it follows their last choice (shut at first)
     editedBy: (() => { try { return localStorage.getItem("trip_editor_name") || localStorage.getItem("seoul_trip_name") || ""; } catch (_){ return ""; } })(),
@@ -2844,6 +2885,9 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     put("#btn-undo .topbtn-i", "undo");
     put("#btn-theme .topbtn-i", "contrast");
     put("#btn-text .topbtn-i", "text");
+    put("#btn-today .dockbtn-i", "pin");
+    put("#btn-map .dockbtn-i", "map");
+    put("#btn-all .dockbtn-i", "list");
     put("#btn-boards .dockbtn-i", "pin");
     put("#btn-history .dockbtn-i", "clock");
     put("#btn-ai .dockbtn-i", "sparkle");
@@ -3425,7 +3469,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       undo.stack.pop();
       undoStore();
       state.snapshot = normalizeSnapshot(JSON.parse(e.json));
-      state.open.clear();
+      state.open.clear(); state.expanded.clear();
       if (state.view !== "overview" && state.view !== "notes" && state.view !== "ai-picks" && state.view !== "stays" && !dayById(state.view) && !boardById(state.view)) state.view = "overview";
       render();
       saveNow(`返上一步：取消「${e.summary || "上一個改動"}」`);
@@ -3742,7 +3786,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 
     // a view/selection pointing at a day that no longer exists
     if (!dayById(state.view) && state.view !== "overview" && state.view !== "notes" && state.view !== "ai-picks" && !boardById(state.view)) state.view = "overview";
-    state.open.clear(); state.mapsShut.clear(); state.mapsOpen.clear(); state.selectMode = null;
+    state.open.clear(); state.expanded.clear(); state.mapsShut.clear(); state.mapsOpen.clear(); state.selectMode = null;
 
     const bits = [];
     if (plan.added.length) bits.push(`加咗 ${plan.added.length} 日`);
@@ -4120,7 +4164,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       if (r){ n++; names.push(r.name); }
     }
     state.selectMode = null;
-    state.open.clear();
+    state.open.clear(); state.expanded.clear();
     const ti = toUnits(day.items).findIndex(u => u.stop === target);
     if (ti >= 0) state.altsOpen.add(day.id + ":" + ti);
     render();
@@ -4162,7 +4206,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const r = foldIntoAlts(day, +b.dataset.backupof, ui);
         closeLayer();
         if (!r) return;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.altsOpen.add(day.id + ":" + r.targetIdx);
         render();
         await saveNow(`將「${r.name}」摺咗做後備`);
@@ -4175,7 +4219,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         if (us[ui] && us[ui].stop === me) us.splice(ui, 1); else return;
         day.items = fromUnits(us);
         syncMapPoints(day);
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         await saveNow(`刪走咗「${name}」`);
         refreshTransit(day, [ui]);
@@ -4202,7 +4246,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const r = foldIntoAlts(day, ui, +b.dataset.fold);
         closeLayer();
         if (!r) return;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.altsOpen.add(day.id + ":" + r.targetIdx);
         render();
         await saveNow(`將「${r.name}」摺咗做後備`);
@@ -5356,16 +5400,16 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
             ${tabArea(d) ? `<span class="lt2">${esc(tabArea(d))}</span>` : ""}
           </span>
         </button>`).join("")}
-      <button class="linebtn" role="tab" data-go="ai-picks" aria-selected="${state.view === 'ai-picks'}" style="--lc:var(--gold)">
+      ${state.view === "ai-picks" ? `<button class="linebtn" role="tab" data-go="ai-picks" aria-selected="true" style="--lc:var(--gold)">
         <span class="bullet"></span><span>AI 推介</span>
-      </button>
-      <button class="linebtn" role="tab" data-go="notes" aria-selected="${state.view==='notes'}" style="--lc:var(--info)">
+      </button>` : ""}
+      ${state.view === "notes" ? `<button class="linebtn" role="tab" data-go="notes" aria-selected="true" style="--lc:var(--info)">
         <span class="bullet"></span><span>問過啲咩</span>
-      </button>
+      </button>` : ""}
     `;
     el.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
       state.view = b.dataset.go;
-      state.open.clear();
+      state.open.clear(); state.expanded.clear();
       state.renamingBoard = null;
       window.scrollTo({ top: 0, behavior: "auto" });
       render();
@@ -7178,7 +7222,6 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         ${sel ? "" : `
           <div class="daytools">
             <button class="btn primary" id="dayai">${icon("sparkle")}AI 諗行程</button>
-            ${units.some(u => u.stop) ? `<button class="btn" id="rainplan" title="落雨或者太凍：將戶外嘅換做附近室內">${icon("umbrella")}落雨版</button>` : ""}
             <button class="btn" id="daymore" aria-expanded="${state.toolsOpen === day.id}">${icon("more")}更多</button>
           </div>
           ${routeSaving(day) ? `<button class="btn wide hintbtn" id="reorder">${icon("map")}可以排得順路啲：少行約 ${routeSaving(day).saveKm} 公里</button>` : ""}
@@ -7254,6 +7297,22 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     return `<button class="insertrow" data-insert="${pos}"${afterHotel ? ' data-after-hotel aria-label="由酒店出發後加地點"' : ' aria-label="喺呢度加地點或者 note"'}><span class="ins-plus">＋</span></button>`;
   }
 
+  // 精簡 (one line a place) or 詳細 (every card open), chosen per phone
+  function cardsCompact(){ try { return localStorage.getItem("dumbofly_cards") !== "full"; } catch (_){ return true; } }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("[data-expand]");
+    if (!t) return;
+    // a link or button inside the row does its own thing
+    const inner = e.target.closest("a, button");
+    if (inner && inner !== t) return;
+    e.preventDefault();
+    const k = t.dataset.expand;
+    if (state.expanded.has(k)) state.expanded.delete(k); else state.expanded.add(k);
+    render();
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".sc-row[data-expand]")){ e.preventDefault(); e.target.click(); }
+  });
   function unitHtml(day, u, i, total, sel, firstStop, stopNums){
     const key = day.id + ":" + i;
     const open = state.open.has(key);
@@ -7384,6 +7443,28 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     { const tx = taxiBtnHtml((subj || s).kr, (subj || s).title, (subj || s).placeId); if (tx) links.push(tx); }
     if (fetchable) links.push(`<button class="maplink" data-getphoto="${i}">${icon("camera")}搵張相</button>`);
 
+    // A day used to show every place as a big card with seven buttons under
+    // it, one place per screen. Now each place is one line — picture, name,
+    // rating and today's hours, and a button straight to directions — and
+    // tapping it opens the full card with everything else.
+    const compact = !selecting && !open && cardsCompact() && !state.expanded.has(key);
+    const warnLine = [closedToday ? `<span class="sc-warn">${icon("warn")}今日休息</span>` : "", ...hoursClashChip(s, day)].filter(Boolean).join("");
+    const compactCard = `
+          <div class="stopcard compact${state.justAdded && state.justAdded.has(s) ? " justadded" : ""}">
+            <div class="sc-row" data-expand="${key}" role="button" tabindex="0" aria-expanded="false" aria-label="打開「${esc(named || "呢個地點")}」詳情">
+              ${s.photoUrl ? `<img class="sc-thumb" src="${esc(s.photoUrl)}" alt="" loading="lazy">` : `<span class="sc-thumb none">${icon(s.type === "eat" || s.isFood ? "eat" : "pin")}</span>`}
+              <div class="sc-body">
+                <div class="stopname ${named ? "" : "unnamed"}">${named ? esc(named) : "未改名嘅地點"}</div>
+                <div class="sc-meta">${[Number.isFinite(s.rating) ? `<span class="sc-rate">${icon("star")}${s.rating.toFixed(1)}</span>` : "",
+                  (() => { const c = cuisineOf(s); return c ? `<span>${esc(c.name)}</span>` : ""; })(),
+                  s.booked ? `<span>${icon("check")}已訂</span>` : "",
+                  ...dayHoursChip(s, day)].filter(Boolean).join("")}</div>
+                ${warnLine ? `<div class="sc-warns">${warnLine}</div>` : ""}
+              </div>
+              <a class="sc-nav" href="${esc(navUrlTo(subj || s))}" target="_blank" rel="noopener" aria-label="導航去「${esc(named || "呢個地點")}」">${icon("map")}</a>
+            </div>
+          </div>`;
+
     return `
       <div class="unit" data-i="${i}">
         ${i === firstStop ? hotelLegHtml(day, "hotelLeg", !selecting) : ""}
@@ -7393,7 +7474,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
             <span class="stoptime">${timeLabelHtml(s.time, s.timeAuto)}</span>
             <span class="node${stopNums && stopNums.has(i) ? " numbered" : ""}" data-type="${esc(s.type||'normal')}">${stopNums && stopNums.has(i) ? stopNums.get(i) : ""}</span>
           </div>
-          <div class="stopcard${open ? " open" : ""}${selecting ? " selecting" : ""}${checked ? " checked" : ""}${state.justAdded && state.justAdded.has(s) ? " justadded" : ""}">
+          ${compact ? compactCard : `<div class="stopcard${open ? " open" : ""}${selecting ? " selecting" : ""}${checked ? " checked" : ""}${state.justAdded && state.justAdded.has(s) ? " justadded" : ""}">
             <div class="stopmain"${selecting ? ` data-select="${i}"` : ""}>
               ${selecting ? `<span class="selbox">${checked ? icon("check") : ""}</span>` : ""}
               ${thumb}
@@ -7418,7 +7499,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
             ${links.length ? `<div class="stopfoot">${footLinks(links)}</div>` : ""}
             ${selecting ? "" : altsHtmlFor(day, s, i)}
             ${!selecting && open ? editorHtml(day, u, i, total) : ""}
-          </div>
+            ${!selecting && !open && cardsCompact() ? `<button type="button" class="sc-fold" data-expand="${key}" aria-expanded="true">${icon("up")}收埋</button>` : ""}
+          </div>`}
         </div>
         ${!selecting && i === lastStopIndex(day) ? insertRowHtml(i + 1) + hotelLegHtml(day, "backLeg") : ""}
       </div>`;
@@ -7510,7 +7592,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     `, sheet => sheet.querySelector("#reord-go").addEventListener("click", async () => {
       closeLayer();
       applyRoute(day, r);
-      state.open.clear();
+      state.open.clear(); state.expanded.clear();
       render();
       await saveNow(`按距離排順咗 ${day.title}（少行約 ${sv.saveKm} 公里）`);
       const us = toUnits(day.items);
@@ -7881,7 +7963,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       if (opts.all){ day.oldTitle = plain(day.title); day.title = `第 ${day.id.replace("day", "")} 日`; day.desc = ""; day.badges = []; day.fresh = true; }
       syncMapPoints(day);
       state.selectMode = null;
-      state.open.clear();
+      state.open.clear(); state.expanded.clear();
       render();
       await saveNow(`刪走咗 ${gone.length} 個：${names.join("、")}`.slice(0, 200));
       // re-time only the legs whose previous stop changed
@@ -8210,7 +8292,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     }
     day.items = fromUnits(units);
     syncMapPoints(day);
-    state.open.clear();
+    state.open.clear(); state.expanded.clear();
     state.open.add(day.id + ":" + at);
     render();
     const inp = document.querySelector('[data-editor] [data-f="title"], [data-noteeditor] [data-nf="text"]');
@@ -9416,7 +9498,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const units = toUnits(day.items);
         units.splice(i, 1);
         day.items = fromUnits(units);
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         await saveNow("刪走咗一個 note");
       }
@@ -9569,7 +9651,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       if (act === "altout"){
         const r = unfoldAlt(day, i, +btn.dataset.ai);
         if (!r) return;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         await saveNow(`將後備「${r.name}」抽返出嚟做獨立站`);
         refreshTransit(day, [r.at, r.at + 1]);
@@ -9583,7 +9665,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         units.splice(i,1);
         day.items = fromUnits(units);
         syncMapPoints(day);
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         await saveNow("刪走咗「" + (s.title || "一個地點") + "」");
         refreshTransit(day, [i]);          // the stop that closed the gap
@@ -9665,7 +9747,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         syncMapPoints(target);
         closeLayer();
         state.selectMode = null;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.view = target.id;
         render();
         await saveNow(`搬咗 ${count} 個地點去 ${target.title}`);
@@ -9679,7 +9761,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         moving.forEach(st => target.items.push(st));
         closeLayer();
         state.selectMode = null;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.view = target.id;
         render();
         await saveNow(`搬咗 ${count} 個地點去清單「${target.name}」`);
@@ -9694,7 +9776,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         moving.forEach(st => b.items.push(st));
         closeLayer();
         state.selectMode = null;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.view = b.id;
         state.renamingBoard = b.id;
         render();
@@ -9810,7 +9892,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
           target.items = fromUnits(tUnits);
           syncMapPoints(target);
           closeLayer();
-          state.open.clear();
+          state.open.clear(); state.expanded.clear();
           state.view = target.id;
           render();
           await saveNow(`「${name}」搬咗去 ${target.title}`);
@@ -9824,7 +9906,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const movingStop = detach();
         target.items.push(movingStop);
         closeLayer();
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.view = target.id;
         render();
         await saveNow(`「${name}」搬咗去清單「${target.name}」`);
@@ -9839,7 +9921,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const movingStop = detach();
         b.items.push(movingStop);
         closeLayer();
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.view = b.id;
         state.renamingBoard = b.id;
         render();
@@ -9887,7 +9969,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         const aNum = day.id.replace('day',''), bNum = other.id.replace('day','');
         swapDayContent(day, other);
         closeLayer();
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         await saveNow(`Day ${aNum} 同 Day ${bNum} 成日行程完全對調咗`);
       }));
@@ -11516,7 +11598,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
         units.splice(d.to, 0, moved);
         day.items = fromUnits(units);
         syncMapPoints(day);
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         // follow the card to where it landed, so the drop is never off-screen
         const landed = line.querySelector(`.unit[data-i="${d.to}"]`);
@@ -12262,7 +12344,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
     if (addBtn) addBtn.addEventListener("click", async () => {
       board.items.push(blankBoardItem());
       const idx = board.items.length - 1;
-      state.open.clear();
+      state.open.clear(); state.expanded.clear();
       state.open.add(board.id + ":" + idx);
       render();
       const titleInp = document.querySelector('[data-boardeditor] [data-bf="title"]');
@@ -12402,7 +12484,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
       if (act === "remove"){
         if (!await askConfirm("刪走「" + (plain(s.title) || "呢個地點") + "」？")) return;
         board.items.splice(i,1);
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         render();
         await saveNow("刪走咗「" + (plain(s.title) || "一個地點") + "」");
         return;
@@ -14061,16 +14143,18 @@ ${stayBlock}${dayBlocks}${secBlocks}
   function aiHubHtml(day = aiHubDay(), dayMode = false){
     const days = state.snapshot.days || [];
     if (dayMode) return `<p class="aihub-ctx" style="--lc:${dayColorVar(day.id)}"><span class="dcode">Day ${esc(day.id.replace("day", ""))}</span>${esc(plain(day.title))}</p>`;
-    const tile = (attr, ic, t, sub) => `<button type="button" class="aitile" ${attr}>${icon(ic)}<b>${t}</b><span>${sub}</span></button>`;
+    // what can be asked, as one row of small suggestions under the box
+    // (they were five big tiles that pushed the box off the screen)
+    const tile = (attr, ic, t) => `<button type="button" class="aitile" ${attr}>${icon(ic)}<b>${t}</b></button>`;
     const n = day ? esc(day.id.replace("day", "")) : "";
     return `
-      ${day ? `<p class="aihub-ctx" style="--lc:${dayColorVar(day.id)}"><span class="dcode">Day ${n}</span>${esc(plain(day.title))}</p>` : ""}
       <div class="aitiles">
-        ${day ? tile('data-hub="plan"', "sparkle", `幫 Day ${n} 諗行程`, day.items.some(i => i.kind === "stop") ? "補唔夠嘅位，唔會重複" : "由早到晚砌一日")
-              + tile('data-hub="add"', "plus", `Day ${n} 加一個地點`, "食嘢、景點、購物，畀幾個揀") : ""}
-        ${tile('data-ai="suggest"', "check", "執一執成個行程", "太趕、重複、唔順路")}
-        ${tile('data-ai="weather"', "sun", "實時天氣", "更新天氣表同著衫")}
-        ${tile('data-ai="foliage"', "leaf", "季節情況", "紅葉、櫻花而家點")}
+        ${day ? tile('data-hub="plan"', "sparkle", day.items.some(i => i.kind === "stop") ? `幫 Day ${n} 補行程` : `幫 Day ${n} 排行程`)
+              + tile('data-hub="add"', "plus", `Day ${n} 加地點`) : ""}
+        ${tile('data-ai="weather"', "sun", "實時天氣")}
+        ${tile('data-ai="foliage"', "leaf", "紅葉／季節")}
+        ${tile('data-askfill="附近有咩好食推介？"', "eat", "附近食咩好")}
+        ${tile('data-ai="suggest"', "check", "執一執行程")}
       </div>
       ${!day && days.length ? `<p class="picker-label">幫邊日諗行程？</p>
       <div class="aihub-days">${days.map(d => `<button type="button" class="pfchip" data-hub-day="${esc(d.id)}" style="--lc:${dayColorVar(d.id)}">Day ${esc(d.id.replace("day", ""))}</button>`).join("")}</div>` : ""}`;
@@ -14081,14 +14165,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const ctx = opts.day || null;
     const others = ctx ? (state.snapshot.days || []).filter(d => d.id !== ctx.id) : [];
     const stops = ctx ? ctx.items.filter(i => i.kind === "stop").length : 0;
-    const askHint = ctx ? "想點？例如：想食海鮮、同 Day 3 對調" : "叫 AI 做嘢或者問嘢，例如：Day 2 同 Day 3 對調";
+    const askHint = ctx ? "想點？例如：想食海鮮（留空都得）" : "想問咩、想改咩，直接打…";
     openSheet(`
       <h3>${ctx ? "AI 諗行程" : "問 AI"}</h3>
-      <p class="sec-sub">${ctx ? (stops
-          ? `「${esc(ctx.title)}」而家有 ${stops} 個站，AI 會補唔夠嘅位，唔會推介重複嘅地方。`
-          : `「${esc(ctx.title)}」仲係空白嘅，AI 會由早到晚幫你砌一日出嚟。`) + "對調日子、搬地點、換酒店都可以直接喺下面講。"
-        : "好似同秘書講嘢咁，喺下面打你想點：對調日子、搬地點、刪地點、改時間、換酒店、重新排都得，AI 會列出要做咩，你撳「照做」就幫你改好。"}</p>
-      ${aiHubHtml(ctx || aiHubDay(), !!ctx)}
+      ${(ctx || aiHubDay()) ? `<p class="aihub-ctx" style="--lc:${dayColorVar((ctx || aiHubDay()).id)}"><span class="dcode">Day ${esc((ctx || aiHubDay()).id.replace("day", ""))}</span>${esc(plain((ctx || aiHubDay()).title))}</p>` : ""}
+      <div class="askrow ask-top">
+        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
+        <button class="btn primary" data-ai="ask">問</button>
+      </div>
+      ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
       ${ctx ? `<div class="dai-form">
         ${others.length ? `
           <p class="picker-label">仲想埋埋邊幾日一齊諗？</p>
@@ -14106,11 +14191,6 @@ ${stayBlock}${dayBlocks}${secBlocks}
       </div>` : ""}
       <div class="ai-out" id="ai-out"></div>
       <div class="ai-chat" id="ai-chat"></div>
-      <div class="askrow">
-        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
-        <button class="btn primary" data-ai="ask">問</button>
-      </div>
-      ${ctx ? `<p class="sec-sub" style="margin-top:6px;">留空都得，AI 會自己睇住辦。</p>` : ""}
       <div class="ai-foot">
         <button class="btn" id="ai-new" hidden>${icon("plus")}新對話</button>
         <button class="btn" id="go-notes">睇返問過啲咩</button>
@@ -14166,6 +14246,11 @@ ${stayBlock}${dayBlocks}${secBlocks}
           reask: () => { el.remove(); if (form) form.hidden = false; q.focus(); },
         });
       };
+      // a suggestion that is a question: written in, and asked
+      layer.querySelectorAll("[data-askfill]").forEach(b => b.addEventListener("click", () => {
+        q.value = b.dataset.askfill;
+        layer.querySelector('[data-ai="ask"]').click();
+      }));
       layer.querySelectorAll("[data-hub]").forEach(b => b.addEventListener("click", () => {
         if (!hubDay) return;
         if (b.dataset.hub === "plan") openDayAiSheet(hubDay);
@@ -15505,6 +15590,66 @@ ${stayBlock}${dayBlocks}${secBlocks}
   // edge of a horizontally-scrolling strip unless you already knew to look.
   // A dock button — same tier as 歷史/AI助手 — is reachable from any page.
   $("#btn-boards").addEventListener("click", () => openBoardsSheet());
+  // ---------- 今日／地圖／全部功能 (the bottom bar) ----------
+  // Everything the app can do had a button somewhere on the page, so nothing
+  // could be found. The bar now holds the four things used on the street,
+  // and 全部功能 lists the rest in one place, grouped by when you need them.
+  function goFold(key){
+    closeLayer();
+    state.view = "overview";
+    state.foldOpen.add(key);
+    render();
+    requestAnimationFrame(() => { const el = document.querySelector(`[data-fold="${key}"]`); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  }
+  $("#btn-today").addEventListener("click", () => {
+    const t = todayDay();
+    state.view = t ? t.id : "overview";
+    render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!t) flash("今日唔喺行程日子入面，返咗全程");
+  });
+  $("#btn-map").addEventListener("click", () => {
+    const d = dayById(state.view);
+    if (d){
+      state.mapsShut.delete(d.id); state.mapsOpen.add(d.id); render();
+      requestAnimationFrame(() => { const el = document.getElementById("map-" + d.id); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); });
+    } else goFold("map");
+  });
+  function openAllSheet(){
+    const day = dayById(state.view) || todayDay() || (state.snapshot.days || [])[0];
+    const jp = destIsJapan();
+    const it = (k, ic, t) => `<button type="button" class="allit" data-all="${k}">${icon(ic)}<span>${t}</span></button>`;
+    const group = (t, items) => `<p class="allsec">${t}</p><div class="allgrid">${items.join("")}</div>`;
+    openSheet(`<h3>全部功能</h3>
+      ${group("行程", [
+        state.readonly ? "" : it("add", "plus", day ? `Day ${esc(day.id.replace("day", ""))} 加地點` : "加地點"),
+        it("stays", "bed", "酒店／比較"), it("flight", "plane", "航班"), it("map", "map", "全程地圖")].filter(Boolean))}
+      ${group("出發前", [it("prep", "check", "清單同天氣"), it("boards", "list", "心水清單"), it("offline", "down", "準備離線")])}
+      ${group("旅程中", [it("money", "list", "夾錢"), it("picks", "star", "AI 推介過嘅"), it("notes", "note", "問過啲咩"),
+        ...(jp ? [it("hyaku", "star", "百名店")] : []), it("history", "clock", "改動紀錄")])}
+      ${group("設定", [it("cards", "list", cardsCompact() ? "地點卡：精簡" : "地點卡：詳細"), it("text", "note", "字大細／只睇"), it("theme", "sparkle", "主題顏色"), it("share", "share", "分享／匯出")])}`, sheet => {
+      sheet.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.all;
+        const go = view => { closeLayer(); state.view = view; render(); window.scrollTo({ top: 0 }); };
+        if (k === "add" && day){ closeLayer(); state.view = day.id; render(); openInsertSheet(day, lastStopIndex(day) + 1, { tab: "ai" }); }
+        else if (k === "stays") go("stays");
+        else if (k === "picks") go("ai-picks");
+        else if (k === "notes") go("notes");
+        else if (["flight", "map", "prep", "money", "hyaku"].includes(k)) goFold(k);
+        else if (k === "boards"){ closeLayer(); openBoardsSheet(); }
+        else if (k === "offline"){ closeLayer(); openOfflineSheet(); }
+        else if (k === "history"){ closeLayer(); $("#btn-history").click(); }
+        else if (k === "text"){ closeLayer(); openEasySheet(); }
+        else if (k === "theme"){ closeLayer(); $("#btn-theme").click(); }
+        else if (k === "share"){ closeLayer(); openExportSheet(); }
+        else if (k === "cards"){
+          try { localStorage.setItem("dumbofly_cards", cardsCompact() ? "full" : "compact"); } catch (_){}
+          state.expanded.clear(); closeLayer(); render();
+          flash(cardsCompact() ? "地點卡改咗做精簡：撳張卡先睇詳情" : "地點卡改咗做詳細：所有資料同掣都會顯示");
+        }
+      }));
+    }, { tall: true });
+  }
+  $("#btn-all").addEventListener("click", openAllSheet);
   function openBoardsSheet(){
     const boards = state.snapshot.boards || [];
     openSheet(`
@@ -15524,7 +15669,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     `, sheet => {
       sheet.querySelectorAll("[data-gotoboard]").forEach(b => b.addEventListener("click", () => {
         state.view = b.dataset.gotoboard;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         closeLayer();
         window.scrollTo({ top: 0, behavior: "auto" });
         render();
@@ -15535,7 +15680,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         const b = newBoard(`清單 ${state.snapshot.boards.length + 1}`);
         state.snapshot.boards.push(b);
         state.view = b.id;
-        state.open.clear();
+        state.open.clear(); state.expanded.clear();
         state.renamingBoard = b.id;
         closeLayer();
         window.scrollTo({ top: 0, behavior: "auto" });
@@ -16091,7 +16236,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.kr || s.name)}`,
         from: (days[Math.min(s.fromDay, days.length) - 1] || days[0]).id, to: (days[Math.min(s.toDay, days.length) - 1] || days[days.length - 1]).id }));
     }
-    state.open.clear();
+    state.open.clear(); state.expanded.clear();
     render();
     await saveNow(`用相／文字更新咗 ${live.length} 日行程`);
     // the new places: find each on Google, then time the legs of the days that changed
@@ -16617,7 +16762,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     saver.lastPersistedJson = after;
     // Card indices are positions, not identities, so a card left open could
     // reopen over a different stop once the list has moved underneath it.
-    state.open.clear();
+    state.open.clear(); state.expanded.clear();
     render();
     // every refresh is also a chance to notice the app itself moved on
     const newer = await checkAppUpdate();

@@ -18,6 +18,7 @@ const DAYS = {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: 'light', isMobile: true, hasTouch: true });
   const p = await ctx.newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 160)); });
   await p.addInitScript(() => setInterval(() => { const y = document.querySelector('[role=alertdialog] [data-yes]'); if (y) y.click(); }, 300));
   let trip = null, versions = [], vid = 0; const calls = [], plans = []; let seenDoing = false;
@@ -101,19 +102,12 @@ const DAYS = {
   await p.evaluate(() => document.querySelector('[data-go="day1"]').click()); await p.waitForTimeout(1000);
   await shot('day1');
   ok('入到日子：地圖預設收埋，一開就見到地點', await p.locator('.mapbox').count() === 0 && await p.locator('.stopcard').first().isVisible());
-  ok('工具只得一行：AI 諗行程、落雨版、更多', await p.locator('.daytools #dayai').count() === 1 && await p.locator('#rainplan').count() === 1 && await p.locator('#selstart').count() === 0);
+  ok('工具只得一行：AI 諗行程、更多（冇咗落雨版）', await p.locator('.daytools #dayai').count() === 1 && await p.locator('#rainplan').count() === 0 && await p.locator('#selstart').count() === 0);
   await p.locator('#daymore').click(); await p.waitForTimeout(200);
   ok('撳「更多」先見其他工具', await p.locator('#selstart').count() === 1 && await p.locator('#clearday').count() === 1);
   ok('卡上所有掣都見到，唔使撳「更多」', await p.locator('.stopcard').nth(1).locator('[data-morelinks]').count() === 0 && await p.locator('.stopcard').nth(1).locator('.stopfoot > :visible').count() >= 2);
   ok('交通說明短咗', !/車站係真嘅/.test(await p.locator('#app').innerText()) && /・估計/.test(await p.locator('#app').innerText()));
   // a stop without a price gets one on request
-  // rainy version
-  await p.evaluate(() => window.scrollTo(0, 0));
-  await p.locator('#rainplan').click(); await p.waitForTimeout(400);
-  ok('落雨版即刻開始諗', await p.locator('.dai-think').count() === 1);
-  await p.waitForTimeout(3200);
-  ok('講明係落雨版', /落雨／太凍版/.test(await p.locator('.dai-asked').innerText().catch(() => '')));
-  ok('落雨版係換，唔係加', /落雨或者太凍版/.test(plans[plans.length - 1] || ''));
   await p.evaluate(() => { const c = document.querySelector('.sheet-close'); if (c) c.click(); });
   // hotels: the questions start from what was said
   await p.evaluate(() => document.querySelector('[data-go="stays"]').click()); await p.waitForTimeout(600);

@@ -14,6 +14,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   async function boot(patch, opts = {}){
     const ctx = opts.ctx || await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dumbofly_cards', 'full'); } catch (_){} });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     const cur = JSON.parse(JSON.stringify(snap));
     if (patch) patch(cur);
@@ -67,7 +68,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     // on a day: the first two tiles are about that day
     await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
     ok('喺 Day 3：講明係邊日', /Day 3/.test(await p.locator('.sheet .aihub-ctx').innerText()));
-    ok('喺 Day 3：有「幫 Day 3 諗行程」同「Day 3 加一個地點」', await p.locator('.sheet [data-hub="plan"]').count() === 1 && /Day 3 加一個地點/.test(await p.locator('.sheet [data-hub="add"]').innerText()));
+    ok('喺 Day 3：有「幫 Day 3 排／補行程」同「Day 3 加地點」', await p.locator('.sheet [data-hub="plan"]').count() === 1 && /Day 3 加地點/.test(await p.locator('.sheet [data-hub="add"]').innerText()));
     await p.locator('.sheet [data-hub="add"]').click(); await p.waitForTimeout(400);
     const h = await p.locator('.sheet h3').innerText();
     ok('加一個地點 → 開加地點', /加地點/.test(h), h);
@@ -148,7 +149,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } });
     let { p, errs } = await boot(null, { ctx });
-    await p.locator('#btn-text').click(); await p.waitForTimeout(300);
+    await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="text"]').click(); await p.waitForTimeout(300);
     ok('開到易睇模式', /易睇模式/.test(await p.locator('.sheet h3').innerText()));
     await p.locator('.sheet [data-size="huge"]').click(); await p.waitForTimeout(200);
     ok('揀特大 → 成頁放大', await p.evaluate(() => document.documentElement.dataset.text === 'huge' && getComputedStyle(document.getElementById('app')).zoom === '1.3'));
@@ -157,7 +158,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     ok('字嘅大細記得', await p.evaluate(() => document.documentElement.dataset.text === 'huge'));
     ok('底部講明點熄', /只睇模式/.test(await p.locator('.robar').innerText()));
     ok('問 AI 收埋', !(await p.locator('#btn-ai').isVisible()));
-    await p.locator('#btn-text').click(); await p.waitForTimeout(300);
+    await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="text"]').click(); await p.waitForTimeout(300);
     await p.locator('#easy-view').click(); await p.waitForTimeout(2000);
     ok('熄咗只睇 → 改得返', await p.evaluate(() => !document.body.classList.contains('readonly')));
     await p.screenshot({ path: '/tmp/claude-0/easy.png' });
