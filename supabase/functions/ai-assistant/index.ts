@@ -273,12 +273,21 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
   return text || "（AI冇回覆內容）";
 }
 const keyBusyUntil = new Map<number, number>();
-// The family's second key (GEMINI_API_KEY_2) is the paid one; the first is
-// free and runs out of its daily quota early. The paid key goes first, so it
-// gets the whole wait — before, the free one used the time up and the paid
-// key's answer was cut off. A key that was just busy still drops back.
+// The family's first key (GEMINI_API_KEY) is free, the second (_2) is paid.
+// The free one goes first to save money, but on a short leash: a free key
+// that is busy only gets a few seconds before the paid one takes over (it
+// used to eat the whole wait), and once its daily quota is spent it is left
+// alone until Google resets it (midnight in California, 08:00 UTC).
 const PAID_KEY_INDEX = 1;
-const keyRank = (i: number) => (keyBusyUntil.get(i) || 0) + (i === PAID_KEY_INDEX ? 0 : 1);
+const FREE_TRY_MS = 12000, FREE_SEARCH_TRY_MS = 18000;
+const keyRank = (i: number) => (keyBusyUntil.get(i) || 0) + (i === PAID_KEY_INDEX ? 1 : 0);
+function nextQuotaReset(): number {
+  const d = new Date(); d.setUTCHours(8, 0, 0, 0);
+  if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1);
+  return d.getTime();
+}
+const markBusy = (i: number, err: string) =>
+  keyBusyUntil.set(i, /\b429\b|quota|RESOURCE_EXHAUSTED/i.test(err) && i !== PAID_KEY_INDEX ? nextQuotaReset() : Date.now() + 10 * 60 * 1000);
 // One answer, within a time budget: the main model on each key (another key
 // helps when one key's quota is used up), and when the model itself is busy,
 // the fallback models in turn. Every try is cut off at timeoutMs and none
@@ -299,7 +308,9 @@ async function callGemini(apiKeys: string[], prompt: string,
     for (const { k: apiKey, i } of order) {
       if (o.deadline! - Date.now() < 4000) throw firstErr || lastErr;
       try {
-        const out = await callGeminiOnce(apiKey, prompt, { ...o, model, label: `${mi ? "fallback " : ""}key ${i + 1}/${apiKeys.length}` });
+        // the free key only gets a short try; the paid one the full time
+        const tryMs = i === PAID_KEY_INDEX || apiKeys.length < 2 ? o.timeoutMs : Math.min(o.timeoutMs || Infinity, o.search ? FREE_SEARCH_TRY_MS : FREE_TRY_MS);
+        const out = await callGeminiOnce(apiKey, prompt, { ...o, timeoutMs: tryMs, model, label: `${mi ? "fallback " : ""}key ${i + 1}/${apiKeys.length}` });
         keyBusyUntil.delete(i);
         return out;
       } catch (e) {
@@ -309,7 +320,7 @@ async function callGemini(apiKeys: string[], prompt: string,
           if (mi > 0) break;
           throw e;
         }
-        keyBusyUntil.set(i, Date.now() + (/\b429\b|quota/i.test(String(e)) ? 60 : 10) * 60 * 1000);
+        markBusy(i, String(e));
       }
     }
   }
