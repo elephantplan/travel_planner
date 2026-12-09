@@ -2584,6 +2584,57 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 :root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .todaywrap > *{position:relative;}
 :root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .dockbtn:not(.accent){background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:color-mix(in srgb,var(--gold) 22%,var(--rule));}
 :root:is([data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"],[data-theme="washi"]) .sheet{box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 18%,transparent),0 -20px 60px -30px var(--glow-strong);}
+
+/* ---------- 玻璃卡 ----------
+   The overview read as text between hairlines. Everything that groups now
+   sits on a raised pane: a see-through fill, a lit top edge and a soft
+   shadow under it, over a page with a faint glow behind. (Real blur is kept
+   for the bar and the sheets — on every card it slows scrolling on a phone.) */
+:root{
+  --glass:color-mix(in srgb,var(--surface) 78%,transparent);
+  --glass-2:color-mix(in srgb,var(--surface-2) 70%,transparent);
+  --glass-edge:color-mix(in srgb,var(--ink) 10%,transparent);
+  --glass-hi:rgba(255,255,255,.75);
+  --glass-shadow:0 12px 32px -14px rgba(19,24,26,.28),0 2px 6px rgba(19,24,26,.06);
+  --glass-glow:color-mix(in srgb,var(--gold) 10%,transparent);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]):not([data-theme="washi"]){
+  --glass-hi:rgba(255,255,255,.09);
+  --glass-shadow:0 16px 38px -16px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.35);
+} }
+:root:is([data-theme="dark"],[data-theme="navy"],[data-theme="indigo"],[data-theme="sakura"],[data-theme="matcha"],[data-theme="momiji"]){
+  --glass-hi:rgba(255,255,255,.09);
+  --glass-shadow:0 16px 38px -16px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.35);
+}
+body{background:
+  radial-gradient(120% 50% at 92% -6%,var(--glow,var(--glass-glow)),transparent 60%) no-repeat,
+  radial-gradient(90% 40% at -10% 55%,var(--glass-glow),transparent 65%) no-repeat,
+  var(--paper);background-attachment:scroll;}
+.fold,.linemap,.fold-body .hsblock,.fold-body .usec,.stopcard,.sugcard,.todaycard,.todaywrap,.dayhead,.hero.tpass,.planall,.sec-plan,.offrow{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 88%,transparent),var(--glass)) !important;
+  border:1px solid var(--glass-edge) !important;
+  box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow) !important;
+}
+/* the groups on the overview: cards with room between them, no rules */
+.fold{border-radius:22px;margin:14px 0 0;padding:0 16px;}
+.fold:first-of-type{margin-top:22px;}
+.fold-head{padding:16px 2px;}
+.fold-head:active{background:transparent;}
+.fold-body{padding:0 0 16px;}
+/* cards inside a card: a quieter pane, so the outer one stays the object */
+.fold-body .hsblock,.fold-body .usec{
+  background:var(--glass-2) !important;box-shadow:inset 0 1px 0 var(--glass-hi) !important;}
+/* the day list is one pane, the line running down it */
+.linemap{border-radius:22px;padding:8px 10px;}
+.dayline-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--surface) 90%,transparent),0 4px 10px -2px color-mix(in srgb,var(--lc) 60%,transparent);}
+/* buttons: raised glass pills with a lit edge */
+.btn:not(.primary):not(.danger){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,transparent),var(--glass));
+  border-color:var(--glass-edge);color:var(--ink);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px -6px rgba(0,0,0,.35);
+}
+.btn.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px -8px color-mix(in srgb,var(--gold) 70%,transparent);}
+.sheet{box-shadow:inset 0 1px 0 var(--glass-hi),0 -20px 60px -24px rgba(0,0,0,.6);}
 </style>
 </head>
 <body>
@@ -2647,7 +2698,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-09-1";
+  const BUILD = "2026-12-10-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
