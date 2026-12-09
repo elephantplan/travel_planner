@@ -905,7 +905,7 @@ img{max-width:100%;}
 .planall h2{margin:0 0 4px;font-size:18px;color:var(--ink);}
 .planall-sub{margin:0 0 12px;font-size:13.5px;line-height:1.6;color:var(--ink-soft);}
 .planall-l{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;}
-.planall .textarea{width:100%;box-sizing:border-box;margin-bottom:10px;font-size:15px;line-height:1.6;}
+.planall .textarea{width:100%;box-sizing:border-box;margin-bottom:10px;font-size:16px;line-height:1.6;}
 .ovtools .ovupdate{flex:1 1 220px;} .ovtools .ovpush{flex:0 0 auto;}
 .ovpush.on{border-color:var(--gold);color:var(--gold);}
 .pushhow{border:1px solid var(--rule);border-radius:var(--r-sm);padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.6;}
@@ -2015,8 +2015,9 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 .aitile{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;min-height:38px;}
 .aitile svg{width:15px;height:15px;color:var(--gold);flex:none;}
 .aitile b{font-size:13px;font-weight:600;line-height:1.3;}
-.ask-top{margin:4px 0 0;}
-.ask-top .input{min-height:48px;font-size:15px;}
+.ask-top{position:sticky;bottom:0;z-index:3;margin:10px -4px 0;padding:10px 4px calc(6px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,var(--paper) 80%,transparent);}
+.ask-top .input{min-height:48px;font-size:16px;}
 .aitile:active{transform:scale(.98);}
 .aitile[data-hub]{border-color:var(--gold);}
 .aihub-days{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
@@ -2191,7 +2192,7 @@ body.readonly .usec-tick{pointer-events:none;}
 .ai-change .ttl{font-size:14.5px;font-weight:600;margin:4px 0;}
 .ai-change .why{font-size:12.5px;color:var(--ink-soft);line-height:1.65;}
 .ins-past{margin-top:8px;}
-.sharebox .input{width:100%;font-size:13px;}
+.sharebox .input{width:100%;font-size:16px;}
 .pplist{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
 .pp{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);}
 .pp b{flex:1;font-size:14px;font-weight:600;} .pp small{font-size:12px;color:var(--ink-faint);}
@@ -2468,7 +2469,14 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .dock::before{content:"";position:absolute;left:12px;right:12px;top:6px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;
   background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--rule);box-shadow:var(--shadow-2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);pointer-events:none;}
 .dock > *{position:relative;}
-.dockbtn.accent{background:linear-gradient(180deg,var(--gold),var(--gold-2,var(--gold)));color:var(--on-gold,#14110A);}
+.dockbtn.accent{background:transparent;color:var(--gold);font-weight:700;}
+.dockbtn.accent .i{width:22px;height:22px;}
+.daypickall{display:flex;flex-direction:column;gap:8px;}
+.daypickbtn{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--glass-edge,var(--rule));background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;}
+.daypickbtn .dcode{grid-row:span 2;background:var(--lc);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;}
+.daypickbtn b{font-size:15px;line-height:1.3;}
+.daypickbtn small{font-size:12px;color:var(--ink-faint);}
+.daypickbtn.on{border-color:var(--lc);box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 30%,transparent);}
 .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
 .themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
@@ -2698,7 +2706,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-10-1";
+  const BUILD = "2026-12-10-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -14220,10 +14228,6 @@ ${stayBlock}${dayBlocks}${secBlocks}
     openSheet(`
       <h3>${ctx ? "AI 諗行程" : "問 AI"}</h3>
       ${(ctx || aiHubDay()) ? `<p class="aihub-ctx" style="--lc:${dayColorVar((ctx || aiHubDay()).id)}"><span class="dcode">Day ${esc((ctx || aiHubDay()).id.replace("day", ""))}</span>${esc(plain((ctx || aiHubDay()).title))}</p>` : ""}
-      <div class="askrow ask-top">
-        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
-        <button class="btn primary" data-ai="ask">問</button>
-      </div>
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
       ${ctx ? `<div class="dai-form">
         ${others.length ? `
@@ -14242,6 +14246,11 @@ ${stayBlock}${dayBlocks}${secBlocks}
       </div>` : ""}
       <div class="ai-out" id="ai-out"></div>
       <div class="ai-chat" id="ai-chat"></div>
+      <div class="askrow ask-top">
+        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
+        <button class="btn primary" data-ai="ask">問</button>
+      </div>
+
       <div class="ai-foot">
         <button class="btn" id="ai-new" hidden>${icon("plus")}新對話</button>
         <button class="btn" id="go-notes">睇返問過啲咩</button>
@@ -15653,10 +15662,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
     requestAnimationFrame(() => { const el = document.querySelector(`[data-fold="${key}"]`); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); });
   }
   $("#btn-today").addEventListener("click", () => {
-    const t = todayDay();
-    state.view = t ? t.id : "overview";
+    const t = todayDay(), days = state.snapshot.days || [];
+    const start = (state.snapshot.meta || {}).dateStart || "", before = start && localIso(new Date()) < start;
+    const d = t || (before ? days[0] : days[days.length - 1]);
+    state.view = d ? d.id : "overview";
     render(); window.scrollTo({ top: 0, behavior: "smooth" });
-    if (!t) flash("今日唔喺行程日子入面，返咗全程");
+    if (!t && d) flash(before ? "仲未出發，帶你去 Day 1" : "行程完咗，帶你去最後一日");
   });
   $("#btn-map").addEventListener("click", () => {
     const d = dayById(state.view);
@@ -15672,16 +15683,16 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const group = (t, items) => `<p class="allsec">${t}</p><div class="allgrid">${items.join("")}</div>`;
     openSheet(`<h3>全部功能</h3>
       ${group("行程", [
-        state.readonly ? "" : it("add", "plus", day ? `Day ${esc(day.id.replace("day", ""))} 加地點` : "加地點"),
+        state.readonly ? "" : it("add", "plus", "加地點"),
         it("stays", "bed", "酒店／比較"), it("flight", "plane", "航班"), it("map", "map", "全程地圖")].filter(Boolean))}
       ${group("出發前", [it("prep", "check", "清單同天氣"), it("boards", "list", "心水清單"), it("offline", "down", "準備離線")])}
       ${group("旅程中", [it("money", "list", "夾錢"), it("picks", "star", "AI 推介過嘅"), it("notes", "note", "問過啲咩"),
         ...(jp ? [it("hyaku", "star", "百名店")] : []), it("history", "clock", "改動紀錄")])}
-      ${group("設定", [it("cards", "list", cardsCompact() ? "地點卡：精簡" : "地點卡：詳細"), it("text", "note", "字大細／只睇"), it("theme", "sparkle", "主題顏色"), it("share", "share", "分享／匯出")])}`, sheet => {
+      ${group("設定", [it("cards", "list", cardsCompact() ? "地點卡轉做詳細" : "地點卡轉做精簡"), it("text", "note", "字大細／只睇"), it("theme", "sparkle", "主題顏色"), it("share", "share", "分享／匯出")])}`, sheet => {
       sheet.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.all;
         const go = view => { closeLayer(); state.view = view; render(); window.scrollTo({ top: 0 }); };
-        if (k === "add" && day){ closeLayer(); state.view = day.id; render(); openInsertSheet(day, lastStopIndex(day) + 1, { tab: "ai" }); }
+        if (k === "add"){ closeLayer(); pickDayThen("加去邊日？", d => { state.view = d.id; render(); openInsertSheet(d, lastStopIndex(d) + 1, { tab: "ai" }); }); }
         else if (k === "stays") go("stays");
         else if (k === "picks") go("ai-picks");
         else if (k === "notes") go("notes");
@@ -15701,6 +15712,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
     }, { tall: true });
   }
   $("#btn-all").addEventListener("click", openAllSheet);
+  // which day: every day as a button, the one on screen (or today) marked
+  function pickDayThen(title, then){
+    const days = state.snapshot.days || [], here = dayById(state.view) || todayDay();
+    openSheet(`<h3>${esc(title)}</h3><div class="daypickall">${days.map(d =>
+      `<button type="button" class="daypickbtn${here === d ? " on" : ""}" data-pickday="${esc(d.id)}" style="--lc:${dayColorVar(d.id)}">
+        <span class="dcode">Day ${esc(d.id.replace("day", ""))}</span><b>${esc(plain(d.title))}</b><small>${esc(d.date || "")}</small></button>`).join("")}</div>`, sh => {
+      sh.querySelectorAll("[data-pickday]").forEach(b => b.addEventListener("click", () => { const d = dayById(b.dataset.pickday); closeLayer(); if (d) then(d); }));
+    });
+  }
   function openBoardsSheet(){
     const boards = state.snapshot.boards || [];
     openSheet(`

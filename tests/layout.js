@@ -39,10 +39,11 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('收埋返一行', await p.locator('.stopcard.compact').count() === 3);
   ok('冇咗落雨版', await p.locator('#rainplan').count() === 0);
 
-  console.log('\nB. 問 AI：打字格喺最頂');
+  console.log('\nB. 問 AI：建議喺上面，打字格黐住底');
   await p.locator('#btn-ai').click(); await p.waitForTimeout(400);
   const order = await p.evaluate(() => { const s = document.querySelector('.sheet'); const q = s.querySelector('#ai-q'), t = s.querySelector('.aitiles'); return q && t ? !!(q.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) : null; });
-  ok('打字格喺建議上面', order === true, order);
+  ok('建議喺打字格上面', order === false, order);
+  ok('打字格黐住視窗底', await p.evaluate(() => getComputedStyle(document.querySelector('.ask-top')).position === 'sticky'));
   ok('冇咗長說明', !/好似同秘書講嘢咁/.test(await p.locator('.sheet').innerText()));
   ok('建議係一排細掣', await p.locator('.sheet .aitile').count() >= 5);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
