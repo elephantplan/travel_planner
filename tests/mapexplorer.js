@@ -21,12 +21,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const tiles = []; p.on('request', r => { if (/\.png$/.test(r.url()) && /tile|basemap/.test(r.url())) tiles.push(r.url()); });
   if (haveLeaflet){
     await p.route('**/unpkg.com/leaflet@1.9.4/dist/leaflet.js', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(LF, 'leaflet.js')) }));
     await p.route('**/unpkg.com/leaflet@1.9.4/dist/leaflet.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: fs.readFileSync(path.join(LF, 'leaflet.css')) }));
   }
-  await p.route('**/basemaps.cartocdn.com/**', r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
-  await p.route('**/tile.openstreetmap.org/**', r => r.abort());
+  await p.route('**/tile.openstreetmap.org/**', r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   await p.route('**/rest/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await p.route('**/rest/v1/itinerary_versions**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 1, created_at: '2026-09-20T00:00:00Z', edited_by: 'x', source: 'seed', summary: 's', snapshot: snap, has_snapshot: true }]) }));
   await p.route('**/functions/v1/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
@@ -45,6 +45,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok('冇打橫走位', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (haveLeaflet){
     ok('每個地點有個寫住名嘅 pin', await p.locator('.mx-pin').count() === cards.length);
+    ok('底圖用 OpenStreetMap（唔使 key）', tiles.length > 0 && tiles.every(u => /tile\.openstreetmap\.org/.test(u)), tiles.slice(0, 2));
+    const overlap = await p.evaluate(() => { const r = [...document.querySelectorAll('.mx-pin span:not(.hide)')].map(s => s.getBoundingClientRect());
+      return r.some((a, i) => r.some((b, j) => j > i && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)); });
+    ok('啲名唔會疊埋', !overlap);
     ok('亮住嘅 pin 同第一張卡一樣', /^1\. 景福宮/.test(await p.locator('.mx-pin.on span').innerText()));
   }
 

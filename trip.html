@@ -2517,6 +2517,9 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .mx-empty{margin:0 auto;padding:14px 18px;border-radius:16px;background:var(--surface);color:var(--ink-soft);font-size:13px;}
 .mx-attr{position:absolute;right:6px;bottom:2px;z-index:500;font-size:9px;color:var(--ink-faint);opacity:.7;}
 .mx .leaflet-container{background:var(--surface-2);font:inherit;}
+.mx.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55);}
+.mx:not(.dark) .leaflet-tile-pane{filter:saturate(.7) contrast(.95);}
+.mx-pin span.hide{opacity:0;}
 .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
 .themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
@@ -2746,7 +2749,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-10-4";
+  const BUILD = "2026-12-10-5";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -15747,7 +15750,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       <button type="button" class="mx-close" aria-label="閂地圖">${icon("close")}</button>
       <div class="mx-days" role="tablist">${days.map(d => `<button type="button" class="mx-day" data-mxday="${esc(d.id)}" style="--lc:${dayColorVar(d.id)}">D${esc(d.id.replace("day", ""))}</button>`).join("")}</div>
       <div class="mx-cards" id="mx-cards"></div>
-      <div class="mx-attr">© OpenStreetMap © CARTO</div>`;
+      <div class="mx-attr">© OpenStreetMap contributors</div>`;
     document.body.append(wrap);
     document.body.style.overflow = "hidden";
     const close = () => { wrap.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", onKey); };
@@ -15759,9 +15762,25 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const dark = isDarkNow();
     if (typeof L !== "undefined"){
       map = L.map(wrap.querySelector("#mx-map"), { zoomControl: false, attributionControl: false, tap: false, zoomSnap: 0.25 });
-      L.tileLayer(dark ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-        { maxZoom: 19, subdomains: "abcd" }).addTo(map);
+      // OpenStreetMap's own tiles need no key (the CARTO ones now do); in a
+      // dark theme they are turned dark with a filter (.mx.dark below)
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      map.on("zoomend moveend", declutter);
     } else wrap.querySelector("#mx-map").innerHTML = `<div class="mapfallback">地圖要有網絡先載入到。</div>`;
+    if (dark) wrap.classList.add("dark");
+    // names that would sit on top of each other: keep the one in focus, then
+    // the earlier ones, and hide the rest until the map is zoomed in
+    function declutter(){
+      const spans = [...wrap.querySelectorAll(".mx-pin span")];
+      spans.sort((a, b) => (b.parentNode.classList.contains("on") ? 1 : 0) - (a.parentNode.classList.contains("on") ? 1 : 0));
+      const kept = [];
+      spans.forEach(sp => {
+        sp.classList.remove("hide");
+        const r = sp.getBoundingClientRect();
+        const hit = kept.some(k => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2);
+        if (hit) sp.classList.add("hide"); else kept.push(r);
+      });
+    }
     const pinIcon = (p, on) => L.divIcon({ className: "", iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<div class="mx-pin${on ? " on" : ""}${p.hotel ? " hotel" : ""}" style="--lc:${dayHex(p.day.id)}">
         <svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 51C20 51 3 31 3 19a17 17 0 0 1 34 0c0 12-17 32-17 32z"/><circle cx="20" cy="19" r="${p.hotel ? 0 : 6.5}"/></svg>
@@ -15776,6 +15795,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         if (fly) map.flyTo([places[i].lat, places[i].lng], Math.max(map.getZoom(), 15), { duration: .6 });
       }
       cardsEl.querySelectorAll(".mx-card").forEach((c, k) => c.classList.toggle("on", k === i));
+      if (map) declutter();
     }
     function show(id){
       dayId = id;
