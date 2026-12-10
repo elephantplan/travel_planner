@@ -60,7 +60,9 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.locator('[data-all="stays"]').click(); await p.waitForTimeout(500);
   ok('撳酒店去住宿頁', await p.evaluate(() => !!document.querySelector('[data-go="stays"][aria-selected="true"]')));
   await p.locator('#btn-map').click(); await p.waitForTimeout(500);
-  ok('地圖：喺全程打開全程地圖', await p.evaluate(() => document.querySelector('[data-fold="map"]')?.getAttribute('aria-expanded') === 'true'));
+  ok('地圖：打開全屏地圖，有每個地點嘅卡', await p.locator('.mx').count() === 1 && await p.locator('.mx-card').count() >= 3, await p.locator('.mx-card').count());
+  await p.locator('.mx-close').click(); await p.waitForTimeout(200);
+  ok('閂到全屏地圖', await p.locator('.mx').count() === 0);
   ok('冇 JS error', !errs.length, errs);
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);

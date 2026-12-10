@@ -2477,6 +2477,46 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .daypickbtn b{font-size:15px;line-height:1.3;}
 .daypickbtn small{font-size:12px;color:var(--ink-faint);}
 .daypickbtn.on{border-color:var(--lc);box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 30%,transparent);}
+/* ---------- 全屏地圖 ---------- */
+.mx{position:fixed;inset:0;z-index:95;background:var(--paper);}
+.mx-map{position:absolute;inset:0;background:var(--surface-2);}
+.mx-close{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:500;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--glass-edge,var(--rule));
+  background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);box-shadow:var(--shadow-2);cursor:pointer;}
+.mx-close .i{width:20px;height:20px;}
+.mx-days{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:72px;z-index:500;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+.mx-days::-webkit-scrollbar{display:none;}
+.mx-day{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--glass-edge,var(--rule));background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  color:var(--ink-soft);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-1);}
+.mx-day.on{background:var(--lc);border-color:var(--lc);color:#fff;}
+.mx-pin{position:relative;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;transition:transform .2s;}
+.mx-pin svg{width:30px;height:39px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45));transition:width .2s,height .2s;}
+.mx-pin path{fill:color-mix(in srgb,var(--lc) 25%,#E9EEF0);stroke:rgba(0,0,0,.35);stroke-width:1.2;}
+.mx-pin circle{fill:#1d2427;}
+.mx-pin.on svg{width:44px;height:57px;}
+.mx-pin.on path{fill:var(--lc);stroke:#fff;stroke-width:1.6;}
+.mx-pin.on circle{fill:#fff;}
+.mx-pin i{position:absolute;top:7px;left:50%;transform:translateX(-50%);color:#1d2427;display:grid;}
+.mx-pin i .i{width:14px;height:14px;}
+.mx-pin span{position:absolute;top:100%;margin-top:2px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:var(--ink);
+  text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 6px var(--paper);}
+.mx-pin.on span{font-size:14px;}
+.mx-cards{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:500;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 9vw;scrollbar-width:none;}
+.mx-cards::-webkit-scrollbar{display:none;}
+.mx-card{flex:0 0 82vw;max-width:380px;scroll-snap-align:center;display:flex;align-items:center;gap:12px;padding:10px;border-radius:24px;cursor:pointer;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--glass-edge,var(--rule));
+  box-shadow:inset 0 1px 0 var(--glass-hi,transparent),0 14px 34px -12px rgba(0,0,0,.6);opacity:.82;transition:opacity .2s,transform .2s;}
+.mx-card.on{opacity:1;transform:translateY(-3px);}
+.mx-ph{flex:none;width:64px;height:64px;border-radius:16px;object-fit:cover;background:var(--surface-2);}
+.mx-ph.none{display:grid;place-items:center;color:var(--ink-faint);}
+.mx-ph.none .i{width:24px;height:24px;}
+.mx-txt{flex:1;min-width:0;}
+.mx-txt b{display:block;font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mx-txt small{display:block;margin-top:2px;font-size:12.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mx-go{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--gold);background:var(--surface-2);border:1px solid color-mix(in srgb,var(--gold) 35%,var(--rule));}
+.mx-go .i{width:19px;height:19px;}
+.mx-empty{margin:0 auto;padding:14px 18px;border-radius:16px;background:var(--surface);color:var(--ink-soft);font-size:13px;}
+.mx-attr{position:absolute;right:6px;bottom:2px;z-index:500;font-size:9px;color:var(--ink-faint);opacity:.7;}
+.mx .leaflet-container{background:var(--surface-2);font:inherit;}
 .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
 .themetile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 8px 10px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .themetile.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent);}
@@ -2706,7 +2746,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-10-2";
+  const BUILD = "2026-12-10-4";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -15670,12 +15710,116 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (!t && d) flash(before ? "仲未出發，帶你去 Day 1" : "行程完咗，帶你去最後一日");
   });
   $("#btn-map").addEventListener("click", () => {
-    const d = dayById(state.view);
-    if (d){
-      state.mapsShut.delete(d.id); state.mapsOpen.add(d.id); render();
-      requestAnimationFrame(() => { const el = document.getElementById("map-" + d.id); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); });
-    } else goFold("map");
+    const d = dayById(state.view) || todayDay() || (state.snapshot.days || [])[0];
+    openMapExplorer(d && d.id);
   });
+  // ---------- 全屏地圖 ----------
+  // The map as a place to look around: the whole screen, a clean basemap that
+  // follows light/dark, a named pin for each place, and the places as cards
+  // along the bottom — swipe the cards and the map flies to that pin, tap a
+  // pin and its card comes up.
+  function mapPlaces(dayIds){
+    const out = [];
+    (state.snapshot.days || []).filter(d => !dayIds || dayIds.includes(d.id)).forEach(d => {
+      const nums = dayStopNumbers(d);
+      const stay = stayForDay(state.snapshot, d);
+      const hotel = stay && hasCoord(stay) ? { lat: stay.lat, lng: stay.lng, name: plain(stay.name), sub: `Day ${d.id.replace("day", "")} 住`, day: d, hotel: true, photoUrl: stay.photoUrl || "", nav: navUrlTo({ title: stay.kr || stay.name, placeId: stay.placeId, lat: stay.lat, lng: stay.lng }) } : null;
+      let seq = 0;
+      toUnits(d.items).forEach((u, ui) => {
+        const st = u.stop; if (!st || !hasCoord(st)) return;
+        seq++;
+        const n = nums.get(ui) || seq;
+        out.push({ lat: st.lat, lng: st.lng, num: n, name: cleanPlaceName(plain(st.title)) || plain(st.kr), day: d,
+          sub: [`Day ${d.id.replace("day", "")} ${plain(d.title)}`, plain(st.time)].filter(Boolean).join("・"),
+          photoUrl: st.photoUrl || "", eat: st.type === "eat" || st.isFood, rating: st.rating, nav: navUrlTo(st) });
+      });
+      // the hotel is where the day ends, so its card comes last
+      if (hotel) out.push(hotel);
+    });
+    return out;
+  }
+  function openMapExplorer(startDayId){
+    const days = (state.snapshot.days || []).filter(d => mapPlaces([d.id]).some(p => !p.hotel));
+    let dayId = days.some(d => d.id === startDayId) ? startDayId : (days[0] && days[0].id);
+    const wrap = document.createElement("div");
+    wrap.className = "mx";
+    wrap.innerHTML = `<div class="mx-map" id="mx-map"></div>
+      <button type="button" class="mx-close" aria-label="閂地圖">${icon("close")}</button>
+      <div class="mx-days" role="tablist">${days.map(d => `<button type="button" class="mx-day" data-mxday="${esc(d.id)}" style="--lc:${dayColorVar(d.id)}">D${esc(d.id.replace("day", ""))}</button>`).join("")}</div>
+      <div class="mx-cards" id="mx-cards"></div>
+      <div class="mx-attr">© OpenStreetMap © CARTO</div>`;
+    document.body.append(wrap);
+    document.body.style.overflow = "hidden";
+    const close = () => { wrap.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", onKey); };
+    const onKey = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    wrap.querySelector(".mx-close").addEventListener("click", close);
+    const cardsEl = wrap.querySelector("#mx-cards");
+    let map = null, markers = [], line = null, places = [], active = -1;
+    const dark = isDarkNow();
+    if (typeof L !== "undefined"){
+      map = L.map(wrap.querySelector("#mx-map"), { zoomControl: false, attributionControl: false, tap: false, zoomSnap: 0.25 });
+      L.tileLayer(dark ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        { maxZoom: 19, subdomains: "abcd" }).addTo(map);
+    } else wrap.querySelector("#mx-map").innerHTML = `<div class="mapfallback">地圖要有網絡先載入到。</div>`;
+    const pinIcon = (p, on) => L.divIcon({ className: "", iconSize: [0, 0], iconAnchor: [0, 0],
+      html: `<div class="mx-pin${on ? " on" : ""}${p.hotel ? " hotel" : ""}" style="--lc:${dayHex(p.day.id)}">
+        <svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 51C20 51 3 31 3 19a17 17 0 0 1 34 0c0 12-17 32-17 32z"/><circle cx="20" cy="19" r="${p.hotel ? 0 : 6.5}"/></svg>
+        ${p.hotel ? `<i>${icon("bed")}</i>` : ""}
+        <span>${p.hotel ? "" : esc(p.num) + ". "}${esc(p.name)}</span></div>` });
+    function setActive(i, fly){
+      if (i === active || !places[i]) return;
+      if (map && markers[active]) markers[active].setIcon(pinIcon(places[active], false)).setZIndexOffset(0);
+      active = i;
+      if (map && markers[i]){
+        markers[i].setIcon(pinIcon(places[i], true)).setZIndexOffset(1000);
+        if (fly) map.flyTo([places[i].lat, places[i].lng], Math.max(map.getZoom(), 15), { duration: .6 });
+      }
+      cardsEl.querySelectorAll(".mx-card").forEach((c, k) => c.classList.toggle("on", k === i));
+    }
+    function show(id){
+      dayId = id;
+      wrap.querySelectorAll("[data-mxday]").forEach(b => b.classList.toggle("on", b.dataset.mxday === id));
+      places = mapPlaces([id]);
+      active = -1;
+      cardsEl.innerHTML = places.map((p, k) => `<div class="mx-card" data-mxi="${k}">
+          ${p.photoUrl ? `<img class="mx-ph" src="${esc(p.photoUrl)}" alt="" loading="lazy">` : `<span class="mx-ph none">${icon(p.hotel ? "bed" : p.eat ? "eat" : "pin")}</span>`}
+          <div class="mx-txt"><b>${p.hotel ? "" : esc(p.num) + ". "}${esc(p.name)}</b><small>${esc(p.sub)}${Number.isFinite(p.rating) ? `・★${p.rating.toFixed(1)}` : ""}</small></div>
+          <a class="mx-go" href="${esc(p.nav)}" target="_blank" rel="noopener" aria-label="導航去「${esc(p.name)}」">${icon("map")}</a>
+        </div>`).join("") || `<p class="mx-empty">呢日未有地點座標。</p>`;
+      if (map){
+        markers.forEach(m => m.remove()); if (line) line.remove();
+        markers = places.map((p, k) => L.marker([p.lat, p.lng], { icon: pinIcon(p, false) }).addTo(map).on("click", () => {
+          const c = cardsEl.querySelector(`[data-mxi="${k}"]`); if (c) c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          setActive(k, true);
+        }));
+        const route = places.filter(p => !p.hotel).map(p => [p.lat, p.lng]);
+        line = route.length > 1 ? L.polyline(route, { color: dayHex(id), weight: 3, opacity: .55, dashArray: "2 8", lineCap: "round" }).addTo(map) : null;
+        if (places.length){
+          map.invalidateSize();
+          map.fitBounds(L.latLngBounds(places.map(p => [p.lat, p.lng])).pad(0.25), { paddingTopLeft: [0, 70], paddingBottomRight: [0, 150], maxZoom: 15 });
+        }
+      }
+      cardsEl.scrollLeft = 0;
+      requestAnimationFrame(() => setActive(0, false));
+    }
+    // the card nearest the middle is the one on the map
+    let t = null;
+    cardsEl.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => {
+      const mid = cardsEl.getBoundingClientRect().left + cardsEl.clientWidth / 2;
+      let best = -1, bd = 1e9;
+      cardsEl.querySelectorAll(".mx-card").forEach((c, k) => { const r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd){ bd = d; best = k; } });
+      if (best >= 0) setActive(best, true);
+    }, 90); }, { passive: true });
+    cardsEl.addEventListener("click", e => {
+      const c = e.target.closest(".mx-card"); if (!c || e.target.closest("a")) return;
+      c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      setActive(+c.dataset.mxi, true);
+    });
+    wrap.querySelectorAll("[data-mxday]").forEach(b => b.addEventListener("click", () => show(b.dataset.mxday)));
+    if (dayId) show(dayId); else cardsEl.innerHTML = `<p class="mx-empty">行程仲未有地點座標。</p>`;
+    return { close };
+  }
   function openAllSheet(){
     const day = dayById(state.view) || todayDay() || (state.snapshot.days || [])[0];
     const jp = destIsJapan();
