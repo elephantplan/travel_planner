@@ -68,6 +68,19 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok('轉 Day 1 換晒卡', await p.locator('.mx-day.on').innerText() === 'D1' && !(await p.locator('.mx-card b').allInnerTexts()).some(t => /景福宮/.test(t)));
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   ok('Esc 閂到', await p.locator('.mx').count() === 0 && await p.evaluate(() => document.body.style.overflow === ''));
+
+  console.log('\nD. 日子頁嘅地圖');
+  await p.evaluate(() => document.querySelector('[data-go="day2"]').click()); await p.waitForTimeout(600);
+  ok('日子頁有張細地圖，冇咗收埋／打開掣', await p.locator('#daymap').count() === 1 && await p.locator('#maptoggle').count() === 0);
+  if (haveLeaflet){
+    ok('細地圖用同一款 pin，有號碼', (await p.locator('#daymap .dm-pin b').allInnerTexts()).filter(Boolean).join(',') === '1,2,3', await p.locator('#daymap .dm-pin b').allInnerTexts());
+    const box = await p.locator('#daymap').boundingBox();
+    ok('細地圖唔會太高', box.height <= 200, box.height);
+  }
+  await p.locator('#daymap').click(); await p.waitForTimeout(900);
+  ok('撳細地圖開全屏，直接係嗰日', await p.locator('.mx').count() === 1 && await p.locator('.mx-day.on').innerText() === 'D2');
+  await p.locator('.mx-close').click(); await p.waitForTimeout(200);
+  ok('閂返全屏仲喺嗰日', await p.locator('.mx').count() === 0 && await p.locator('#daymap').count() === 1);
   ok('冇 JS error', !errs.length, errs);
   if (!haveLeaflet) console.log('  (冇 node_modules/leaflet，pin 嘅檢查跳咗)');
   await b.close();

@@ -101,7 +101,7 @@ const DAYS = {
   ok('講過想慳錢：叫 AI 揀平嘅', plans.every(q => /想慳錢/.test(q)));
   await p.evaluate(() => document.querySelector('[data-go="day1"]').click()); await p.waitForTimeout(1000);
   await shot('day1');
-  ok('入到日子：地圖預設收埋，一開就見到地點', await p.locator('.mapbox').count() === 0 && await p.locator('.stopcard').first().isVisible());
+  ok('入到日子：地圖細細張，一開就見到地點', await p.locator('.mapbox').count() === 0 && await p.locator('.stopcard').first().isVisible());
   ok('工具只得一行：AI 諗行程、更多（冇咗落雨版）', await p.locator('.daytools #dayai').count() === 1 && await p.locator('#rainplan').count() === 0 && await p.locator('#selstart').count() === 0);
   await p.locator('#daymore').click(); await p.waitForTimeout(200);
   ok('撳「更多」先見其他工具', await p.locator('#selstart').count() === 1 && await p.locator('#clearday').count() === 1);
