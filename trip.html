@@ -2478,6 +2478,39 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .daypickbtn b{font-size:15px;line-height:1.3;}
 .daypickbtn small{font-size:12px;color:var(--ink-faint);}
 .daypickbtn.on{border-color:var(--lc);box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 30%,transparent);}
+/* ---------- 秘書 ---------- */
+.dockbtn{position:relative;}
+.secdot{position:absolute;top:4px;left:calc(50% + 8px);min-width:9px;height:9px;padding:0 4px;border-radius:999px;background:var(--warn,#E0533D);color:#fff;font:800 10px/15px var(--f-body);font-style:normal;box-shadow:0 0 0 2px var(--paper);}
+.secdot:not(:empty){height:15px;top:2px;}
+.secpill{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 0;border-radius:18px;
+  background:var(--glass,var(--surface));border:1px solid var(--glass-edge,var(--rule));box-shadow:var(--glass-shadow,0 8px 24px rgba(0,0,0,.25));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:secin .35s ease-out;max-width:560px;margin:0 auto;}
+@keyframes secin{from{opacity:0;transform:translateY(10px);}}
+.secpill-go{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 6px 8px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+.secpill-who{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--gold);}
+.secpill-who .i{width:14px;height:14px;}
+.secpill-t{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.secpill-n{flex:none;font-size:12px;font-weight:700;color:var(--ink-soft);}
+.secpill-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--ink-faint);display:grid;place-items:center;cursor:pointer;}
+.secpill-x .i{width:15px;height:15px;}
+.secbrief{margin:4px 0 14px;padding:14px;border-radius:20px;background:var(--glass,var(--surface));border:1px solid var(--glass-edge,var(--rule));}
+.secb-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.secb-who{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;color:var(--gold);}
+.secb-who .i{width:15px;height:15px;}
+.secb-when{flex:1;min-width:0;font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.secb-re{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--rule);background:none;color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;}
+.secb-re .i{width:14px;height:14px;}
+.secb-re.spinning .i{animation:ptrspin .8s linear infinite;}
+.secb-say p{margin:0 0 6px;font-size:14.5px;line-height:1.65;color:var(--ink);}
+.secb-wait{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--ink-soft);}
+.secb-wait svg{width:22px;height:22px;}
+.secb-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;}
+.secb-list li{display:flex;align-items:center;gap:9px;padding:8px 8px 8px 10px;border-radius:14px;background:var(--surface-2);font-size:13px;line-height:1.5;color:var(--ink-soft);}
+.secb-list li.warn{color:var(--ink);background:color-mix(in srgb,var(--warn,#E0533D) 12%,var(--surface-2));}
+.secb-list li>.i{flex:none;width:16px;height:16px;color:var(--ink-faint);}
+.secb-list li.warn>.i{color:var(--warn,#E0533D);}
+.secb-list li>span{flex:1;min-width:0;}
+.secb-list li .btn{flex:none;padding:6px 11px;min-height:0;font-size:12px;}
+.secb-plan:empty{display:none;}
 /* ---------- 全屏地圖 ---------- */
 .mx{position:fixed;inset:0;z-index:95;background:var(--paper);}
 .mx-map{position:absolute;inset:0;background:var(--surface-2);}
@@ -2769,7 +2802,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-10-6";
+  const BUILD = "2026-12-11-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -14315,6 +14348,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     openSheet(`
       <h3>${ctx ? "AI 諗行程" : "問 AI"}</h3>
       ${(ctx || aiHubDay()) ? `<p class="aihub-ctx" style="--lc:${dayColorVar((ctx || aiHubDay()).id)}"><span class="dcode">Day ${esc((ctx || aiHubDay()).id.replace("day", ""))}</span>${esc(plain((ctx || aiHubDay()).title))}</p>` : ""}
+      ${ctx ? "" : `<div id="sec-brief"></div>`}
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
       ${ctx ? `<div class="dai-form">
         ${others.length ? `
@@ -14359,6 +14393,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
         q.placeholder = aiChat.turns.length && !ctx ? "繼續講…（會記得上面講過嘅）" : askHint;
       };
       paintChat();
+      // the secretary speaks first; opening the sheet is reading it
+      if (!ctx){ secMarkSeen(); if (!secBrief() && !sec.busy) secCheck(); }
       fresh.addEventListener("click", () => { aiChatReset(); paintChat(); out.innerHTML = ""; q.focus(); });
       q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); layer.querySelector('[data-ai="ask"]').click(); } });
       // was a static 「諗緊…」, which after 20 seconds reads as a hang
@@ -14435,7 +14471,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
             if (b.disabled) return;
             if (ctx && wantsDayPlan(question, ctx)){ await planDay(question); return; }
             if (!question){ q.focus(); return; }
-            const history = aiChat.turns.slice(-6).map(t => ({ q: t.q, a: t.a }));
+            const history = [...(ctx ? [] : secHistory()), ...aiChat.turns].slice(-6).map(t => ({ q: t.q, a: t.a }));
             const el = document.createElement("div"); el.className = "ai-turn";
             el.innerHTML = `<div class="ai-q">${esc(question)}</div><div class="ai-msg qa-a"></div>`;
             chat.append(el);
@@ -14546,6 +14582,203 @@ ${stayBlock}${dayBlocks}${secBlocks}
     });
   }
   $("#btn-ai").addEventListener("click", () => openAiSheet());
+
+  // ==================================================================
+  // 秘書 — checks the trip on its own and says what matters
+  // ==================================================================
+  // Nobody has to ask. When the app opens, when it comes back to the front,
+  // and every half hour while it is open, the secretary looks at what is
+  // coming up (today and tomorrow during the trip; the whole trip before
+  // it), the live forecast, what the others changed, and what is still not
+  // done before leaving. The findings are worked out here, on the phone;
+  // the AI only writes them up as a few sentences and may offer changes,
+  // which wait for 照做 like any other. It is asked again only when the
+  // findings change or the write-up is six hours old, so it costs little.
+  const SEC_KEY = () => "sec_brief_" + (state.tripId || "");
+  const SEC_SEEN = () => "sec_seen_" + (state.tripId || "");
+  const SEC_WX = () => "sec_wx_" + (state.tripId || "");
+  const SEC_EVERY = 30 * 60e3, SEC_AI_AGE = 6 * 3600e3, SEC_WX_AGE = 3 * 3600e3;
+  const secGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_){ return null; } };
+  const secPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_){} };
+  const sec = { busy: null, ranAt: 0 };
+  function secBrief(){ const b = secGet(SEC_KEY()); return b && Array.isArray(b.items) ? b : null; }
+  const dayNo = d => d.id.replace("day", "");
+  // the forecast, from the same check as 實時天氣, kept for three hours
+  async function secWeather(){
+    const c = secGet(SEC_WX());
+    if (c && Date.now() - c.at < SEC_WX_AGE) return c.r;
+    const r = await withTimeout(callAi({ action: "weather" }), 40000, null).catch(() => null);
+    if (r && r.summary){ secPut(SEC_WX(), { at: Date.now(), r: { summary: r.summary, aiSummary: r.aiSummary || "" } }); return r; }
+    return c ? c.r : null;
+  }
+  // What is worth saying, most pressing first. Each has the button that
+  // deals with it.
+  async function secFindings(){
+    const snap = state.snapshot, days = snap.days || [], c = daysToGo(snap), out = [];
+    if (!c || c.past) return { phase: c && c.past ? "旅程完咗" : "", items: out };
+    const today = todayDay(), ti = days.indexOf(today);
+    const focus = c.toGo ? days : [today, days[ti + 1]].filter(Boolean);
+    const phase = c.toGo ? `仲有 ${c.toGo} 日出發` : `今日係 Day ${dayNo(today)}「${plain(today.title)}」`;
+    // during the trip: where next, and how tomorrow starts
+    if (today){
+      const nx = nextStopOf(today);
+      if (nx) out.push({ k: "next", lv: "info", text: `下一站：${cleanPlaceName(plain(nx.title))}${plain(nx.time) ? `（${plain(nx.time)}）` : ""}`, act: { t: "day", day: today.id } });
+      const tm = days[ti + 1], first = tm && tm.items.find(i => i.kind === "stop" && plain(i.title));
+      if (first) out.push({ k: "tomorrow", lv: "info", text: `聽日 Day ${dayNo(tm)} 第一站：${cleanPlaceName(plain(first.title))}${plain(first.time) ? `（${plain(first.time)}）` : ""}`, act: { t: "day", day: tm.id } });
+    }
+    // closed, shut at that hour, legs too tight
+    let shown = 0;
+    focus.forEach(d => {
+      const ps = dayProblems(d).filter(p => p.fix !== "transit");
+      if (!ps.length || shown >= 4) return;
+      shown += ps.length;
+      out.push({ k: "problem", lv: "warn", text: `Day ${dayNo(d)}：${ps.slice(0, 2).map(p => `${p.name}${p.text}`).join("；")}${ps.length > 2 ? ` 等 ${ps.length} 樣` : ""}`, act: { t: "problems", day: d.id } });
+    });
+    // what the others changed since this phone last looked
+    try {
+      const seen = secGet(SEC_SEEN()) || new Date(Date.now() - 864e5).toISOString(), me = getEditedBy();
+      const vs = (await withTimeout(fetchAllVersions(), 8000, [])) || [];
+      const theirs = vs.filter(v => v.created_at > seen && !v.trivial && v.source !== "seed" && v.edited_by && v.edited_by !== me);
+      if (theirs.length){
+        const who = [...new Set(theirs.map(v => v.edited_by))];
+        const what = [...new Set(theirs.map(v => plain(v.summary)).filter(Boolean))];
+        out.push({ k: "changes", lv: "warn", text: `${who.slice(0, 2).join("、")}${who.length > 2 ? " 等人" : ""} 改咗行程：${what.slice(0, 3).join("；") || `${theirs.length} 處`}${what.length > 3 ? ` 等 ${what.length} 項` : ""}`, act: { t: "history" } });
+      }
+    } catch (_){}
+    // the forecast for the days that matter, once it reaches them
+    let wx = null;
+    if (c.dayNo || c.toGo <= 14){
+      wx = await secWeather();
+      const lines = String((wx && wx.summary) || "").split(/\n/);
+      (c.toGo ? days.slice(0, 2) : focus).forEach(d => {
+        const md = dayIso(d).slice(5), line = lines.find(l => l.startsWith(md));
+        if (!line) return;
+        const rain = +((line.match(/降雨機率\s*(\d+)/) || [])[1] || 0);
+        out.push({ k: "weather", lv: rain >= 50 ? "warn" : "info", text: `Day ${dayNo(d)} 天氣：${line.slice(md.length).replace(/^[:：\s]+/, "")}`, act: { t: "day", day: d.id } });
+      });
+    }
+    // before leaving: the list, bookings, nights with no hotel
+    if (c.toGo && c.toGo <= 21){
+      const list = Array.isArray(snap.checklist) ? snap.checklist : defaultChecklist();
+      const left = list.filter(x => !x.done);
+      if (left.length) out.push({ k: "prep", lv: c.toGo <= 7 ? "warn" : "info", text: `出發前清單仲有 ${left.length} 樣未搞：${left.slice(0, 3).map(x => plain(x.t)).join("、")}${left.length > 3 ? "…" : ""}`, act: { t: "prep" } });
+      const book = days.flatMap(d => d.items.filter(s => needsBooking(s) && !stopBooked(s)).map(s => cleanPlaceName(plain(s.title))));
+      if (book.length) out.push({ k: "book", lv: "warn", text: `${book.length} 個地方要訂位／買飛未訂：${book.slice(0, 3).join("、")}${book.length > 3 ? "…" : ""}`, act: { t: "prep" } });
+      const noBed = days.slice(0, -1).filter(d => !stayForDay(snap, d));
+      if (noBed.length) out.push({ k: "hotel", lv: "warn", text: `${noBed.map(d => "Day " + dayNo(d)).join("、")} 晚未有酒店`, act: { t: "stays" } });
+    }
+    const rank = { warn: 0, info: 1 };
+    out.sort((a, b) => rank[a.lv] - rank[b.lv]);
+    return { phase, short: c.toGo ? `仲有 ${c.toGo} 日出發` : `旅程 Day ${dayNo(today)}`, items: out, wxAdvice: wx && wx.aiSummary || "" };
+  }
+  function secFactsText(f){
+    const t = new Date();
+    return `（呢段唔係用戶問嘅，係 app ${t.getMonth() + 1}月${t.getDate()}日 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} 自動 check 到嘅最新情況。你係佢哋嘅旅行秘書，主動同佢哋匯報：最要緊嘅先講，2-4 句，講埋建議點做，好似秘書咁親切直接。唔好重複逐條讀出嚟，用自己嘅話總結。如果有明顯應該改嘅嘢，例如落雨要將戶外景點換做室內、某間休息要換，就出相應 actions 等佢撳「照做」；冇需要就 actions 俾空陣列，唔好亂改。）\n\n${f.phase}\n${f.items.map(x => "・" + x.text).join("\n")}${f.wxAdvice ? `\n天氣建議：${f.wxAdvice}` : ""}`;
+  }
+  // one check; anything that is already running is shared
+  function secCheck(force){
+    if (sec.busy) return sec.busy;
+    if (!state.snapshot || state.offline) return Promise.resolve(null);
+    sec.busy = (async () => {
+      sec.ranAt = Date.now();
+      const old = secBrief();
+      const f = await secFindings();
+      const hash = JSON.stringify(f.items.filter(x => x.k !== "next").map(x => x.text));
+      const fresh = !old || old.hash !== hash;
+      const b = { at: Date.now(), hash, phase: f.short || f.phase, items: f.items,
+        reply: fresh ? "" : old.reply, actions: fresh ? [] : (old.actions || []), aiAt: fresh ? 0 : old.aiAt,
+        seen: fresh ? !f.items.some(x => x.lv === "warn") && !!old : old.seen };
+      secPut(SEC_KEY(), b); secPaint();
+      if (f.items.length && (force || fresh || Date.now() - (b.aiAt || 0) > SEC_AI_AGE)){
+        try {
+          const r = await callAi({ action: "assistant", question: secFactsText(f), here: "", today: (todayDay() || {}).id || "", itinerary: state.snapshot, history: [] });
+          if (r && (r.reply || r.aiSummary)){
+            b.reply = r.reply || r.aiSummary; b.actions = state.readonly ? [] : (Array.isArray(r.actions) ? r.actions : []); b.aiAt = Date.now();
+            secPut(SEC_KEY(), b);
+          }
+        } catch (_){}
+        secPaint();
+      }
+      return b;
+    })().finally(() => { sec.busy = null; });
+    return sec.busy;
+  }
+  function secMarkSeen(){
+    const b = secBrief();
+    secPut(SEC_SEEN(), new Date().toISOString());
+    if (b && !b.seen){ b.seen = true; secPut(SEC_KEY(), b); }
+    secPaint();
+  }
+  // the number on 問 AI, and a line above the dock when something needs doing
+  function secPaint(){
+    const b = secBrief(), btn = $("#btn-ai");
+    const warn = b && !b.seen ? b.items.filter(x => x.lv === "warn").length : 0;
+    const news = b && !b.seen && b.items.length;
+    if (btn){
+      let dot = btn.querySelector(".secdot");
+      if (news && !dot){ dot = document.createElement("i"); dot.className = "secdot"; btn.append(dot); }
+      if (dot){ if (news) dot.textContent = warn || ""; else dot.remove(); }
+    }
+    let pill = document.getElementById("secpill");
+    const show = warn && !document.querySelector(".layer .sheet");
+    if (show && !pill){
+      pill = document.createElement("div"); pill.id = "secpill"; pill.className = "secpill";
+      pill.innerHTML = `<button type="button" class="secpill-go"></button><button type="button" class="secpill-x" aria-label="收埋">${icon("close")}</button>`;
+      pill.querySelector(".secpill-go").addEventListener("click", () => openAiSheet());
+      pill.querySelector(".secpill-x").addEventListener("click", secMarkSeen);
+      document.body.append(pill);
+    }
+    if (pill){
+      if (!show) pill.remove();
+      else pill.querySelector(".secpill-go").innerHTML = `<span class="secpill-who">${icon("sparkle")}秘書</span><span class="secpill-t">${esc(b.items.find(x => x.lv === "warn").text)}</span><span class="secpill-n">${warn > 1 ? `+${warn - 1}` : ""}</span>`;
+    }
+    const box = document.getElementById("sec-brief");
+    if (box) secBriefIn(box);
+  }
+  const SEC_ACT = { day: "去睇", problems: "睇點改", history: "睇改咗咩", prep: "去清單", stays: "去住宿" };
+  const SEC_IC = { next: "pin", tomorrow: "clock", problem: "warn", changes: "clock", weather: "umbrella", prep: "check", book: "warn", hotel: "bed" };
+  // the secretary's turn at the top of 問 AI
+  function secBriefIn(box){
+    const b = secBrief();
+    if (!b || !b.items.length){ box.innerHTML = ""; return; }
+    const t = new Date(b.at), when = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    box.innerHTML = `<div class="secbrief">
+      <div class="secb-h"><span class="secb-who">${icon("sparkle")}秘書</span><span class="secb-when">${esc(b.phase)}・${when} check 過</span>
+        <button type="button" class="secb-re" data-sec-re aria-label="再 check 一次">${icon("refresh")}</button></div>
+      ${b.reply ? `<div class="secb-say">${b.reply.split(/\n+/).map(l => `<p>${mdLine(l)}</p>`).join("")}</div>`
+        : sec.busy ? `<p class="secb-wait">${loaderSvg()}<span>秘書寫緊重點…</span></p>` : ""}
+      <ul class="secb-list">${b.items.map((x, k) => `<li class="${x.lv}">${icon(SEC_IC[x.k] || "note")}<span>${esc(x.text)}</span>${x.act ? `<button type="button" class="btn" data-sec-act="${k}">${SEC_ACT[x.act.t]}</button>` : ""}</li>`).join("")}</ul>
+      <div class="secb-plan"></div>
+    </div>`;
+    box.querySelector("[data-sec-re]").addEventListener("click", e => { e.currentTarget.classList.add("spinning"); secCheck(true); secPaint(); });
+    box.querySelectorAll("[data-sec-act]").forEach(btn => btn.addEventListener("click", () => {
+      const a = b.items[+btn.dataset.secAct].act, d = a.day && dayById(a.day);
+      if (a.t === "day" && d){ closeLayer(); state.view = d.id; render(); window.scrollTo({ top: 0 }); }
+      else if (a.t === "problems" && d){ closeLayer(); state.view = d.id; render(); openDayProblems(d); }
+      else if (a.t === "history"){ closeLayer(); $("#btn-history").click(); }
+      else if (a.t === "prep") goFold("prep");
+      else if (a.t === "stays"){ closeLayer(); state.view = "stays"; render(); window.scrollTo({ top: 0 }); }
+    }));
+    if (b.actions && b.actions.length && !b.planDone && !state.readonly){
+      secPlanIn(box.querySelector(".secb-plan"), b.actions).then(() => { const x = secBrief(); if (x && x.hash === b.hash){ x.planDone = true; secPut(SEC_KEY(), x); } });
+    }
+  }
+  // what the secretary said goes back with the next question, so 「好，照做」
+  // and 「點解」 refer to it
+  function secHistory(){
+    const b = secBrief();
+    return b && b.reply ? [{ q: "（秘書主動匯報）", a: [b.reply, ...b.items.map(x => "・" + x.text)].join("\n") }] : [];
+  }
+  function secStart(){
+    if (state.offline) return;
+    secPaint();
+    setTimeout(() => secCheck(), 2500);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - sec.ranAt > SEC_EVERY) secCheck();
+    });
+    setInterval(() => { if (document.visibilityState === "visible" && Date.now() - sec.ranAt >= SEC_EVERY) secCheck(); }, 60e3);
+  }
+
 
   // ==================================================================
   // ASKED / ANSWERED — its own page, so a long history stays readable
@@ -17288,6 +17521,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     // Checked on every launch, not only when somebody pulls: the whole point
     // is that an update finds you rather than the other way round.
     checkAppUpdate();
+    secStart();
     if (params.get("new") === "1") runInitialGeneration();
     else if (params.get("import") === "1") runImportFinish();
   }

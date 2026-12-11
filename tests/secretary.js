@@ -28,6 +28,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
       let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (_){}
       calls.push(body);
       const J = o => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+      // the secretary's own check on opening isn't what these cases are about
+      if (body.action === 'assistant' && /自動 check/.test(body.question || '')) return J({ ok: true, reply: '', actions: [] });
       if (body.action === 'assistant') return J(reply(body));
       if (body.action === 'weather') return J({ ok: true, summary: '12-03: 晴，8–15°C，降雨機率10%', aiSummary: '早晚凍，著厚褸' });
       if (body.action === 'foliage') return J({ ok: true, aiSummary: '永觀堂而家落葉期，仲有紅葉地毯' });

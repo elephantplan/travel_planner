@@ -25,6 +25,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.route('**/rest/v1/itinerary_versions**', r => r.request().method() === 'POST' ? r.fulfill({ status: 201, body: '[]' })
     : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 1, created_at: '2026-09-20T00:00:00Z', edited_by: 'x', source: 'seed', summary: 's', snapshot: cur, has_snapshot: true }]) }));
   await p.route('**/functions/v1/**', r => { let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (_){}
+    if (body.action === 'assistant' && /自動 check/.test(body.question || '')) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"reply":"","actions":[]}' });
     if (body.action === 'assistant'){ asks++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true,
       reply: asks === 1 ? '既然 12月30同31日兩間教堂都關門，建議將輕井澤行程調去 1月1日（Day 3），咁就可以參觀到有開嘅輕井澤高原教會。' : '可以，Day 3 夜晚都有好多選擇。',
       actions: asks === 1 ? [{ do: 'swap_days', a: 'day2', b: 'day3' }] : [] }) }); }
