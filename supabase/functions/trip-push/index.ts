@@ -19,6 +19,8 @@
 // POST { mode: "tick" }   (hourly, from the Netlify schedule) → { ok, … }
 //   sends the merged change notifications that are due, and the 9am countdown
 // POST { mode: "daily" }  the countdown on its own (kept for old schedules)
+//   During a trip the morning message is the secretary's note for the day
+//   (plan + forecast) instead of the countdown, from 7am.
 //
 // Change notifications are never sent one per edit. Each phone collects them
 // in push_subs.pending and is told half an hour after the first one ('batch'),
@@ -118,6 +120,48 @@ async function flushDue(evening: boolean) {
   return n;
 }
 
+// During a trip, the secretary's morning note instead of the countdown: the
+// day's plan and the day's forecast, to the phones signed up to that trip,
+// from 7am Hong Kong time (8am in Japan and Korea). Tapping it opens the app,
+// where the secretary checks everything else. No AI needed: the plan comes
+// from the trip, the forecast from Open-Meteo.
+const WX: [number, string][] = [[0, "晴"], [2, "大致晴"], [3, "多雲"], [48, "有霧"], [57, "毛毛雨"], [67, "有雨"], [77, "落雪"], [82, "有驟雨"], [86, "有驟雪"], [99, "雷暴"]];
+const wxWord = (c: number) => (WX.find(([n]) => c <= n) || [0, ""])[1];
+const plainText = (s: unknown) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+async function morningBrief() {
+  const hk = new Date(Date.now() + 8 * 3600e3), today = hk.toISOString().slice(0, 10);
+  const trips = await (await db(`trips?select=id,name,lat,lng,date_start,date_end&deleted_at=is.null&date_start=lte.${today}&date_end=gte.${today}`)).json();
+  let sent = 0;
+  for (const t of Array.isArray(trips) ? trips : []) {
+    const subs = await (await db(`push_subs?trip_id=eq.${t.id}&countdown=eq.true&or=(last_countdown.is.null,last_countdown.lt.${today})&select=endpoint,p256dh,auth`)).json();
+    if (!Array.isArray(subs) || !subs.length) continue;
+    const v = await (await db(`itinerary_versions?trip_id=eq.${t.id}&snapshot=not.is.null&select=snapshot&order=created_at.desc&limit=1`)).json();
+    const snap = Array.isArray(v) && v[0] && v[0].snapshot;
+    const i = Math.round((Date.parse(today + "T00:00:00Z") - Date.parse(t.date_start + "T00:00:00Z")) / 864e5);
+    const day = snap && Array.isArray(snap.days) ? snap.days[i] : null;
+    const stops = (day && Array.isArray(day.items) ? day.items : []).filter((x: any) => x && x.kind === "stop" && plainText(x.title));
+    const plan = stops.slice(0, 4).map((x: any) => plainText(x.title).replace(/[（(].*$/, "").trim()).join(" → ") + (stops.length > 4 ? ` 等 ${stops.length} 個地方` : "");
+    const first = stops[0] && (plainText(stops[0].time).match(/\d{1,2}:\d{2}/) || [])[0];
+    let wx = "";
+    const lat = Number.isFinite(t.lat) ? t.lat : snap?.meta?.lat, lng = Number.isFinite(t.lng) ? t.lng : snap?.meta?.lng;
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      try {
+        const r = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${today}&end_date=${today}`, { signal: AbortSignal.timeout(8000) })).json();
+        const d = r && r.daily;
+        if (d && d.time && d.time.length) {
+          const rain = d.precipitation_probability_max?.[0] ?? 0;
+          wx = `${wxWord(d.weather_code?.[0] ?? 0)}，${Math.round(d.temperature_2m_min[0])}–${Math.round(d.temperature_2m_max[0])}°C${rain >= 50 ? `，降雨 ${rain}%，記得帶遮` : ""}`;
+        }
+      } catch (_) { /* the note goes without the forecast */ }
+    }
+    const title = day ? `早晨！今日 Day ${i + 1}：${plainText(day.title)}` : `早晨！今日係「${str(t.name, 30)}」第 ${i + 1} 日`;
+    const body = [wx, plan ? `${first ? first + " 出發：" : ""}${plan}` : "", "撳入嚟睇秘書今日嘅提醒"].filter(Boolean).join("。");
+    sent += await sendTo(subs, { title: title.slice(0, 60), body: body.slice(0, 170), url: "/trip.html?trip=" + t.id });
+    await db(`push_subs?trip_id=eq.${t.id}&countdown=eq.true&or=(last_countdown.is.null,last_countdown.lt.${today})`, { method: "PATCH", body: JSON.stringify({ last_countdown: today }) });
+  }
+  return { sent };
+}
+
 // Every morning: the nearest trip that starts within 20 days (or today),
 // to every phone that ticked the countdown and has not had it today.
 // Safe to call more than once a day.
@@ -177,8 +221,9 @@ Deno.serve(async (req) => {
     if (body.mode === "tick") {
       const hk = new Date(Date.now() + 8 * 3600e3);
       const flushed = await flushDue(hk.getUTCHours() === 21);
+      const brief = hk.getUTCHours() >= 7 ? await morningBrief() : { sent: 0 };
       const cd = hk.getUTCHours() >= 9 ? await countdown() : { sent: 0 };
-      return json({ ok: true, flushed, countdown: cd });
+      return json({ ok: true, flushed, brief, countdown: cd });
     }
 
     if (body.mode === "daily") return json({ ok: true, ...(await countdown()) });
