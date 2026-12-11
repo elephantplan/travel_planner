@@ -272,8 +272,19 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
   }
   const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
   // where a searched answer came from, for the links under it
-  if (opts?.sources) for (const c of data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [])
-    if (c?.web?.uri) opts.sources.push({ title: String(c.web.title || "").slice(0, 80), uri: String(c.web.uri) });
+  // (looked for anywhere in the grounding data: its shape has moved
+  // between API versions)
+  if (opts?.sources) {
+    const cand = data?.candidates?.[0] || {};
+    const walk = (v: any, depth: number) => {
+      if (!v || typeof v !== "object" || depth > 6) return;
+      if (Array.isArray(v)) { v.forEach((x) => walk(x, depth + 1)); return; }
+      const uri = v.uri || v.url;
+      if (typeof uri === "string" && /^https?:\/\//.test(uri)) opts.sources!.push({ title: String(v.title || v.domain || "").slice(0, 80), uri });
+      for (const [k, x] of Object.entries(v)) if (k !== "content" && x && typeof x === "object") walk(x, depth + 1);
+    };
+    walk(cand.groundingMetadata || cand.citationMetadata || data?.groundingMetadata, 0);
+  }
   return text || "（AI冇回覆內容）";
 }
 const keyBusyUntil = new Map<number, number>();
@@ -1236,7 +1247,8 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
       const acts = (v: any) => (Array.isArray(v) ? v : []).slice(0, 8).map(act).filter(Boolean);
       const KINDS = ["place", "change", "tip", "warn", "booking"];
       const advice = (Array.isArray(parsed.advice) ? parsed.advice : []).slice(0, 7).map((x: any) => {
-        const p = x?.place && s(x.place.name) ? { name: s(x.place.name, 80), kr: s(x.place.kr, 80), day: ok(x.place.day) ? x.place.day : "", after: s(x.place.after, 80) } : null;
+        const bar = (v: any, n: number) => s(v, n).replace(/[｜|]/g, " ");
+        const p = x?.place && s(x.place.name) ? { name: bar(x.place.name, 80), kr: bar(x.place.kr, 80), day: ok(x.place.day) ? x.place.day : "", after: bar(x.place.after, 80) } : null;
         const a = acts(x?.actions);
         const kind = KINDS.includes(x?.kind) ? x.kind : a.length ? "change" : p ? "place" : "tip";
         return { kind, title: s(x?.title, 60), detail: s(x?.detail, 600), why: s(x?.why, 240), place: p, actions: a };
