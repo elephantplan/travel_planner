@@ -204,7 +204,8 @@ function getFallbackModel(): string {
 }
 const isOverloaded = (e: unknown) => /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(String(e));
 
-type GemOpts = { json?: boolean; label?: string; model?: string; timeoutMs?: number; deadline?: number; fast?: boolean; search?: boolean };
+type GemOpts = { json?: boolean; label?: string; model?: string; timeoutMs?: number; deadline?: number; fast?: boolean; search?: boolean;
+  sources?: { title: string; uri: string }[] };
 // When the main model is busy, these are tried in turn (each once per key
 // while time allows). Google's busy spells hit one model at a time more
 // often than all of them, and the lite model is the least asked-for.
@@ -270,6 +271,9 @@ async function callGeminiOnce(apiKey: string, prompt: string, opts?: GemOpts): P
     throw new Error("TRUNCATED: Gemini 回覆俾輸出上限截斷咗");
   }
   const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
+  // where a searched answer came from, for the links under it
+  if (opts?.sources) for (const c of data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [])
+    if (c?.web?.uri) opts.sources.push({ title: String(c.web.title || "").slice(0, 80), uri: String(c.web.uri) });
   return text || "（AI冇回覆內容）";
 }
 const keyBusyUntil = new Map<number, number>();
@@ -294,9 +298,9 @@ const markBusy = (i: number, err: string) =>
 // starts once the budget is spent, so a busy Google can't eat the wait that
 // the app on the phone gives up after.
 async function callGemini(apiKeys: string[], prompt: string,
-  opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean; search?: boolean; models?: string[] }): Promise<string> {
+  opts?: { json?: boolean; timeoutMs?: number; budgetMs?: number; fast?: boolean; search?: boolean; models?: string[]; sources?: { title: string; uri: string }[] }): Promise<string> {
   let firstErr: unknown = null, lastErr: unknown = new Error("Gemini key 未設定");
-  const o: GemOpts = { json: opts?.json, fast: opts?.fast, search: opts?.search, timeoutMs: opts?.timeoutMs ?? 45000,
+  const o: GemOpts = { json: opts?.json, fast: opts?.fast, search: opts?.search, sources: opts?.sources, timeoutMs: opts?.timeoutMs ?? 45000,
     deadline: Date.now() + (opts?.budgetMs ?? 55000) };
   const models = opts?.models?.length ? opts.models : [getTextModel(), ...fallbackModels()];
   // A key that was just busy or out of quota goes to the back of the line
@@ -1119,12 +1123,16 @@ async function handle(req: Request): Promise<Response> {
     // list of things to actually do to the trip, from a fixed set the app
     // knows how to carry out. The app shows the list, and one tap does it all.
     if (action === "assistant") {
+      const t0 = Date.now();
       const brief = briefOf(body);
       if (!apiKeys.length) return json({ ok: false, message: NOT_CONFIGURED_MSG });
       const itinerary = body?.itinerary;
-      const question = (body?.question ?? "").toString().slice(0, 1500);
+      const question = (body?.question ?? "").toString().slice(0, 2500);
       const here = (body?.here ?? "").toString().slice(0, 20);
       const today = (body?.today ?? "").toString().slice(0, 20);
+      const now = (body?.now ?? "").toString().slice(0, 40);
+      const context = (body?.context ?? "").toString().slice(0, 3000);
+      const proactive = body?.proactive === true;
       const history = (Array.isArray(body?.history) ? body.history : []).slice(-6)
         .map((t: any) => ({ q: String(t?.q ?? "").slice(0, 500), a: String(t?.a ?? "").slice(0, 1500) }))
         .filter((t: { q: string; a: string }) => t.q && t.a);
@@ -1133,12 +1141,71 @@ async function handle(req: Request): Promise<Response> {
       const talk = history.length
         ? `\n\n之前傾過（由舊到新）：\n${history.map((t: { q: string; a: string }) => `用戶：${t.q}\n你：${t.a}`).join("\n\n")}\n用戶講「嗰間」「頭先講嗰個」「好，照做」就係指上面講過嘅嘢。`
         : "";
-      const prompt = `${brief}\n\n你係呢個家庭旅行嘅私人秘書。用戶講一句，你就幫佢哋直接改好個行程，唔係淨係教佢哋點做。${talk}\n\n用戶而家${here ? `睇緊 ${here}，佢講「呢日」就係指 ${here}` : "喺總覽頁"}。${today ? `今日係旅程嘅 ${today}，佢講「今日」就係 ${today}、「聽日」就係下一日。` : ""}\n\n用戶講：${question}\n\n成個行程：\n${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}\n\n你可以做以下動作（actions），app 會照住做：\n- {"do":"swap_days","a":"day2","b":"day3"}：兩日成日內容對調（日期唔變）\n- {"do":"move_stop","from":"day2","title":"照抄現有站名","to":"day4","time":"約 15:00"}：將一個站搬去另一日（time 可留空，同一日內改次序就 from 同 to 一樣、俾新 time）\n- {"do":"remove_stop","day":"day2","title":"照抄現有站名"}：刪走一個站\n- {"do":"set_time","day":"day2","title":"照抄現有站名","time":"約 10:00"}：改時間\n- {"do":"add_stop","day":"day2","name":"地點中文名","kr":"當地語言名","time":"約 12:00","type":"normal|eat|rest","desc":"一句介紹"}：加一個用戶講明咗名、或者你好肯定存在嘅具體地點\n- {"do":"rename_day","day":"day2","title":"新標題（最多 12 字）"}\n- {"do":"plan_days","days":["day2"],"ask":"將用戶要求寫清楚，例如：加兩間壽司做午餐同晚餐","clear":false}：叫行程 AI 幫某幾日補地點／按主題加嘢；clear:true 即係清空嗰幾日由零排過（用戶話某日「重新排」「全日換晒」先用）\n- {"do":"redo_trip","ask":"成個行程要跟嘅要求"}：清空成個行程由頭排過（只有用戶明確話全程重排先用）\n- {"do":"change_hotel","name":"酒店全名或者留空","ask":"想要咩酒店（冇講名先填）","from":"day1","to":"day5"}：換酒店；用戶講咗酒店名就填 name；from/to 留空即係成個行程\n\n規則：\n- 用戶叫你做嘢（加、刪、搬、換、對調、改、排、重新…），就一定要出相應嘅 actions，唔好淨係答「你可以撳XX」。用戶淨係問問題、要意見，actions 就俾空陣列，喺 reply 答佢。\n- 用戶要意見之後講「好」「照做」「幫我改」，就將你上次建議嘅改動變成 actions。\n- 一句要求可以有幾個 actions，按做嘅次序排。title 一定要照抄行程入面嘅站名，唔好估。dayId 只可以用：${dayIds.join("、")}。\n- 加「某類嘢」（例如加間拉麵店、加多啲景點）而用戶冇講具體名，用 plan_days，等行程 AI 揀同核實；用戶講咗具體名先用 add_stop。\n- 唔好作數字、營業時間、價錢；唔肯定就叫佢出發前確認。
-- **唔可以講「已經幫你改咗」「記低咗」**：改動要等用戶撳「照做」先會做，所以 reply 要講「我會幫你…」。冇出 actions 嘅嘢就唔好講到好似做咗。
-- 要改嘅嘢牽涉時間（例如搭車返東京、去機場、倒數），要對返行程入面嘅時間同航班，唔好排到時間撞。\n- reply 用廣東話、純文字、唔好 markdown，1-4 句：有 actions 就講你會幫佢做咩；冇就直接答。如果推介具體地點，每個一行，格式「【推介】中文名｜當地語言名｜一句介紹｜Day 幾｜放喺邊個地點之後」；放喺邊度要跟時間次序，晚餐要放喺夜晚活動（倒數、夜景、祭典）之前嗰個地點後面，唔好放喺夜晚活動後面。\n- 用戶問「係咪應該…」「…好啲？」而你覺得應該改，就喺 reply 講原因，同時出埋相應 actions（例如刪走舊晚餐、加新晚餐），佢撳「照做」就得，唔使佢再講多次。\n\n只回覆一個JSON物件（唔好有其他文字、唔好 code fence）：\n{"reply":"...","actions":[]}`;
+      // What is true today (open or shut, events, queues, leaves, weather)
+      // is looked up first with Google, and the write-up works from that.
+      const LIVE = /而家|今日|今晚|聽日|最新|開唔開|有冇開|休息|排隊|排唔排|人多|活動|祭|紅葉|楓|銀杏|櫻|見頃|天氣|落雨|颱風|停駛|罷工|關閉|維修|售罄|門票|還有冇|仲有冇|now|today|open|closed/i;
+      const sources: { title: string; uri: string }[] = [];
+      let live = "";
+      if (!proactive && (body?.live === true || LIVE.test(question))) {
+        try {
+          live = await callGemini(apiKeys, `${brief}\n\n今日係 ${now || "（未知日期）"}。用 Google 搜尋查以下問題涉及嘅地方、活動而家嘅最新真實情況（有冇開、休息日、臨時關閉、活動日期、排隊、紅葉進度、天氣、交通）。用廣東話列 3-8 個重點，每點後面括號寫出處網站名；查唔到就直接講查唔到，唔好估。\n\n問題：${question}${here ? `\n（佢睇緊 ${here}）` : ""}`,
+            { search: true, timeoutMs: 22000, budgetMs: 26000, models: ["gemini-3.8-flash", getTextModel()], sources });
+        } catch (_) { live = ""; }
+      }
+      const prompt = `${brief}
+
+你係呢個家庭旅行嘅私人秘書，好似一個熟當地、好有經驗嘅朋友。佢哋問你嘢，你唔係淨係答一句：
+1. summary：1-2 句直接答佢問嘅嘢（有建議就講你最推薦邊個、點解）。
+2. advice：3-6 條具體、實用、即刻用得嘅建議。要包括：
+   - 佢問嘅嘢嘅幾個選擇：揀地方、餐廳、行程就俾 3-5 個唔同選擇，每個一條，講清楚好處、壞處、適合咩情況。
+   - 佢冇問、但以佢哋行程同家人情況應該知嘅嘢：時間夠唔夠、要唔要預約買飛、點去最方便要幾耐、天氣、休息日、長輩小朋友要注意、附近順路可以加咩。
+   - 每條都要具體：講名、時間、點去、要幾耐。唔好講空泛嘢（例如「記得早啲出發」「注意安全」）。
+3. followups：3 條佢哋好可能想跟住問嘅問題（用佢哋口吻，廣東話，每條 16 字內）。
+4. clarify：只係真係缺資料先問（例如想食咩、預算），俾 2-5 個短選項；冇需要就 null。有 clarify 都照俾你估計最好嘅 advice。
+
+每條 advice：{"kind":"place|change|tip|warn|booking","title":"12 字內","detail":"1-3 句具體內容","why":"點解適合佢哋，一句，可以留空","place":null 或 {"name":"中文名","kr":"當地語言名","day":"day3","after":"照抄行程入面放喺邊個地點之後，放第一個就寫最前"},"actions":[]}
+- place：推介一個具體地方，一定要填 place；揀放喺邊日邊度要順路、跟時間次序，晚餐要放喺夜晚活動（倒數、夜景、祭典）之前。
+- change：建議改行程，一定要有 actions。
+- warn：要小心嘅嘢（休息、太趕、天氣、人多）。
+- booking：要預約、買飛、抽籤。
+- tip：實用貼士。
+
+actions 可以用（app 照住做，用戶撳「照做」先會做）：
+- {"do":"swap_days","a":"day2","b":"day3"}：兩日成日內容對調（日期唔變）
+- {"do":"move_stop","from":"day2","title":"照抄現有站名","to":"day4","time":"約 15:00"}：搬一個站去另一日（同一日改次序就 from 同 to 一樣、俾新 time）
+- {"do":"remove_stop","day":"day2","title":"照抄現有站名"}
+- {"do":"set_time","day":"day2","title":"照抄現有站名","time":"約 10:00"}
+- {"do":"add_stop","day":"day2","name":"地點中文名","kr":"當地語言名","time":"約 12:00","type":"normal|eat|rest","desc":"一句介紹"}：只加用戶講明咗名、或者你好肯定存在嘅具體地點
+- {"do":"rename_day","day":"day2","title":"新標題（最多 12 字）"}
+- {"do":"plan_days","days":["day2"],"ask":"將要求寫清楚","clear":false}：叫行程 AI 幫某幾日補地點；clear:true 即清空重排（用戶話重新排先用）
+- {"do":"redo_trip","ask":"要求"}：成個行程重排（只有用戶明確要求先用）
+- {"do":"change_hotel","name":"酒店全名或留空","ask":"想要咩酒店","from":"day1","to":"day5"}
+- {"do":"remember","text":"一句長期喜好或者限制"}：用戶講「記住…」，或者透露咗長期喜好、限制（例如唔食牛、姨姨行唔到樓梯）先用；放喺一條 tip，title 寫「記住咗」
+- {"do":"watch","what":"weather|place_open|foliage|custom","day":"day3","place":"地點名","text":"要留意咩，一句"}：用戶叫你「幫我留意」「check 住」「有變話我知」先用；放喺一條 tip，title 寫「幫你留意」
+
+規則：
+- 用戶叫你做嘢（加、刪、搬、換、對調、改、排、重新…）就一定要有 change advice 連 actions，唔好淨係叫佢自己撳。佢淨係問意見就唔使 actions。
+- 佢哋講「好」「照做」「幫我改」，就將你上次建議嘅改動變成 actions。
+- title 一定照抄行程入面嘅站名，唔好估。dayId 只可以用：${dayIds.join("、")}。
+- 加「某類嘢」而冇講具體名，用 plan_days；講咗具體名先用 add_stop。
+- 唔好作營業時間、價錢、電話；唔肯定就寫「出發前上官網確認」。有「最新資料」就以佢為準，喺 detail 講係邊度查到。
+- 唔可以講「已經幫你改咗」「記低咗」：要等用戶撳「照做」先做，所以講「我會幫你…」。
+- 牽涉時間要對返行程同航班，唔好撞。
+- 全部用廣東話、純文字、唔好 markdown。${talk}
+
+${context ? `而家情況（app 自動 check 到）：\n${context}\n\n` : ""}${live ? `最新資料（啱啱用 Google 查到）：\n${live}\n\n` : ""}用戶而家${here ? `睇緊 ${here}，佢講「呢日」就係 ${here}` : "喺總覽頁"}。${today ? `今日係旅程嘅 ${today}，「今日」就係 ${today}、「聽日」就係下一日。` : ""}${now ? `而家係 ${now}。` : ""}
+
+${proactive ? `以下唔係用戶問嘅，係 app 自動 check 到嘅情況。你主動同佢哋匯報：summary 講最要緊嗰樣，advice 3-5 條（每條佢哋撳一下就做得到或者知道點做），followups 3 條。冇明顯要改就唔好亂出 actions。\n${question}` : `用戶講：${question}`}
+
+成個行程：
+${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
+
+只回覆一個 JSON 物件（唔好有其他文字、唔好 code fence）：
+{"summary":"...","advice":[...],"followups":["...","...","..."],"clarify":null}`;
       let aiText: string;
       try {
-        aiText = await callGemini(apiKeys, prompt, { json: true, fast: true, timeoutMs: 55000, budgetMs: 68000 });
+        const left = 68000 - (Date.now() - t0);
+        aiText = await callGemini(apiKeys, prompt, { json: true, fast: true, timeoutMs: Math.min(50000, left), budgetMs: Math.max(20000, left) });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
       }
@@ -1148,7 +1215,7 @@ async function handle(req: Request): Promise<Response> {
       }
       const ok = (id: any) => dayIds.includes(String(id ?? ""));
       const s = (v: any, n = 200) => String(v ?? "").trim().slice(0, n);
-      const actions = (Array.isArray(parsed.actions) ? parsed.actions : []).slice(0, 12).map((a: any) => {
+      const act = (a: any) => {
         const d = s(a?.do, 20);
         if (d === "swap_days" && ok(a.a) && ok(a.b) && a.a !== a.b) return { do: d, a: a.a, b: a.b };
         if (d === "move_stop" && ok(a.from) && ok(a.to) && s(a.title)) return { do: d, from: a.from, to: a.to, title: s(a.title), time: s(a.time, 20) };
@@ -1162,9 +1229,62 @@ async function handle(req: Request): Promise<Response> {
         }
         if (d === "redo_trip") return { do: d, ask: s(a.ask, 600) || question };
         if (d === "change_hotel" && (s(a.name) || s(a.ask))) return { do: d, name: s(a.name, 120), ask: s(a.ask, 300), from: ok(a.from) ? a.from : "", to: ok(a.to) ? a.to : "" };
+        if (d === "remember" && s(a.text)) return { do: d, text: s(a.text, 120) };
+        if (d === "watch" && s(a.text)) return { do: d, what: ["weather", "place_open", "foliage", "custom"].includes(a.what) ? a.what : "custom", day: ok(a.day) ? a.day : "", place: s(a.place, 80), text: s(a.text, 120) };
         return null;
-      }).filter(Boolean);
-      return json({ ok: true, reply: s(parsed.reply, 4000), actions });
+      };
+      const acts = (v: any) => (Array.isArray(v) ? v : []).slice(0, 8).map(act).filter(Boolean);
+      const KINDS = ["place", "change", "tip", "warn", "booking"];
+      const advice = (Array.isArray(parsed.advice) ? parsed.advice : []).slice(0, 7).map((x: any) => {
+        const p = x?.place && s(x.place.name) ? { name: s(x.place.name, 80), kr: s(x.place.kr, 80), day: ok(x.place.day) ? x.place.day : "", after: s(x.place.after, 80) } : null;
+        const a = acts(x?.actions);
+        const kind = KINDS.includes(x?.kind) ? x.kind : a.length ? "change" : p ? "place" : "tip";
+        return { kind, title: s(x?.title, 60), detail: s(x?.detail, 600), why: s(x?.why, 240), place: p, actions: a };
+      }).filter((x: any) => x.title || x.detail);
+      // an older reply shape (reply + actions) still counts
+      const top = acts(parsed.actions);
+      if (top.length && !advice.some((x: any) => x.actions.length)) advice.push({ kind: "change", title: "我會幫你改", detail: "", why: "", place: null, actions: top });
+      const followups = (Array.isArray(parsed.followups) ? parsed.followups : []).map((q: any) => s(q, 40)).filter(Boolean).slice(0, 3);
+      const clarify = parsed.clarify && s(parsed.clarify.q)
+        ? { q: s(parsed.clarify.q, 120), options: (Array.isArray(parsed.clarify.options) ? parsed.clarify.options : []).map((o: any) => s(o, 30)).filter(Boolean).slice(0, 5) }
+        : null;
+      const summary = s(parsed.summary || parsed.reply, 800);
+      // for older apps: the same answer as text, with each place as a
+      // 【推介】 line they know how to turn into an add button
+      const dn = (id: string) => id ? "Day " + id.replace("day", "") : "";
+      const reply = [summary, ...advice.map((x: any) => x.place
+        ? `【推介】${[x.place.name, x.place.kr, x.detail.replace(/\n/g, " "), dn(x.place.day), x.place.after].map((v: string) => v.replace(/[｜|]/g, "／")).join("｜")}`
+        : `・${x.title}${x.detail ? "：" + x.detail : ""}`)].filter(Boolean).join("\n");
+      const actions = advice.flatMap((x: any) => x.actions);
+      const seen = new Set<string>();
+      const src = sources.filter(x => x.uri && !seen.has(x.uri) && seen.add(x.uri)).slice(0, 5);
+      return json({ ok: true, summary, advice, followups, clarify, sources: src, reply, actions });
+    }
+
+    // The things the family asked to be watched that need a look on the
+    // web (the leaves, an event, anything else): one search for all of
+    // them, each with a one-line status and whether it is worth telling.
+    if (action === "watch-check") {
+      if (!apiKeys.length) return json({ ok: false, message: NOT_CONFIGURED_MSG });
+      const items = (Array.isArray(body?.items) ? body.items : []).slice(0, 6)
+        .map((x: any) => ({ id: String(x?.id ?? "").slice(0, 40), text: String(x?.text ?? "").slice(0, 160), place: String(x?.place ?? "").slice(0, 80), day: String(x?.day ?? "").slice(0, 30), last: String(x?.last ?? "").slice(0, 200) }))
+        .filter((x: any) => x.id && x.text);
+      if (!items.length) return json({ ok: true, results: [] });
+      const now = String(body?.now ?? "").slice(0, 40);
+      const sources: { title: string; uri: string }[] = [];
+      let text = "";
+      try {
+        text = await callGemini(apiKeys, `${briefOf(body)}\n\n今日係 ${now || "（未知）"}。家人叫你幫手留意以下嘢。逐項用 Google 搜尋查而家最新真實情況，用廣東話一句講清楚（講出處網站名）。如果同「上次」比有變、或者有要即刻知嘅嘢（例如臨時關閉、取消、紅葉到最靚），alert 就係 true。查唔到就 status 寫「查唔到最新消息」、alert false。\n\n${items.map((x: any) => `id=${x.id}：${x.text}${x.place ? `（地點：${x.place}）` : ""}${x.day ? `（${x.day}）` : ""}${x.last ? `\n  上次：${x.last}` : ""}`).join("\n")}\n\n只回覆 JSON：{"results":[{"id":"...","status":"...","alert":false}]}`,
+          { search: true, timeoutMs: 30000, budgetMs: 40000, models: ["gemini-3.8-flash", getTextModel()], sources });
+      } catch (e) {
+        return json({ ok: false, message: friendlyGeminiError(e) });
+      }
+      const parsed = parseAiJson(text);
+      const ids = new Set(items.map((x: any) => x.id));
+      const results = (Array.isArray(parsed?.results) ? parsed.results : [])
+        .filter((r: any) => ids.has(String(r?.id)))
+        .map((r: any) => ({ id: String(r.id), status: String(r.status ?? "").trim().slice(0, 240), alert: r.alert === true }));
+      return json({ ok: true, results, sources: sources.slice(0, 5) });
     }
 
     if (action === "suggest") {
