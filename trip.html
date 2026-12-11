@@ -2479,7 +2479,8 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .daypickbtn small{font-size:12px;color:var(--ink-faint);}
 .daypickbtn.on{border-color:var(--lc);box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 30%,transparent);}
 /* ---------- 建議卡 ---------- */
-.adv-ans{display:block;}
+.adv-ans{display:block;white-space:normal;}
+.adv-ans .sec-plan{white-space:normal;}
 .adv-sum p{margin:0 0 8px;font-size:15px;line-height:1.7;color:var(--ink);}
 .adv-list{display:grid;gap:10px;margin-top:6px;}
 .adv{padding:12px 13px;border-radius:18px;background:var(--glass,var(--surface));border:1px solid var(--glass-edge,var(--rule));box-shadow:var(--glass-hi,none);}
@@ -2839,7 +2840,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-11-2";
+  const BUILD = "2026-12-11-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
