@@ -1144,6 +1144,8 @@ async function handle(req: Request): Promise<Response> {
       const now = (body?.now ?? "").toString().slice(0, 40);
       const context = (body?.context ?? "").toString().slice(0, 3000);
       const proactive = body?.proactive === true;
+      // places already offered in this conversation: 「再俾其他」 means new ones
+      const exclude = (Array.isArray(body?.exclude) ? body.exclude : []).map((x: any) => String(x ?? "").trim().slice(0, 40)).filter(Boolean).slice(0, 30);
       const history = (Array.isArray(body?.history) ? body.history : []).slice(-6)
         .map((t: any) => ({ q: String(t?.q ?? "").slice(0, 500), a: String(t?.a ?? "").slice(0, 1500) }))
         .filter((t: { q: string; a: string }) => t.q && t.a);
@@ -1165,14 +1167,20 @@ async function handle(req: Request): Promise<Response> {
       }
       const prompt = `${brief}
 
-你係呢個家庭旅行嘅私人秘書，好似一個熟當地、好有經驗嘅朋友。佢哋問你嘢，你唔係淨係答一句：
-1. summary：1-2 句直接答佢問嘅嘢（有建議就講你最推薦邊個、點解）。
+你係呢個家庭旅行嘅私人秘書，好似一個熟當地、好有經驗嘅朋友，講嘢親切直接。佢哋問你嘢，你唔係淨係答一句：
+1. summary：2-4 句，好似朋友傾偈咁。先回應佢啱啱講嘅嘢（例如「明白，咁辛殿就唔使諗」），再直接答；有幾個選擇就講「我自己會揀 X，因為…」，最尾問「你想點？」。講到地方就用同 advice 入面一模一樣嘅名。
 2. advice：3-6 條具體、實用、即刻用得嘅建議。要包括：
    - 佢問嘅嘢嘅幾個選擇：揀地方、餐廳、行程就俾 3-5 個唔同選擇，每個一條，講清楚好處、壞處、適合咩情況。
    - 佢冇問、但以佢哋行程同家人情況應該知嘅嘢：時間夠唔夠、要唔要預約買飛、點去最方便要幾耐、天氣、休息日、長輩小朋友要注意、附近順路可以加咩。
    - 每條都要具體：講名、時間、點去、要幾耐。唔好講空泛嘢（例如「記得早啲出發」「注意安全」）。
-3. followups：3 條佢哋好可能想跟住問嘅問題（用佢哋口吻，廣東話，每條 16 字內）。
-4. clarify：只係真係缺資料先問（例如想食咩、預算），俾 2-5 個短選項；冇需要就 null。有 clarify 都照俾你估計最好嘅 advice。
+3. choices：2-4 個佢哋下一步可以撳嘅選項（好似「揀 A／揀 B／再俾其他推介」），每個：{"label":"12 字內，用佢哋口吻","kind":"pick|more|refine|ask","ref":0}
+   - pick：揀其中一條 advice（ref 係嗰條 advice 喺陣列嘅位置，由 0 開始），揀地方、揀改動先用。
+   - more：再搵其他選擇（label 例如「再俾其他推介」），有推介地方就一定要有一個。
+   - refine：收窄要求（例如「平價啲」「近酒店」「唔要辣」）。
+   - ask：跟進問題。
+   - 真係缺資料（例如想食咩、預算）就用 refine 俾選項，照樣俾你估計最好嘅 advice。
+4. followups：3 條佢哋好可能想跟住問嘅問題（用佢哋口吻，廣東話，每條 16 字內）。
+- 佢哋講過唔要、去過、已經有、唔鍾意嘅，之後一律唔好再推介。
 
 每條 advice：{"kind":"place|change|tip|warn|booking","title":"12 字內","detail":"1-3 句具體內容","why":"點解適合佢哋，一句，可以留空","place":null 或 {"name":"中文名","kr":"當地語言名","day":"day3","after":"照抄行程入面放喺邊個地點之後，放第一個就寫最前"},"actions":[]}
 - place：推介一個具體地方，一定要填 place；揀放喺邊日邊度要順路、跟時間次序，晚餐要放喺夜晚活動（倒數、夜景、祭典）之前。
@@ -1204,7 +1212,7 @@ actions 可以用（app 照住做，用戶撳「照做」先會做）：
 - 牽涉時間要對返行程同航班，唔好撞。
 - 全部用廣東話、純文字、唔好 markdown。${talk}
 
-${context ? `而家情況（app 自動 check 到）：\n${context}\n\n` : ""}${live ? `最新資料（啱啱用 Google 查到）：\n${live}\n\n` : ""}用戶而家${here ? `睇緊 ${here}，佢講「呢日」就係 ${here}` : "喺總覽頁"}。${today ? `今日係旅程嘅 ${today}，「今日」就係 ${today}、「聽日」就係下一日。` : ""}${now ? `而家係 ${now}。` : ""}
+${exclude.length ? `呢段對話已經推介過（如果佢要「其他」就唔好再推介呢啲，要搵新嘅）：${exclude.join("、")}\n\n` : ""}${context ? `而家情況（app 自動 check 到）：\n${context}\n\n` : ""}${live ? `最新資料（啱啱用 Google 查到）：\n${live}\n\n` : ""}用戶而家${here ? `睇緊 ${here}，佢講「呢日」就係 ${here}` : "喺總覽頁"}。${today ? `今日係旅程嘅 ${today}，「今日」就係 ${today}、「聽日」就係下一日。` : ""}${now ? `而家係 ${now}。` : ""}
 
 ${proactive ? `以下唔係用戶問嘅，係 app 自動 check 到嘅情況。你主動同佢哋匯報：summary 講最要緊嗰樣，advice 3-5 條（每條佢哋撳一下就做得到或者知道點做），followups 3 條。冇明顯要改就唔好亂出 actions。\n${question}` : `用戶講：${question}`}
 
@@ -1212,7 +1220,7 @@ ${proactive ? `以下唔係用戶問嘅，係 app 自動 check 到嘅情況。�
 ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
 
 只回覆一個 JSON 物件（唔好有其他文字、唔好 code fence）：
-{"summary":"...","advice":[...],"followups":["...","...","..."],"clarify":null}`;
+{"summary":"...","advice":[...],"choices":[...],"followups":["...","...","..."]}`;
       let aiText: string;
       try {
         const left = 68000 - (Date.now() - t0);
@@ -1261,6 +1269,18 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
         ? { q: s(parsed.clarify.q, 120), options: (Array.isArray(parsed.clarify.options) ? parsed.clarify.options : []).map((o: any) => s(o, 30)).filter(Boolean).slice(0, 5) }
         : null;
       const summary = s(parsed.summary || parsed.reply, 800);
+      // what to tap next: pick one of the advice, more like it, narrow it, or ask on
+      const CK = ["pick", "more", "refine", "ask"];
+      let choices = (Array.isArray(parsed.choices) ? parsed.choices : []).map((c: any) => {
+        const kind = CK.includes(c?.kind) ? c.kind : "ask";
+        const ref = Number.isInteger(c?.ref) && c.ref >= 0 && c.ref < advice.length ? c.ref : -1;
+        const label = s(c?.label, 30);
+        if (!label || (kind === "pick" && ref < 0)) return null;
+        return { label, kind, ...(kind === "pick" ? { ref } : {}) };
+      }).filter(Boolean).slice(0, 4);
+      // an older reply shape: its follow-ups and options become choices
+      if (!choices.length) choices = [...(clarify ? clarify.options.map((o: string) => ({ label: o, kind: "refine" })) : []),
+        ...followups.map((q: string) => ({ label: q, kind: "ask" }))].slice(0, 4);
       // for older apps: the same answer as text, with each place as a
       // 【推介】 line they know how to turn into an add button
       const dn = (id: string) => id ? "Day " + id.replace("day", "") : "";
@@ -1270,7 +1290,7 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
       const actions = advice.flatMap((x: any) => x.actions);
       const seen = new Set<string>();
       const src = sources.filter(x => x.uri && !seen.has(x.uri) && seen.add(x.uri)).slice(0, 5);
-      return json({ ok: true, summary, advice, followups, clarify, sources: src, reply, actions });
+      return json({ ok: true, summary, advice, choices, followups, clarify, sources: src, reply, actions });
     }
 
     // The things the family asked to be watched that need a look on the

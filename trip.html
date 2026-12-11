@@ -2516,6 +2516,38 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .memrow>span{flex:1;min-width:0;}
 .memrow small{display:block;margin-top:2px;font-size:12px;color:var(--ink-faint);}
 .memh{margin-top:22px;}
+/* ---------- 象秘書 ---------- */
+.ele-av{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--gold) 16%,var(--surface-2));border:1px solid var(--glass-edge,var(--rule));overflow:hidden;}
+.ele-av.sm{width:26px;height:26px;}
+.ele-av.xs{width:20px;height:20px;}
+.ele{width:100%;height:100%;display:block;transform:translateY(3%);}
+.ele-ear,.ele-head{fill:#A9B6C4;}
+.ele-in{fill:#F2B8C1;}
+.ele-trunk{fill:none;stroke:#A9B6C4;stroke-width:7;stroke-linecap:round;}
+.ele-eye{fill:#1E2428;}
+.ele-glint{fill:#fff;}
+.ele-cheek{fill:#F29BA8;opacity:.65;}
+.ele-tuft{fill:none;stroke:#8C99A7;stroke-width:1.6;stroke-linecap:round;}
+.ai-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.ai-head small{flex-basis:100%;margin-left:50px;margin-top:-8px;font-size:12px;font-weight:500;color:var(--ink-faint);}
+.adv-who{display:flex;align-items:center;gap:7px;margin:2px 0 6px;font-size:12.5px;color:var(--ink-soft);}
+.adv-who b{font-weight:700;}
+.secb-who .ele-av,.secpill-who .ele-av{margin-right:2px;}
+/* ---------- 你想點？ ---------- */
+.adv-choices{display:grid;gap:8px;margin-top:14px;}
+.adv-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent);background:transparent;color:var(--ink-soft);font:inherit;font-size:15px;text-align:left;cursor:pointer;}
+.adv-ch:active{transform:scale(.99);}
+.adv-ch.on{border-style:solid;border-color:var(--ink);color:var(--ink);background:var(--glass,var(--surface));font-weight:700;}
+.adv-ch.on .i{flex:none;width:22px;height:22px;padding:3px;border-radius:50%;background:var(--ink);color:var(--paper);}
+.adv-ch.off{opacity:.45;}
+.adv-ch:disabled{cursor:default;}
+.adv-link{border:0;background:none;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer;}
+.adv.has-thumb{position:relative;padding-left:84px;min-height:84px;}
+.adv-thumb{position:absolute;left:12px;top:12px;width:60px;height:60px;border-radius:14px;object-fit:cover;background:var(--surface-2);}
+.adv.has-thumb .adv-ic{display:none;}
+.adv.has-thumb .adv-d,.adv.has-thumb .adv-w,.adv.has-thumb .adv-kr,.adv.has-thumb .adv-rec,.adv.has-thumb .adv-plan{margin-left:0;}
+@keyframes advflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 70%,transparent);}100%{box-shadow:0 0 0 12px transparent;}}
+.adv-flash{animation:advflash .9s ease-out 2;}
 /* ---------- 秘書 ---------- */
 .dockbtn{position:relative;}
 .secdot{position:absolute;top:4px;left:calc(50% + 8px);min-width:9px;height:9px;padding:0 4px;border-radius:999px;background:var(--warn,#E0533D);color:#fff;font:800 10px/15px var(--f-body);font-style:normal;box-shadow:0 0 0 2px var(--paper);}
@@ -2840,7 +2872,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-11-3";
+  const BUILD = "2026-12-11-4";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -6611,6 +6643,15 @@ body{background:
         if (!facts.isConnected) return;
         if (!g){ facts.innerHTML = `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.kr || x.name)}" target="_blank" rel="noopener">${icon("pin")}Google 地圖搵</a>`; return; }
         x.place = g;
+        // on an answer card: the place's picture beside it
+        const card = btn.closest(".adv");
+        if (card && g.placeId && !card.querySelector(".adv-thumb")){
+          (async () => {
+            const ph = await fetchStoredPhoto({ placeId: g.placeId }).catch(() => null);
+            const u = ph && (ph.url || (ph.urls || [])[0]);
+            if (u && card.isConnected && !card.querySelector(".adv-thumb")){ card.classList.add("has-thumb"); card.insertAdjacentHTML("afterbegin", `<img class="adv-thumb" src="${esc(u)}" alt="" loading="lazy">`); }
+          })();
+        }
         const url = googlePlaceUrl({ title: g.name, placeId: g.placeId });
         const n = Number(g.ratingCount);
         facts.innerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener">${Number.isFinite(g.rating) ? `${icon("star")}<b>${g.rating.toFixed(1)}</b>${n > 0 ? `（${n.toLocaleString("en-US")} 個評價）` : ""}・` : ""}${icon("pin")}Google 地圖</a>${Number.isFinite(g.meters) ? `<span>離建議位置約 ${g.meters < 1000 ? Math.round(g.meters / 10) * 10 + " 米" : (g.meters / 1000).toFixed(1) + " 公里"}</span>` : ""}`;
@@ -14391,7 +14432,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const stops = ctx ? ctx.items.filter(i => i.kind === "stop").length : 0;
     const askHint = ctx ? "想點？例如：想食海鮮（留空都得）" : "想問咩、想改咩，直接打…";
     openSheet(`
-      <h3>${ctx ? "AI 諗行程" : "問 AI"}</h3>
+      ${ctx ? `<h3>AI 諗行程</h3>` : `<h3 class="ai-head">${eleAvatar()}<span>${esc(aiName())}</span><small>問我嘢、叫我改行程都得</small></h3>`}
       ${(ctx || aiHubDay()) ? `<p class="aihub-ctx" style="--lc:${dayColorVar((ctx || aiHubDay()).id)}"><span class="dcode">Day ${esc((ctx || aiHubDay()).id.replace("day", ""))}</span>${esc(plain((ctx || aiHubDay()).title))}</p>` : ""}
       ${ctx ? "" : `<div id="sec-brief"></div>`}
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
@@ -14454,6 +14495,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         q.placeholder = aiChat.turns.length && !ctx ? "繼續講…（會記得上面講過嘅）" : askHint;
       };
       paintChat();
+      aiAskHook = text => { q.value = text; layer.querySelector('[data-ai="ask"]').click(); };
       // the secretary speaks first; opening the sheet is reading it
       if (!ctx){ secMarkSeen(); if (!secBrief() && !sec.busy) secCheck(); }
       fresh.addEventListener("click", () => { aiChatReset(); paintChat(); out.innerHTML = ""; q.focus(); });
@@ -14583,7 +14625,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
               // the secretary first: it answers and says what to change
               const also = ctx ? others.filter(d => layer.querySelector(`[data-dayai-pick="${d.id}"]`)?.checked).map(d => d.id) : [];
               r = await callAi({ action:"assistant", question: question + (also.length ? `\n（同埋一齊諗：${also.map(id => "Day " + id.replace("day", "")).join("、")}）` : ""),
-                here: ctx ? ctx.id : dayById(state.view) ? state.view : "", today: (todayDay() || {}).id || "", now: aiNow(), context: aiAskContext(), itinerary: state.snapshot, history },
+                here: ctx ? ctx.id : dayById(state.view) ? state.view : "", today: (todayDay() || {}).id || "", now: aiNow(), context: aiAskContext(), exclude: aiOffered(), itinerary: state.snapshot, history },
                 { title: "AI 秘書覆咗你", body: question.slice(0, 60) });
               if (r && r.error === "Unknown action"){
                 // an older server: the old way, which can only talk
@@ -14654,8 +14696,26 @@ ${stayBlock}${dayBlocks}${secBlocks}
   const ADV_TAG = { place: "推介", change: "建議改", tip: "貼士", warn: "小心", booking: "要預約" };
   function advOf(r){
     return r && Array.isArray(r.advice) && r.advice.length
-      ? { summary: r.summary || "", advice: r.advice, followups: r.followups || [], clarify: r.clarify || null, sources: r.sources || [] } : null;
+      ? { summary: r.summary || "", advice: r.advice, choices: Array.isArray(r.choices) ? r.choices : [], followups: r.followups || [], clarify: r.clarify || null, sources: r.sources || [] } : null;
   }
+  // ---------- 象秘書 ----------
+  // The secretary's own face: an original little elephant with big ears and
+  // its trunk up, drawn here so it follows the theme. Its name is the
+  // family's to change (全部功能 → AI 記得嘅嘢).
+  function aiName(){ return plain((state.snapshot && state.snapshot.aiName) || "") || "象秘書"; }
+  function eleSvg(){
+    return `<svg class="ele" viewBox="0 0 64 64" aria-hidden="true">
+      <ellipse class="ele-ear" cx="13" cy="30" rx="12.5" ry="15"/><ellipse class="ele-in" cx="14" cy="31" rx="7.5" ry="10"/>
+      <ellipse class="ele-ear" cx="51" cy="30" rx="12.5" ry="15"/><ellipse class="ele-in" cx="50" cy="31" rx="7.5" ry="10"/>
+      <circle class="ele-head" cx="32" cy="30" r="17"/>
+      <path class="ele-trunk" d="M30 40c0 9 1 13 6 14 4 1 6-2 6-5"/>
+      <circle class="ele-eye" cx="26" cy="29" r="2.6"/><circle class="ele-eye" cx="38" cy="29" r="2.6"/>
+      <circle class="ele-glint" cx="27" cy="28" r=".9"/><circle class="ele-glint" cx="39" cy="28" r=".9"/>
+      <ellipse class="ele-cheek" cx="21.5" cy="35" rx="3" ry="2"/><ellipse class="ele-cheek" cx="42.5" cy="35" rx="3" ry="2"/>
+      <path class="ele-tuft" d="M30 13.5c1-3 3-4 4-2.5"/>
+    </svg>`;
+  }
+  const eleAvatar = (size) => `<span class="ele-av${size ? " " + size : ""}">${eleSvg()}</span>`;
   function advCardsHtml(t, opts = {}){
     const r = t.r, sgs = qaSuggestions(t.a);
     const card = (x, k) => {
@@ -14674,12 +14734,37 @@ ${stayBlock}${dayBlocks}${secBlocks}
         ${tool}<div class="adv-plan"></div>
       </div>`;
     };
+    // a place named in the answer is a link to its card
+    const names = r.advice.map((x, k) => [x.place && x.place.name, k]).filter(([n]) => n && n.length > 1).sort((a, b) => b[0].length - a[0].length);
+    const linked = l => {
+      let h = mdLine(l);
+      const used = new Set();
+      names.forEach(([n, k]) => {
+        const e = esc(n);
+        if (used.has(k) || !h.includes(e) || /data-goadv="[^"]*$/.test(h.slice(0, h.indexOf(e)))) return;
+        used.add(k);
+        h = h.replace(e, `<button type="button" class="adv-link" data-goadv="${k}">${e}</button>`);
+      });
+      return h;
+    };
     const chips = list => `<div class="adv-chips">${list.map(q => `<button type="button" class="pfchip" data-fu="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
-    return `${opts.noSummary || !r.summary ? "" : `<div class="adv-sum">${String(r.summary).split(/\n+/).map(l => `<p>${mdLine(l)}</p>`).join("")}</div>`}
+    const choices = r.choices && r.choices.length ? `<div class="adv-choices" role="group" aria-label="你想點？">${r.choices.map((c, i) => {
+        const on = r.picked === i, off = Number.isInteger(r.picked) && !on;
+        return `<button type="button" class="adv-ch${on ? " on" : ""}${off ? " off" : ""}" data-ch="${i}"${Number.isInteger(r.picked) ? " disabled" : ""}><span>${esc(c.label)}</span>${on ? icon("check") : ""}</button>`;
+      }).join("")}</div>` : "";
+    return `${opts.noWho ? "" : `<div class="adv-who">${eleAvatar("sm")}<b>${esc(aiName())}</b></div>`}
+      ${opts.noSummary || !r.summary ? "" : `<div class="adv-sum">${String(r.summary).split(/\n+/).map(l => `<p>${linked(l)}</p>`).join("")}</div>`}
       <div class="adv-list">${r.advice.map(card).join("")}</div>
       ${r.sources && r.sources.length ? `<p class="adv-src">資料來源：${r.sources.map(s => `<a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title || "網頁")}</a>`).join("・")}</p>` : ""}
-      ${r.clarify && r.clarify.q ? `<div class="adv-clar"><p>${esc(r.clarify.q)}</p>${chips(r.clarify.options || [])}</div>` : ""}
-      ${r.followups && r.followups.length ? `<div class="adv-fu"><p class="adv-fu-h">你可能想問</p>${chips(r.followups)}</div>` : ""}`;
+      ${choices || `${r.clarify && r.clarify.q ? `<div class="adv-clar"><p>${esc(r.clarify.q)}</p>${chips(r.clarify.options || [])}</div>` : ""}
+      ${r.followups && r.followups.length ? `<div class="adv-fu"><p class="adv-fu-h">你可能想問</p>${chips(r.followups)}</div>` : ""}`}`;
+  }
+  // The open 問 AI sheet's way to ask something, so a tapped choice can
+  // speak for the family; with the sheet shut, it opens and asks.
+  let aiAskHook = null;
+  function aiAskNow(text){
+    if (aiAskHook && document.getElementById("ai-q")) aiAskHook(text);
+    else openAiSheet({ ask: text, auto: true });
   }
   // the buttons on the cards; persist() keeps what was done, so a card
   // painted again later says so instead of offering 照做 a second time
@@ -14692,6 +14777,43 @@ ${stayBlock}${dayBlocks}${secBlocks}
       if (state.readonly) return;
       secPlanIn(host, x.actions).then(note => { x.done = /唔使/.test(note) ? "冇改到嘢。" : /已經幫用戶做咗/.test(note) ? "做好咗。" : "做唔到。"; if (persist) persist(); });
     });
+    // a name in the answer: to its card
+    el.querySelectorAll("[data-goadv]").forEach(b => b.addEventListener("click", () => {
+      const c = el.querySelector(`[data-adv="${b.dataset.goadv}"]`); if (!c) return;
+      c.scrollIntoView({ block: "center", behavior: "smooth" });
+      c.classList.remove("adv-flash"); void c.offsetWidth; c.classList.add("adv-flash");
+    }));
+    // a choice: marked as the one taken, done if it is a pick, and said
+    // to the AI so it carries on from there
+    el.querySelectorAll("[data-ch]").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.ch, c = t.r.choices[i];
+      if (!c || Number.isInteger(t.r.picked)) return;
+      t.r.picked = i; if (persist) persist();
+      el.querySelectorAll("[data-ch]").forEach(o => {
+        const on = +o.dataset.ch === i;
+        o.classList.toggle("on", on); o.classList.toggle("off", !on); o.disabled = true;
+        if (on) o.insertAdjacentHTML("beforeend", icon("check"));
+      });
+      let say = c.label;
+      if (c.kind === "pick"){
+        const x = t.r.advice[c.ref], cardEl = x && el.querySelector(`[data-adv="${c.ref}"]`);
+        if (x && x.place){
+          const add = cardEl && cardEl.querySelector(".usec-add:not([disabled])");
+          if (add){ add.click(); say = `我揀「${x.place.name}」，幫我加咗去行程。跟住要留意咩？`; }
+          else say = `我揀「${x.place.name}」。跟住要留意咩？`;
+        } else if (x && x.actions && x.actions.length){
+          const go = cardEl && cardEl.querySelector("[data-sec-go]");
+          if (go){ go.click(); say = `我揀「${x.title}」，照你講改咗。跟住要留意咩？`; }
+        }
+      }
+      aiAskNow(say);
+    }));
+  }
+  // the places already offered in this conversation, so 「再俾其他」 gets new ones
+  function aiOffered(){
+    const out = new Set();
+    aiChat.turns.forEach(t => (t.r && t.r.advice || []).forEach(x => { if (x.place && x.place.name) out.add(x.place.name); }));
+    return [...out].slice(-30);
   }
   // what the AI is told about now, every time it is asked something
   function aiNow(){
@@ -14713,7 +14835,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const snap = state.snapshot, st = secGet(SEC_WATCH()) || {};
     const mem = aiMemory(snap), ws = Array.isArray(snap.watches) ? snap.watches : [];
     const ro = state.readonly;
-    openSheet(`<h3>AI 記得嘅嘢</h3>
+    openSheet(`<h3 class="ai-head">${eleAvatar()}<span>${esc(aiName())}</span></h3>
+      ${ro ? "" : `<div class="askrow"><input class="input" id="ai-name" style="font-size:16px" maxlength="12" value="${esc(aiName())}" aria-label="秘書個名"><button type="button" class="btn" id="ai-name-go">改名</button></div>`}
+      <h3 class="memh">記得嘅嘢</h3>
       <p class="sec-sub">每次問 AI 都會帶住呢啲。可以喺問 AI 講「記住：…」。</p>
       <div class="memlist">${mem.map((m, k) => `<div class="memrow"><span>${esc(m.t)}</span>${ro ? "" : `<button type="button" class="iconbtn" data-memdel="${k}" aria-label="唔使記">${icon("trash")}</button>`}</div>`).join("") || `<p class="hint">未有。</p>`}</div>
       ${ro ? "" : `<div class="askrow"><input class="input" id="mem-add" style="font-size:16px" placeholder="例如：姨姨唔行得樓梯"><button type="button" class="btn primary" id="mem-go">記住</button></div>`}
@@ -14727,6 +14851,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
       sh.querySelectorAll("[data-wdel]").forEach(b => b.addEventListener("click", async () => {
         const [w] = snap.watches.splice(+b.dataset.wdel, 1); again(); await saveNow(`唔使再留意「${plain(w.text).slice(0, 20)}」`);
       }));
+      const nm = sh.querySelector("#ai-name");
+      if (nm) sh.querySelector("#ai-name-go").addEventListener("click", async () => {
+        const v = plain(nm.value).slice(0, 12);
+        snap.aiName = v && v !== "象秘書" ? v : "";
+        secPaint(); again(); await saveNow(`秘書改名做「${aiName()}」`);
+      });
       const inp = sh.querySelector("#mem-add");
       if (inp){
         const go = async () => { const v = inp.value.trim(); if (!v) return; aiRemember(v); again(); await saveNow(`AI 記住咗「${v.slice(0, 20)}」`); };
@@ -14936,7 +15066,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     }
     if (pill){
       if (!show) pill.remove();
-      else pill.querySelector(".secpill-go").innerHTML = `<span class="secpill-who">${icon("sparkle")}秘書</span><span class="secpill-t">${esc(b.items.find(x => x.lv === "warn").text)}</span><span class="secpill-n">${warn > 1 ? `+${warn - 1}` : ""}</span>`;
+      else pill.querySelector(".secpill-go").innerHTML = `<span class="secpill-who">${eleAvatar("xs")}${esc(aiName())}</span><span class="secpill-t">${esc(b.items.find(x => x.lv === "warn").text)}</span><span class="secpill-n">${warn > 1 ? `+${warn - 1}` : ""}</span>`;
     }
     const box = document.getElementById("sec-brief");
     if (box) secBriefIn(box);
@@ -14949,12 +15079,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (!b || !b.items.length){ box.innerHTML = ""; return; }
     const t = new Date(b.at), when = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
     box.innerHTML = `<div class="secbrief">
-      <div class="secb-h"><span class="secb-who">${icon("sparkle")}秘書</span><span class="secb-when">${esc(b.phase)}・${when} check 過</span>
+      <div class="secb-h"><span class="secb-who">${eleAvatar("sm")}${esc(aiName())}</span><span class="secb-when">${esc(b.phase)}・${when} check 過</span>
         <button type="button" class="secb-re" data-sec-re aria-label="再 check 一次">${icon("refresh")}</button></div>
       ${b.reply ? `<div class="secb-say">${b.reply.split(/\n+/).map(l => `<p>${mdLine(l)}</p>`).join("")}</div>`
         : sec.busy ? `<p class="secb-wait">${loaderSvg()}<span>秘書寫緊重點…</span></p>` : ""}
       <ul class="secb-list">${b.items.map((x, k) => `<li class="${x.lv}">${icon(SEC_IC[x.k] || "note")}<span>${esc(x.text)}</span>${x.act ? `<button type="button" class="btn" data-sec-act="${k}">${SEC_ACT[x.act.t]}</button>` : ""}</li>`).join("")}</ul>
-      ${b.r ? `<div class="secb-adv adv-ans">${advCardsHtml({ a: b.text || "", r: b.r }, { noSummary: true })}</div>` : ""}
+      ${b.r ? `<div class="secb-adv adv-ans">${advCardsHtml({ a: b.text || "", r: b.r }, { noSummary: true, noWho: true })}</div>` : ""}
       <div class="secb-plan"></div>
     </div>`;
     // the secretary's own advice, each card with its button; what was done
