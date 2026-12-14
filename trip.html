@@ -2517,17 +2517,18 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .memrow small{display:block;margin-top:2px;font-size:12px;color:var(--ink-faint);}
 .memh{margin-top:22px;}
 /* ---------- 象秘書 ---------- */
-.ele-av{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--gold) 16%,var(--surface-2));border:1px solid var(--glass-edge,var(--rule));overflow:hidden;}
-.ele-av.sm{width:26px;height:26px;}
+.ele-av{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--gold) 16%,var(--surface-2));border:1px solid var(--glass-edge,var(--rule));overflow:hidden;}
+.ele-av.sm{width:30px;height:30px;}
 .ele-av.xs{width:20px;height:20px;}
-.ele{width:100%;height:100%;display:block;transform:translateY(3%);}
-.ele-ear,.ele-head{fill:#A9B6C4;}
+.ele{width:100%;height:100%;display:block;}
+.ele-ear{fill:#A9B6C4;}
+.ele-head{fill:#B7C3CF;}
 .ele-in{fill:#F2B8C1;}
-.ele-trunk{fill:none;stroke:#A9B6C4;stroke-width:7;stroke-linecap:round;}
+.ele-trunk{fill:none;stroke:#B7C3CF;stroke-width:7.5;stroke-linecap:round;}
 .ele-eye{fill:#1E2428;}
 .ele-glint{fill:#fff;}
-.ele-cheek{fill:#F29BA8;opacity:.65;}
-.ele-tuft{fill:none;stroke:#8C99A7;stroke-width:1.6;stroke-linecap:round;}
+.ele-cheek{fill:#F29BA8;opacity:.7;}
+.ele-tuft{fill:none;stroke:#8C99A7;stroke-width:1.8;stroke-linecap:round;}
 .ai-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .ai-head small{flex-basis:100%;margin-left:50px;margin-top:-8px;font-size:12px;font-weight:500;color:var(--ink-faint);}
 .adv-who{display:flex;align-items:center;gap:7px;margin:2px 0 6px;font-size:12.5px;color:var(--ink-soft);}
@@ -2872,7 +2873,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-11-4";
+  const BUILD = "2026-12-11-5";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -14704,15 +14705,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
   // family's to change (全部功能 → AI 記得嘅嘢).
   function aiName(){ return plain((state.snapshot && state.snapshot.aiName) || "") || "象秘書"; }
   function eleSvg(){
-    return `<svg class="ele" viewBox="0 0 64 64" aria-hidden="true">
-      <ellipse class="ele-ear" cx="13" cy="30" rx="12.5" ry="15"/><ellipse class="ele-in" cx="14" cy="31" rx="7.5" ry="10"/>
-      <ellipse class="ele-ear" cx="51" cy="30" rx="12.5" ry="15"/><ellipse class="ele-in" cx="50" cy="31" rx="7.5" ry="10"/>
-      <circle class="ele-head" cx="32" cy="30" r="17"/>
-      <path class="ele-trunk" d="M30 40c0 9 1 13 6 14 4 1 6-2 6-5"/>
-      <circle class="ele-eye" cx="26" cy="29" r="2.6"/><circle class="ele-eye" cx="38" cy="29" r="2.6"/>
-      <circle class="ele-glint" cx="27" cy="28" r=".9"/><circle class="ele-glint" cx="39" cy="28" r=".9"/>
-      <ellipse class="ele-cheek" cx="21.5" cy="35" rx="3" ry="2"/><ellipse class="ele-cheek" cx="42.5" cy="35" rx="3" ry="2"/>
-      <path class="ele-tuft" d="M30 13.5c1-3 3-4 4-2.5"/>
+    return `<svg class="ele" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(0 3)">
+      <ellipse class="ele-ear" cx="15" cy="28" rx="11" ry="13" transform="rotate(-12 15 28)"/><ellipse class="ele-in" cx="15.5" cy="29" rx="6.5" ry="8.5" transform="rotate(-12 15 29)"/>
+      <ellipse class="ele-ear" cx="49" cy="28" rx="11" ry="13" transform="rotate(12 49 28)"/><ellipse class="ele-in" cx="48.5" cy="29" rx="6.5" ry="8.5" transform="rotate(12 48.5 29)"/>
+      <ellipse class="ele-head" cx="32" cy="29" rx="15.5" ry="15"/>
+      <path class="ele-trunk" d="M31 37c0 7 .5 11 5 12.5 3.5 1 5.5-1.5 5.5-4"/>
+      <circle class="ele-eye" cx="26" cy="28" r="2.5"/><circle class="ele-eye" cx="38" cy="28" r="2.5"/>
+      <circle class="ele-glint" cx="26.9" cy="27.1" r=".85"/><circle class="ele-glint" cx="38.9" cy="27.1" r=".85"/>
+      <ellipse class="ele-cheek" cx="22" cy="33.5" rx="2.8" ry="1.8"/><ellipse class="ele-cheek" cx="42" cy="33.5" rx="2.8" ry="1.8"/>
+      <path class="ele-tuft" d="M30.5 14.5c.6-2.6 2.6-3.6 3.8-2.2"/></g>
     </svg>`;
   }
   const eleAvatar = (size) => `<span class="ele-av${size ? " " + size : ""}">${eleSvg()}</span>`;
@@ -14740,8 +14741,11 @@ ${stayBlock}${dayBlocks}${secBlocks}
       let h = mdLine(l);
       const used = new Set();
       names.forEach(([n, k]) => {
-        const e = esc(n);
-        if (used.has(k) || !h.includes(e) || /data-goadv="[^"]*$/.test(h.slice(0, h.indexOf(e)))) return;
+        // the answer often shortens the name: no branch in brackets, no spaces
+        const bare = n.replace(/\s*[（(][^）)]*[）)]\s*$/, "").trim();
+        const forms = [n, bare, bare.replace(/\s+/g, ""), bare.split(/\s+/)[0]].filter((v, i, a) => v && v.length > 1 && a.indexOf(v) === i);
+        const e = forms.map(esc).find(f => h.includes(f) && !/<button[^>]*>[^<]*$/.test(h.slice(0, h.indexOf(f))));
+        if (used.has(k) || !e) return;
         used.add(k);
         h = h.replace(e, `<button type="button" class="adv-link" data-goadv="${k}">${e}</button>`);
       });
