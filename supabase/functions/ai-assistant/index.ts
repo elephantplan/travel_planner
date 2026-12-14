@@ -339,6 +339,9 @@ async function callGemini(apiKeys: string[], prompt: string,
       }
     }
   }
+  // when every key is spent, the paid key's empty balance is the thing the
+  // owner can actually fix, so say that rather than the free key's quota
+  if (/\b402\b|prepayment credits/i.test(String(lastErr))) throw lastErr;
   throw firstErr || lastErr;
 }
 
@@ -356,6 +359,9 @@ function friendlyGeminiError(e: unknown): string {
   const quotaNote = quotaIdMatch
     ? `（Google話撞到嘅限制：${quotaIdMatch[1]}${quotaValueMatch ? `，上限${quotaValueMatch[1]}` : ""}）`
     : "";
+  if (/\b402\b|prepayment credits/i.test(msg)) {
+    return `💳 付費 Gemini key 嘅預付額度用晒，免費額度今日亦用完。去 Google AI Studio（aistudio.google.com）> Billing 增值，或者等免費額度重置（香港時間下午 4 點）再試。${modelNote}`;
+  }
   if (msg.includes("429")) {
     // Google's 429 body names which limit tripped via quotaId — PerMinute is a
     // short-lived rate limit (call again in under a minute), not the daily/
