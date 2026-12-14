@@ -68,12 +68,12 @@ const FOLIAGE = { aiSummary: '2026 年銀杏絕頂 10 月 30 日，首爾市區�
   console.log('\nA. 天氣：check 完即刻寫返入張表，有得還原');
   {
     const { p, errs, saved } = await boot();
-    const before = await p.locator('[data-hskey="weather"] .wtable').innerText();
+    const before = await p.locator('[data-hskey="weather"] .wx-lines').innerText();
     ok('原本張表係 fixture 嗰啲數', /10-23/.test(before) && /19°/.test(before), before.slice(0, 40));
 
     await p.locator('[data-livecheck="weather"]').click();
     await p.waitForTimeout(1200);
-    const after = await p.locator('[data-hskey="weather"] .wtable').innerText();
+    const after = await p.locator('[data-hskey="weather"] .wx-lines').innerText();
     ok('唔使撳多粒掣，張表已經變咗實時預報', /16°/.test(after) && /降雨機率 40%/.test(after), after.slice(0, 80));
     ok('同一日唔會出兩行（10-23 同 10/23 係同一日）', !/10-23/.test(after) && (after.match(/10\/23/g) || []).length === 1, after.slice(0, 120));
     ok('上面講明係實時預報', /實時預報/.test(await p.locator('[data-hskey="weather"] .sec-sub').innerText()));
@@ -85,7 +85,7 @@ const FOLIAGE = { aiSummary: '2026 年銀杏絕頂 10 月 30 日，首爾市區�
 
     await out.locator('[data-liveundo]').click();
     await p.waitForTimeout(900);
-    const back = await p.locator('[data-hskey="weather"] .wtable').innerText();
+    const back = await p.locator('[data-hskey="weather"] .wx-lines').innerText();
     ok('撳還原：返返原本嗰張', back === before, back.slice(0, 80));
     ok('還原都有存', saved.some(x => /還原咗天氣表/.test(String(x.summary || ''))));
     ok('冇 JS 錯誤', errs.length === 0, errs);
@@ -95,6 +95,8 @@ const FOLIAGE = { aiSummary: '2026 年銀杏絕頂 10 月 30 日，首爾市區�
   console.log('\nB. 季節提示：一樣即刻寫返入去');
   {
     const { p, errs, saved } = await boot();
+    await p.evaluate(() => document.querySelector('[data-go-info]').click()); await p.waitForTimeout(400);
+    await p.evaluate(k => { const b = document.querySelector(`[data-fold="${k}"]`); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); }, "prep"); await p.waitForTimeout(300);
     const before = await p.locator('.sec-sub').filter({ hasText: '銀杏' }).first().innerText();
     ok('原本有段舊嘅季節提示', /轉黃/.test(before), before);
     await p.locator('[data-livecheck="foliage"]').click();
@@ -115,7 +117,7 @@ const FOLIAGE = { aiSummary: '2026 年銀杏絕頂 10 月 30 日，首爾市區�
     await p.locator('.sheet [data-ai="weather"]').click(); await p.waitForTimeout(1200);
     ok('AI 助手講明更新咗天氣表', /已經更新咗上面嘅天氣表/.test(await p.locator('#ai-out').innerText()));
     await p.locator('.sheet-close').click(); await p.waitForTimeout(300);
-    ok('閂咗睇返，張表已經係實時預報', /16°/.test(await p.locator('[data-hskey="weather"] .wtable').innerText()));
+    ok('閂咗睇返，張表已經係實時預報', /16°/.test(await p.locator('[data-hskey="weather"] .wx-lines').innerText()));
     ok('冇 JS 錯誤', errs.length === 0, errs);
     await p.close();
   }
@@ -140,12 +142,12 @@ const FOLIAGE = { aiSummary: '2026 年銀杏絕頂 10 月 30 日，首爾市區�
     await p.waitForTimeout(1100);
     await p.evaluate(k => { const b = document.querySelector(`[data-fold="${k}"]`); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); }, "prep");
     await p.waitForTimeout(400);
-    const before = await p.locator('[data-hskey="weather"] .wtable').innerText();
+    const before = await p.locator('[data-hskey="weather"] .wx-lines').innerText();
 
     await p.locator('[data-livecheck="weather"]').click();
     await p.waitForTimeout(900);
     ok('冇預報就唔會話更新咗', await p.locator('#livecheck-weather .liveapplied').count() === 0);
-    ok('張表更加唔會俾人清空', (await p.locator('[data-hskey="weather"] .wtable').innerText()) === before);
+    ok('張表更加唔會俾人清空', (await p.locator('[data-hskey="weather"] .wx-lines').innerText()) === before);
     ok('但照樣話返你知發生咩事', /攞唔到實時預報/.test(await p.locator('#livecheck-weather').innerText()));
     ok('冇 JS 錯誤', errs.length === 0, errs);
     await p.close();
@@ -160,7 +162,7 @@ const FOLIAGE = { aiSummary: '2026 年銀杏絕頂 10 月 30 日，首爾市區�
     const { p, errs } = await boot();
     await p.locator('[data-livecheck="weather"]').click();
     await p.waitForTimeout(1200);
-    const t = await p.locator('[data-hskey="weather"] .wtable').innerText();
+    const t = await p.locator('[data-hskey="weather"] .wx-lines').innerText();
     ok('寫埋天氣同可信度', /多雲間中天晴/.test(t) && /可信度中/.test(t), t.slice(0, 160));
     const sub = await p.locator('[data-hskey="weather"] .sec-sub').innerText();
     ok('講明頭 2 日係氣象廳，之後 Open-Meteo', /頭 2 日係日本氣象廳官方預報/.test(sub) && /Open-Meteo/.test(sub), sub);

@@ -39,6 +39,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.route('**tile**', r => r.abort());
   await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1500);
+  await p.evaluate(() => { const b = document.querySelector('[data-go-info]') || document.querySelector('[data-go="overview"]'); b && b.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const b = document.querySelector('[data-go-info]'); b && b.click(); }); await p.waitForTimeout(400);
 
   ok('日本行程主頁有「Tabelog 百名店」', await p.locator('[data-fold="hyaku"]').count() === 1);
   await p.click('[data-fold="hyaku"]'); await p.waitForTimeout(300);

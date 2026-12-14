@@ -2541,6 +2541,58 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .ba-row small{display:inline-flex;align-items:center;gap:3px;margin-right:8px;font-size:12px;color:var(--ink-faint);}
 .ba-row small .i{width:12px;height:12px;}
 .ba-hand{margin-top:14px;font-size:13px;background:none;border:0;padding:4px 0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+/* ---------- 總覽精簡 ---------- */
+.ov-count{margin-left:8px;font-size:12px;font-weight:600;color:var(--ink-faint);}
+.ck-tight li .ck{padding-top:7px;padding-bottom:7px;}
+.ck-more{margin:6px 0 2px;font-size:13px;background:none;border:0;padding:4px 0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.ck-books{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:13px;color:var(--ink-soft);background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;font-family:inherit;}
+.ck-books .i{width:14px;height:14px;color:var(--warn,#E0533D);flex:none;}
+.wx-src{font-size:12px;line-height:1.4;margin:2px 0 0;color:var(--ink-faint,var(--ink-soft));}
+.wx-lines{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:4px;}
+.wx-lines li{display:flex;align-items:baseline;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);}
+.wx-lines b{flex:none;width:52px;color:var(--ink);font-family:var(--f-mono);font-size:13px;}
+.wx-lines span{flex:1;min-width:0;color:var(--ink-soft);}
+.wx-lines em{flex:none;font-style:normal;font-weight:700;color:var(--ink);}
+.wx-cl{margin-top:12px;}
+.wx-cl-list{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--ink-soft);}
+
+.rw-group{display:grid;gap:8px;margin:6px 0 14px;}
+.rw-row{display:flex;align-items:center;gap:6px;}
+.rw-in{min-width:0;font-size:16px;padding-left:10px;padding-right:8px;}
+.rw-chk{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-soft);}
+.rw-del{flex:none;width:36px;height:36px;}
+.rw-del .i{width:15px;height:15px;}
+.rw-add{justify-self:start;}
+
+.exmore{margin-top:14px;}
+.exmore>summary{cursor:pointer;padding:12px 2px;font-weight:700;font-size:14px;color:var(--ink);list-style:none;display:flex;align-items:baseline;gap:8px;}
+.exmore>summary span{font-weight:500;font-size:12px;color:var(--ink-faint);}
+.exmore>summary::after{content:"›";margin-left:auto;color:var(--ink-faint);}
+.exmore[open]>summary::after{content:"⌄";}
+.dayupkeep{display:flex;align-items:center;gap:8px;margin:10px 4px;font-size:12.5px;color:var(--ink-faint);}
+.dayupkeep svg{width:18px;height:18px;}
+.morelinks{display:contents;}
+.morelinks[hidden]{display:none;}
+
+.ovess{display:grid;gap:12px;margin:14px 0;}
+.ovcard{border-radius:20px;padding:4px 14px 12px;background:var(--glass,var(--surface));border:1px solid var(--glass-edge,var(--rule));}
+.ovcard .hsblock{margin:0;padding:10px 0 0;border:0;background:none;}
+.ck-add{display:flex;gap:8px;margin-top:8px;}
+.ck-add .input{flex:1;min-width:0;font-size:16px;}
+.ov-info{display:flex;align-items:center;gap:8px;margin-top:12px;justify-content:flex-start;}
+.ov-info span{color:var(--ink-faint);font-size:12px;font-weight:500;}
+.ov-info .i:last-child{margin-left:auto;}
+.evlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;}
+.evlist li{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:14px;background:var(--surface-2);}
+.ev-ic{flex:none;width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--glass,var(--surface));color:var(--gold);}
+.ev-ic .i{width:15px;height:15px;}
+.ev-t{flex:1;min-width:0;display:grid;gap:2px;}
+.ev-t b{font-size:14.5px;color:var(--ink);}
+.ev-t b a{color:inherit;}
+.ev-t small{font-size:12px;color:var(--ink-faint);}
+.ev-t span{font-size:13px;line-height:1.5;color:var(--ink-soft);}
+.ev-acts{flex:none;display:flex;gap:6px;}
+.ev-acts .btn{padding:6px 10px;min-height:0;font-size:12.5px;}
 /* ---------- 象秘書 ---------- */
 .ele-av{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--gold) 16%,var(--surface-2));border:1px solid var(--glass-edge,var(--rule));overflow:hidden;}
 .ele-av.sm{width:30px;height:30px;}
@@ -2898,7 +2950,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-14-1";
+  const BUILD = "2026-12-14-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -3101,7 +3153,7 @@ body{background:
     altsOpen: new Set(),           // "dayId:unitIndex" whose backup picks are unfolded
     // 住宿 starts open: it is the one line on this page somebody reads every
     // evening, so it should not cost a tap. The rest start shut.
-    foldOpen: new Set(["stay", "flight", "prep", "extra"]),   // which overview groups are open
+    foldOpen: new Set(["prep", "extra"]),   // which overview groups are open
     descOpen: new Set()            // stops whose description the reader expanded
   };
   function inSelectMode(day){ return !!(state.selectMode && state.selectMode.dayId === day.id); }
@@ -3733,7 +3785,7 @@ body{background:
       undoStore();
       state.snapshot = normalizeSnapshot(JSON.parse(e.json));
       state.open.clear(); state.expanded.clear();
-      if (state.view !== "overview" && state.view !== "notes" && state.view !== "ai-picks" && state.view !== "stays" && !dayById(state.view) && !boardById(state.view)) state.view = "overview";
+      if (state.view !== "overview" && state.view !== "notes" && state.view !== "info" && state.view !== "ai-picks" && state.view !== "stays" && !dayById(state.view) && !boardById(state.view)) state.view = "overview";
       render();
       saveNow(`返上一步：取消「${e.summary || "上一個改動"}」`);
       await flushSaves("undo");
@@ -4049,7 +4101,7 @@ body{background:
     syncAccommodation(snap);
 
     // a view/selection pointing at a day that no longer exists
-    if (!dayById(state.view) && state.view !== "overview" && state.view !== "notes" && state.view !== "ai-picks" && !boardById(state.view)) state.view = "overview";
+    if (!dayById(state.view) && state.view !== "overview" && state.view !== "notes" && state.view !== "info" && state.view !== "ai-picks" && !boardById(state.view)) state.view = "overview";
     state.open.clear(); state.expanded.clear(); state.mapsShut.clear(); state.mapsOpen.clear(); state.selectMode = null;
 
     const bits = [];
@@ -4758,7 +4810,12 @@ body{background:
   }
   // Every link on a card shows: map, search, copy name, taxi card, photo…
   // (they used to sit behind 「更多」, which was one tap too many)
-  function footLinks(links){ return links.join(""); }
+  // the map the family actually uses first; the rest (other map, search,
+  // copy the local name, show the driver, photo) behind 更多
+  function footLinks(links){
+    if (links.length <= 2) return links.join("");
+    return links[0] + `<button type="button" class="maplink" data-morelinks aria-expanded="false">${icon("more")}更多</button><span class="morelinks" hidden>${links.slice(1).join("")}</span>`;
+  }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-morelinks]");
     if (!b) return;
@@ -5667,6 +5724,9 @@ body{background:
       ${state.view === "ai-picks" ? `<button class="linebtn" role="tab" data-go="ai-picks" aria-selected="true" style="--lc:var(--gold)">
         <span class="bullet"></span><span>AI 推介</span>
       </button>` : ""}
+      ${state.view === "info" ? `<button class="linebtn" role="tab" data-go="info" aria-selected="true" style="--lc:var(--info)">
+        <span class="bullet"></span><span>旅行資料</span>
+      </button>` : ""}
       ${state.view === "notes" ? `<button class="linebtn" role="tab" data-go="notes" aria-selected="true" style="--lc:var(--info)">
         <span class="bullet"></span><span>問過啲咩</span>
       </button>` : ""}
@@ -5771,12 +5831,13 @@ body{background:
       return;
     }
     if (state.view === "notes"){ app.innerHTML = notesPageHtml(); wireNotes(); return; }
+    if (state.view === "info"){ app.innerHTML = infoHtml(); wireOverview(); rememberPlace(); return; }
     if (state.view === "stays"){ app.innerHTML = staysPageHtml(state.snapshot); wireStaysPage(); rememberPlace(); return; }
     const board = boardById(state.view);
     if (board){ app.innerHTML = boardHtml(board); wireBoard(board); markClampedDescs(); return; }
     app.innerHTML = state.view === "overview" ? overviewHtml() : dayHtml(dayById(state.view));
     updateAppBadge();
-    if (state.view === "overview") wireOverview(); else wireDay(dayById(state.view));
+    if (state.view === "overview"){ wireOverview(); maybeFetchEvents(); } else wireDay(dayById(state.view));
     markClampedDescs();
     if (state.view !== "overview") backfillHoursFor(dayById(state.view));
     else { backfillStayPhotos(state.snapshot); overviewUpkeep(state.snapshot); }
@@ -5903,7 +5964,7 @@ body{background:
   // it now lists what is really in the group, in the order it is in.
   const PREP_SHORT = { checklist:"清單", weather:"天氣", clothing:"衣著", access:"無障礙", foliage:"季節", schedule:"日程", transit:"交通" };
   function prepAutoHint(d){
-    const names = prepShown(d).map(k => k.startsWith("s:")
+    const names = prepShown(d).filter(k => !ovShows(d, k)).map(k => k.startsWith("s:")
       ? plain(((d.sections || []).find(s => s && "s:" + s.id === k) || {}).title || "")
       : PREP_SHORT[k]).filter(Boolean);
     return names.length > 5 ? names.slice(0, 5).join("・") + "…" : names.join("・");
@@ -5913,8 +5974,19 @@ body{background:
     if (own) return own;
     return id === "prep" ? prepAutoHint(d) : "";
   }
+  // the three on the overview (checklist, weather, what to wear) are not
+  // repeated on 旅行資料
+  const OV_BLOCKS = ["checklist", "weather", "clothing"];
+  // the checklist leaves the overview once the trip has started; then it
+  // lives on 旅行資料 like everything else
+  function ovShows(d, k){
+    if (!OV_BLOCKS.includes(k)) return false;
+    if (k !== "checklist") return true;
+    const c = daysToGo(d);
+    return !c || !!c.toGo;
+  }
   function prepBlocksHtml(d){
-    const shown = prepShown(d);
+    const shown = prepShown(d).filter(k => state.view !== "info" || !ovShows(d, k));
     return shown.map((k, n) => withMove(prepBlockHtml(d, k),
       `<button class="secedit" data-prepmove="${esc(k)}|-1"${n === 0 ? " disabled" : ""} aria-label="移上" title="移上">${icon("up")}</button>` +
       `<button class="secedit" data-prepmove="${esc(k)}|1"${n === shown.length - 1 ? " disabled" : ""} aria-label="移落" title="移落">${icon("down")}</button>`
@@ -6318,6 +6390,154 @@ body{background:
     } finally { state.planningAll = false; render(); }
     setTimeout(() => genBanner(null), 8000);
   }
+  // ---------- 旅程期間有咩特別 ----------
+  // Festivals, shows, markets, lights and what is in bloom at the
+  // destination on the trip's dates, looked up on the web. Found on its own
+  // from three weeks before (once a day at most); each can go into a day or
+  // be watched by the secretary.
+  const EV_IC = { festival: "sparkle", show: "star", market: "bag", lights: "sun", flower: "leaf", food: "eat", other: "pin" };
+  const evState = { busy: false, tried: false };
+  function eventsCardHtml(d){
+    const m = d.meta || {}, ev = d.events, c = daysToGo(d);
+    if (!m.dateStart || !m.destinationLocal || (c && c.past)) return "";
+    const items = ev && Array.isArray(ev.items) ? ev.items : [];
+    const when = ev && ev.at ? new Date(ev.at) : null;
+    return `<section class="ovcard evcard" data-ovcard="events">
+      <div class="hsblock"><h3>旅程期間有咩特別${state.readonly ? "" : `<span class="sectools"><button type="button" class="secedit" data-ev-refresh aria-label="再查" title="再查">${icon("refresh")}</button></span>`}</h3>
+      <p class="sec-sub">${evState.busy ? `${loaderSvg()} 搵緊 ${esc(m.destinationLocal)} 呢段日子嘅活動同花季…`
+        : items.length ? `${esc(m.destinationLocal)} 喺你哋去嗰幾日有呢啲${when ? `・${when.getMonth() + 1}/${when.getDate()} 查` : ""}`
+        : ev ? "暫時搵唔到特別活動。" : "祭典、展覽、市集、燈飾、花季，一撳就查。"}</p>
+      ${items.length ? `<ul class="evlist">${items.map((x, k) => `<li>
+          <span class="ev-ic">${icon(EV_IC[x.kind] || "pin")}</span>
+          <div class="ev-t"><b>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</b>
+            <small>${esc([x.when, x.where].filter(Boolean).join("・"))}</small>${x.why ? `<span>${esc(x.why)}</span>` : ""}</div>
+          ${state.readonly ? "" : `<div class="ev-acts"><button type="button" class="btn" data-evadd="${k}">${icon("plus")}加</button><button type="button" class="btn" data-evwatch="${k}" aria-label="幫我留意">${icon("search")}</button></div>`}
+        </li>`).join("")}</ul>` : ""}
+      ${!items.length && !evState.busy && !state.readonly ? `<button type="button" class="btn wide" data-ev-refresh>${icon("search")}查吓有咩活動同花季</button>` : ""}
+      ${ev && (ev.sources || []).length ? `<p class="adv-src">資料來源：${ev.sources.map(x => `<a href="${esc(x.uri)}" target="_blank" rel="noopener">${esc(x.title || "網頁")}</a>`).join("・")}</p>` : ""}
+      </div></section>`;
+  }
+  async function fetchEvents(force){
+    const d = state.snapshot, m = d.meta || {};
+    if (evState.busy || state.offline || !m.destinationLocal || !m.dateStart) return;
+    if (!force && d.events && Date.now() - Date.parse(d.events.at || 0) < 864e5) return;
+    evState.busy = true; if (state.view === "overview") render();
+    const r = await withTimeout(callAi({ action: "events" }), 70000, null).catch(() => null);
+    evState.busy = false;
+    if (r && r.ok !== false && Array.isArray(r.items)){
+      d.events = { at: new Date().toISOString(), items: r.items, sources: r.sources || [] };
+      if (state.view === "overview") render();
+      await saveNow(`查咗旅程期間嘅活動（${r.items.length} 項）`, true);
+    } else {
+      if (state.view === "overview") render();
+      if (force) flash((r && r.message) || "今次查唔到，遲啲再試");
+    }
+  }
+  // from three weeks before, on its own
+  function maybeFetchEvents(){
+    const c = daysToGo(state.snapshot);
+    if (evState.tried || state.readonly || !c || c.past || (c.toGo && c.toGo > 21)) return;
+    evState.tried = true;
+    setTimeout(() => fetchEvents(false), 4000);
+  }
+  document.addEventListener("click", async e => {
+    const t = e.target.closest && e.target.closest("[data-ev-refresh], [data-evadd], [data-evwatch], [data-go-info], #ck-go, [data-ckall]");
+    if (!t || state.readonly && !t.matches("[data-go-info], [data-ckall]")) return;
+    const d = state.snapshot;
+    if (t.matches("[data-go-info]")){ state.view = "info"; window.scrollTo({ top: 0 }); render(); return; }
+    if (t.id === "ck-go"){ addChecklistItem(); return; }
+    if (t.matches("[data-ckall]")){ state.ckAll = !state.ckAll; render(); return; }
+    if (t.matches("[data-ev-refresh]")){ fetchEvents(true); return; }
+    const x = ((d.events || {}).items || [])[+(t.dataset.evadd || t.dataset.evwatch)];
+    if (!x) return;
+    if (t.matches("[data-evadd]")){
+      pickDayThen(`「${x.name}」加去邊日？`, async day => {
+        state.view = day.id; render();
+        await insertRecAt({ name: x.name, kr: x.kr || "", body: [x.when, x.why].filter(Boolean).join("・") }, day, toUnits(day.items).length - 1);
+        flash(`加咗「${x.name}」去 Day ${day.id.replace("day", "")}`);
+      });
+    } else {
+      if (aiWatch({ what: "custom", day: "", place: x.name, text: `${x.name}（${x.when || "旅程期間"}）有冇改期或者取消` })){
+        await saveNow(`幫手留意「${x.name}」`); secCheck(true);
+      }
+      flash(`會幫你留意「${x.name}」，有變就話你知`);
+    }
+  });
+  function addChecklistItem(){
+    const inp = document.getElementById("ck-new"), v = inp && inp.value.trim();
+    if (!v){ if (inp) inp.focus(); return; }
+    const list = checklistOf(state.snapshot);
+    list.unshift({ t: v.slice(0, 80), done: false });   // on top, where it can be seen
+    render(); saveNow(`清單加咗「${v.slice(0, 20)}」`);
+    requestAnimationFrame(() => { const i = document.getElementById("ck-new"); if (i) i.focus(); });
+  }
+  document.addEventListener("keydown", e => { if (e.target && e.target.id === "ck-new" && e.key === "Enter" && !e.isComposing){ e.preventDefault(); addChecklistItem(); } });
+  // ---------- 旅行資料 ----------
+  // Everything the overview used to carry beyond the trip itself: the map,
+  // transport, money, tips, the groups the family added. Same blocks, same
+  // editors, one tap away (全部功能 → 旅行資料, or the button on the overview).
+  function infoHtml(){
+    const d = state.snapshot;
+    const prep = [groupToolsHtml(d, "prep"), addSectionBtn(d, "prep"), `<div class="prepblocks" data-prepblocks>${prepBlocksHtml(d)}</div>`].join("");
+    const aiPanel = isSectionHidden(d, "ai") ? "" : `
+      <p class="sec-sub">AI 每次答嘢之前都會先睇呢段背景，改咗佢，全部 AI 功能都會跟住轉。${secTools("ai")}</p>
+      <div class="panel"><div class="d" style="white-space:pre-wrap;">${esc(briefText(d) || defaultTripBrief(d))}</div></div>`;
+    const mapPanel = `<div class="mapbox tall" id="map-all"></div><div class="chiprow" id="map-legend"></div>`;
+    return `<section class="sec" style="padding-top:22px"><h2 class="sec-title">旅行資料</h2>
+        <p class="sec-sub">交通、預算、貼士呢類參考資料。出發前清單、天氣同期間活動喺總覽度。</p></section>
+      ${foldHtml("map", "全程地圖", `${d.days.length} 日路線`, mapPanel)}
+      ${destIsJapan() ? foldHtml("hyaku", "Tabelog 百名店", (d.hyakumeiten && (d.hyakumeiten.items || []).length) ? `${d.hyakumeiten.items.length} 間近行程` : "跟住行程搵", hyakuHtml(d)) : ""}
+      ${isSectionHidden(d, "prep") ? "" : foldHtml("prep", groupTitle(d, "prep"), groupHint(d, "prep"), prep)}
+      ${userGroups(d).map(g => groupFoldHtml(d, g)).join("")}
+      ${isSectionHidden(d, "extra") ? "" : foldHtml("extra", groupTitle(d, "extra"), groupHint(d, "extra"), customSectionsHtml(d))}
+      ${moneyFoldHtml(d)}
+      ${foldHtml("ai", "AI 設定", "AI 答嘢用嘅背景", aiPanel)}
+      ${foldHtml("hidden", "隱藏咗嘅段落", "", hiddenSectionsHtml(d))}
+      ${state.readonly ? "" : `<button class="btn wide addgroup" id="addgroup">＋ 加一個大段落</button>`}`;
+  }
+  // The three things on the overview besides the days.
+  function ovEssentialsHtml(d){
+    const c = daysToGo(d);
+    const pre = !c || c.toGo;
+    return `<div class="ovess">
+      ${pre && !isSectionHidden(d, "checklist") ? ovChecklistHtml(d) : ""}
+      ${ovWeatherHtml(d)}
+      ${eventsCardHtml(d)}
+    </div>`;
+  }
+  // the list on the overview: what is not done yet, four at a time
+  function ovChecklistHtml(d){
+    const list = Array.isArray(d.checklist) ? d.checklist : defaultChecklist();
+    const books = bookingList(d), booksLeft = books.filter(b => !stopBooked(b.s));
+    const done = list.filter(x => x.done).length + books.length - booksLeft.length, total = list.length + books.length;
+    const rows = list.map((x, k) => ({ x, k })), left = rows.filter(r => !r.x.done);
+    const show = state.ckAll ? rows : left.slice(0, 4);
+    const hidden = state.ckAll ? 0 : rows.length - show.length;
+    return `<section class="ovcard" data-ovcard="checklist"><div class="hsblock" data-hskey="checklist">
+      <h3>出發前清單<small class="ov-count">${done}／${total}</small>${secTools("checklist")}</h3>
+      <div class="ck-bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>
+      ${!left.length && !state.ckAll ? `<p class="sec-sub">${icon("check")} 全部搞掂</p>` : ""}
+      <ul class="ck-list ck-tight">${show.map(({ x, k }) => `<li><label class="ck${x.done ? " done" : ""}"><input type="checkbox" data-ck="${k}"${x.done ? " checked" : ""}${state.readonly ? " disabled" : ""}><span>${esc(x.t)}</span></label></li>`).join("")}</ul>
+      ${hidden || state.ckAll || books.length ? `<button type="button" class="linkbtn ck-more" data-ckall>${state.ckAll ? "收埋剔咗嘅" : `仲有 ${hidden} 項${list.length - left.length ? `（${list.length - left.length} 項剔咗）` : ""}`}</button>` : ""}
+      ${state.ckAll && books.length ? `<p class="picker-label ck-head">要訂位／買飛 <small>由行程自動搵出嚟，訂咗就剔</small></p><ul class="ck-list ck-tight">${books.map(bookingRowHtml).join("")}</ul>`
+        : booksLeft.length ? `<button type="button" class="ck-books" data-ckall>${icon("warn")} ${booksLeft.length} 個地方要訂位／買飛：${booksLeft.slice(0, 3).map(b => esc(cleanPlaceName(plain(b.s.title)))).join("、")}${booksLeft.length > 3 ? "…" : ""}</button>` : ""}
+      ${state.readonly ? "" : `<div class="ck-add"><input class="input" id="ck-new" placeholder="＋ 加一項，例如：充電寶" enterkeyhint="done"><button type="button" class="btn" id="ck-go">加</button></div>`}
+    </div></section>`;
+  }
+  // weather as one line a day, and the first tips on what to wear
+  function ovWeatherHtml(d){
+    if (isSectionHidden(d, "weather") && isSectionHidden(d, "clothing")) return "";
+    const rows = isSectionHidden(d, "weather") ? [] : (d.weatherRows || []);
+    const cl = isSectionHidden(d, "clothing") ? [] : (d.clothing || []);
+    if (!rows.length && !cl.length) return "";
+    return `<section class="ovcard" data-ovcard="weather"><div class="hsblock" data-hskey="weather">
+      <h3>${esc(weatherHeadingLabel(d.meta))}${secTools("weather")}</h3>
+      ${rows.length ? `<p class="sec-sub wx-src">${weatherSourceLine(d)}</p>` : ""}
+      ${rows.length ? `<ul class="wx-lines">${rows.map(r => `<li><b>${esc(r.date)}</b><span>${esc(r.note || "")}</span><em>${esc([r.hi, r.lo].filter(Boolean).join(" / "))}</em></li>`).join("")}</ul>` : ""}
+      ${state.readonly ? "" : liveCheckButtonHtml("weather", "Check 實時預報")}
+      ${cl.length ? `<p class="picker-label wx-cl">點著衫${secTools("clothing")}</p><ul class="wx-cl-list">${cl.slice(0, 3).map(c => `<li>${c.html}</li>`).join("")}</ul>` : ""}
+    </div></section>`;
+  }
   function overviewHtml(){
     const d = state.snapshot;
     const m = d.meta || {};
@@ -6387,28 +6607,17 @@ body{background:
       <nav class="linemap" aria-label="每一日">
         ${lines}
       </nav>
+      ${ovEssentialsHtml(d)}
       ${state.readonly ? "" : `<div class="ovtools"><button type="button" class="btn ovupdate" id="ov-update">${icon("camera")}用相或者文字更新行程</button>
         <button type="button" class="btn ovpush${pushOn() ? " on" : ""}" id="ov-push">${icon(pushOn() ? "check" : "clock")}${pushOn() ? "通知已開" : "開通知"}</button></div>`}
 
       ${flightFoldHtml(d)}
       ${stayFoldHtml(d)}
-      ${foldHtml("map", "全程地圖", `${d.days.length} 日路線`, mapPanel)}
-      ${destIsJapan() ? foldHtml("hyaku", "Tabelog 百名店", (d.hyakumeiten && (d.hyakumeiten.items || []).length) ? `${d.hyakumeiten.items.length} 間近行程` : "跟住行程搵", hyakuHtml(d)) : ""}
-      ${isSectionHidden(d, "prep") ? "" : foldHtml("prep", groupTitle(d, "prep"), groupHint(d, "prep"), prep)}
-      ${userGroups(d).map(g => groupFoldHtml(d, g)).join("")}
-      ${isSectionHidden(d, "extra") ? "" : foldHtml("extra", groupTitle(d, "extra"), groupHint(d, "extra"), customSectionsHtml(d))}
-      ${moneyFoldHtml(d)}
-      ${foldHtml("ai", "AI 設定", "AI 答嘢用嘅背景", aiPanel)}
-      ${foldHtml("hidden", "隱藏咗嘅段落", "", hiddenSectionsHtml(d))}
-
-      <button class="btn wide addgroup" id="addgroup">＋ 加一個大段落</button>
+      <button type="button" class="btn wide ov-info" data-go-info>${icon("note")}旅行資料<span>交通、預算、貼士、地圖…</span>${icon("chevron")}</button>
 
       <footer>
         <div class="fbrand">${esc(m.title || "我嘅行程")}</div>
-        營業時間、評分同地圖連結僅供參考，出發前請再確認一次。<br>
-        地圖為示意路線，實際導航請以地圖 app 為準。<br>
-        地點相片由 Google Places 提供。行程可以一齊編輯，每次改動都會自動存低版本。<br>
-        祝旅途愉快
+        營業時間、評分同地圖僅供參考，出發前再確認。相片由 Google Places 提供。
         <div class="buildstamp">版本 ${esc(BUILD)}${placeDock.last ? ` · ${placeDock.last.sa ? "app" : "web"} ${placeDock.last.h}/${placeDock.last.vv}/${placeDock.last.full}/${placeDock.last.off}` : ""}</div>
       </footer>
     `;
@@ -6975,7 +7184,7 @@ body{background:
   // the app. They get renamed, hidden and added to exactly like one you make
   // yourself — there is no reason the family should meet a second-class
   // section whose name they cannot change.
-  const BUILTIN_GROUPS = { prep:"行前準備", extra:"自己加嘅資料" };
+  const BUILTIN_GROUPS = { prep:"參考資料", extra:"自己加嘅資料" };
   function whereLabel(d, where){
     if (BUILTIN_GROUPS[where]) return groupTitle(d, where);
     const g = groupById(d, where);
@@ -7501,6 +7710,7 @@ body{background:
             ${units.length ? `<button class="btn wide" id="selstart">${icon("check")}揀幾個：刪除／搬去第度／做後備</button>
             <button class="btn wide cleardaybtn" id="clearday">${icon("trash")}清走成日，再諗過</button>` : ""}
             <button class="btn wide" id="swapday">${icon("refresh")}同另一日成日對調</button>
+            ${units.length > 1 ? `<button class="btn wide" id="recalc">${icon("refresh")}重新計全日交通時間</button>` : ""}
           </div>` : ""}
         `}
       </section>
@@ -7529,16 +7739,7 @@ body{background:
         </div>
       ` : `
         <button class="addstop" id="addstop">＋ 喺最後加地點或者 note</button>
-        <div class="toollist">
-        ${missingTransit || missingTransitBusy.has(day.id) ? `<button class="recalc" id="recalc-missing" data-stale="1" ${missingTransitBusy.has(day.id) ? "disabled" : ""}>${icon("refresh")}${missingTransitBusy.has(day.id) ? "補緊缺少嘅交通…" : `補缺少嘅交通（${missingTransit} 段）`}</button>` : ""}
-        ${units.length > 1 ? `<button class="recalc" id="recalc" data-stale="${staleCount(units) ? 1 : 0}">${
-          staleCount(units)
-            ? `${icon("refresh")}重算全日交通（有 ${staleCount(units)} 段待確認）`
-            : `${icon("refresh")}重算全日交通`
-        }</button>` : ""}
-        ${ratableCount(units.map(u => u.stop).filter(Boolean)) ? `<button class="recalc" id="getratings">${icon("star")}攞 Google 評分／營業時間（${ratableCount(units.map(u => u.stop).filter(Boolean))} 個地點未有）</button>` : ""}
-        ${photolessCount(units.map(u => u.stop).filter(Boolean)) ? `<button class="recalc" id="getphotos">${icon("camera")}攞返地點相（${photolessCount(units.map(u => u.stop).filter(Boolean))} 個未有）</button>` : ""}
-        </div>
+        ${missingTransitBusy.has(day.id) ? `<p class="dayupkeep" role="status">${loaderSvg()}<span>補緊交通時間…</span></p>` : ""}
       `}
 
       <footer>
@@ -8264,6 +8465,20 @@ body{background:
   // ==================================================================
   // WIRING — one day
   // ==================================================================
+  // The chores that used to be buttons at the foot of every day (補缺少嘅
+  // 交通、攞評分): done on their own the first time a day is opened. Photos
+  // and hours already come in through backfillHoursFor.
+  const upkeepTried = new Set();
+  function autoUpkeepDay(day){
+    if (!day || state.readonly || state.offline || upkeepTried.has(day.id)) return;
+    upkeepTried.add(day.id);
+    setTimeout(async () => {
+      if (state.view !== day.id) { upkeepTried.delete(day.id); return; }
+      const units = toUnits(day.items);
+      try { if (missingTransitFor(day, units).count && !missingTransitBusy.has(day.id)) await fillMissingTransit(day); } catch (_){}
+      try { const stops = toUnits(day.items).map(u => u.stop).filter(Boolean); if (ratableCount(stops)) await fetchRatings(stops, day.title); } catch (_){}
+    }, 1500);
+  }
   function wireDay(day){
     const line = $("#line");
 
@@ -8275,6 +8490,7 @@ body{background:
       initDayMap(day);
     }
     autoGeocodeDay(day);          // fire-and-forget; it re-renders as it fills in
+    autoUpkeepDay(day);
 
     wireOpenToggles();
     document.querySelectorAll("[data-stopmenu]").forEach(b => b.addEventListener("click", e => {
@@ -10612,18 +10828,56 @@ body{background:
     });
   }
 
+  // ---------- row editors ----------
+  // Lists are edited a row at a time: each item its own box (or boxes),
+  // a bin to drop it, 「＋ 加一項」 at the foot. No more 「一行一項」 or 「|」.
+  function rowsGroupHtml(id, cols, rows, addLabel){
+    const row = r => `<div class="rw-row">${cols.map(c => c.type === "check"
+        ? `<label class="rw-chk"><input type="checkbox" data-rc="${c.key}"${r && r[c.key] ? " checked" : ""}>${esc(c.label)}</label>`
+        : `<input class="input rw-in" data-rc="${c.key}" style="flex:${c.flex || 1}" value="${esc((r && r[c.key]) || "")}" placeholder="${esc(c.ph || c.label)}" aria-label="${esc(c.label)}">`).join("")}
+      <button type="button" class="iconbtn rw-del" aria-label="刪走呢項">${icon("trash")}</button></div>`;
+    return `<div class="rw-group" data-rows="${id}">${rows.map(row).join("")}
+      <template>${row(null)}</template>
+      <button type="button" class="btn rw-add">${icon("plus")}${esc(addLabel || "加一項")}</button></div>`;
+  }
+  function wireRowsGroups(sheet){
+    sheet.querySelectorAll(".rw-group").forEach(g => {
+      g.addEventListener("click", e => {
+        const del = e.target.closest(".rw-del");
+        if (del){ del.closest(".rw-row").remove(); return; }
+        if (e.target.closest(".rw-add")){
+          const t = g.querySelector("template").content.firstElementChild.cloneNode(true);
+          g.insertBefore(t, g.querySelector(".rw-add"));
+          const f = t.querySelector("input.rw-in"); if (f) f.focus();
+        }
+      });
+    });
+  }
+  function readRowsGroup(sheet, id){
+    return [...sheet.querySelectorAll(`[data-rows="${id}"] > .rw-row`)].map(r => {
+      const o = {};
+      r.querySelectorAll("[data-rc]").forEach(i => { o[i.dataset.rc] = i.type === "checkbox" ? i.checked : i.value.trim(); });
+      return o;
+    }).filter(o => Object.values(o).some(v => typeof v === "string" && v));   // a row with no text is dropped
+  }
+  function openRowsSheet(title, sub, cols, rows, onSave, addLabel){
+    openSheet(`<h3>${esc(title)}</h3>${sub ? `<p class="sec-sub">${esc(sub)}</p>` : ""}
+      ${rowsGroupHtml("main", cols, rows, addLabel)}
+      <div class="editor-tools"><button type="button" class="btn" data-close>取消</button><button type="button" class="btn primary" data-rsave>儲存</button></div>`, sh => {
+      wireRowsGroups(sh);
+      sh.querySelector("[data-rsave]").addEventListener("click", async () => { const out = readRowsGroup(sh, "main"); closeLayer(); await onSave(out); });
+    });
+  }
   // Each home-page section maps to one entry here, so the pencil buttons are
   // wired generically and every save goes through the same version-history path
   // as any other edit.
   const HOME_EDITORS = {
     checklist: () => {
       const d = state.snapshot, list = checklistOf(d);
-      openEditSheet("出發前 checklist", "一行一項。已經剔咗嘅會保留。", [
-        { key: "items", type: "lines", rows: 10, label: "項目", value: list.map(x => x.t).join("\n") },
-      ], async out => {
+      openRowsSheet("出發前清單", "剔咗嘅會保留。", [{ key: "t", label: "項目", ph: "例如：護照" }], list.map(x => ({ t: x.t })), async rows => {
         const was = new Map(list.map(x => [x.t, x.done]));
-        d.checklist = out.items.map(t => ({ t, done: !!was.get(t) }));
-        render(); await saveNow("改咗出發前 checklist");
+        d.checklist = rows.filter(r => r.t).map(r => ({ t: r.t, done: !!was.get(r.t) }));
+        render(); await saveNow("改咗出發前清單");
       });
     },
     ai: () => {
@@ -10647,34 +10901,20 @@ body{background:
 
     weather: () => {
       const d = state.snapshot;
-      openEditSheet(weatherHeadingLabel(d.meta), "一行一日。", [
-        { key:"rows", type:"lines", rows:8, label:"日期 | 日高 | 晨低 | 概況",
-          hint:"用「|」分開四格，例如：10/23 | 18° | 8° | 早晚涼，日間舒服",
-          value: (d.weatherRows || []).map(r => [r.date, r.hi, r.lo, r.note].join(" | ")).join("\n") },
-      ], async out => {
-        d.weatherRows = out.rows.map(l => {
-          const [date, hi, lo, note] = pipeParts(l, 4);
-          return { date, hi, lo, note };
-        });
-        render();
-        await saveNow("改咗天氣資料");
-      });
+      openRowsSheet(weatherHeadingLabel(d.meta), "通常唔使改：撳「實時預報」會自動填。", [
+        { key: "date", label: "日期", ph: "10/23", flex: 1.1 }, { key: "hi", label: "最高", ph: "18°", flex: .8 },
+        { key: "lo", label: "最低", ph: "8°", flex: .8 }, { key: "note", label: "概況", ph: "晴，早晚涼", flex: 2.2 }],
+        d.weatherRows || [], async rows => { d.weatherRows = rows.map(r => ({ date: r.date, hi: r.hi, lo: r.lo, note: r.note })); render(); await saveNow("改咗天氣資料"); }, "加一日");
     },
 
     clothing: () => {
       const d = state.snapshot;
-      openEditSheet("點著衫", "一行一項。", [
-        { key:"rows", type:"lines", rows:8, label:"圖示 | 內容",
-          hint:"一行一條。想喺前面加個符號就用「|」分開，例如：外套 | 中層要有 **薄羽絨**；唔加符號就直接寫。**兩個星號**包住即係加粗。",
-          value: (d.clothing || []).map(c => `${c.icon || ""} | ${htmlToPlainish(c.html)}`).join("\n") },
-      ], async out => {
-        d.clothing = out.rows.map(l => {
-          const [icon, text] = pipeParts(l, 2);
-          return { icon, html: plainishToHtml(text) };
-        });
-        render();
-        await saveNow("改咗穿搭建議");
-      });
+      openRowsSheet("點著衫", "", [{ key: "text", label: "建議", ph: "例如：中層要有薄羽絨" }],
+        (d.clothing || []).map(c => ({ text: htmlToPlainish(c.html), icon: c.icon || "" })), async rows => {
+          const old = d.clothing || [];
+          d.clothing = rows.filter(r => r.text).map(r => ({ icon: (old.find(c => htmlToPlainish(c.html) === r.text) || {}).icon || "", html: plainishToHtml(r.text) }));
+          render(); await saveNow("改咗穿搭建議");
+        }, "加一條");
     },
 
     access: () => {
@@ -10694,32 +10934,27 @@ body{background:
     transit: () => {
       const d = state.snapshot;
       const t = d.transitInfo = d.transitInfo || {};
-      openEditSheet(t.title || "交通點畀錢", "每格一行。用「|」分開。", [
-        { key:"title",   label:"標題", type:"text", value: t.title || "交通點畀錢" },
-        { key:"intro",   label:"開場白", type:"text", value: t.intro || "" },
-        { key:"verdict", label:"結論", type:"textarea", rows:3, value: t.verdict || "" },
-        { key:"cards",   label:"幾種卡（名 | 韓文 | 價錢 | 好處 | 唔好 | 建議）", type:"lines", rows:6,
-          hint:"最後一格寫「建議」就會標做建議嗰張，唔想標就留空。",
-          value: (t.cards || []).map(c => [c.name, c.kr, c.price, c.good, c.bad, c.pick ? "建議" : ""].join(" | ")).join("\n") },
-        { key:"fares",   label:"大約幾多錢（項目 | 車費 | 備註）", type:"lines", rows:5,
-          value: (t.fares || []).map(f => [f.what, f.cost, f.note].join(" | ")).join("\n") },
-        { key:"tips",    label:"實用貼士（一行一個）", type:"lines", rows:7,
-          value: (t.tips || []).join("\n") },
-        { key:"asOf",    label:"資料日期備註", type:"text", value: t.asOf || "" },
-      ], async out => {
-        t.title = out.title || "交通點畀錢";
-        t.intro = out.intro; t.verdict = out.verdict; t.asOf = out.asOf;
-        t.cards = (out.cards || []).map(l => {
-          const [name, kr, price, good, bad, pick] = pipeParts(l, 6);
-          return { name, kr, price, good, bad, pick: /建議/.test(pick || "") };
+      openSheet(`<h3>改交通資料</h3>
+        <div class="field"><label>標題</label><input class="input" id="tr-title" value="${esc(t.title || "交通點畀錢")}" style="font-size:16px"></div>
+        <div class="field"><label>結論</label><textarea class="textarea" id="tr-verdict" rows="3" style="font-size:16px">${esc(t.verdict || "")}</textarea></div>
+        <p class="picker-label">幾種卡</p>
+        ${rowsGroupHtml("cards", [{ key: "name", label: "卡名", flex: 1.4 }, { key: "price", label: "價錢", flex: 1 }, { key: "good", label: "好處", flex: 1.6 }, { key: "pick", label: "建議", type: "check" }], t.cards || [], "加一種卡")}
+        <p class="picker-label">大約幾多錢</p>
+        ${rowsGroupHtml("fares", [{ key: "what", label: "項目", flex: 1.6 }, { key: "cost", label: "車費", flex: 1 }], t.fares || [], "加一項")}
+        <p class="picker-label">實用貼士</p>
+        ${rowsGroupHtml("tips", [{ key: "t", label: "貼士" }], (t.tips || []).map(x => ({ t: x })), "加一個貼士")}
+        <div class="editor-tools"><button type="button" class="btn" data-close>取消</button><button type="button" class="btn primary" id="tr-save">儲存</button></div>`, sh => {
+        wireRowsGroups(sh);
+        sh.querySelector("#tr-save").addEventListener("click", async () => {
+          t.title = sh.querySelector("#tr-title").value.trim() || t.title || "交通點畀錢";
+          t.verdict = sh.querySelector("#tr-verdict").value.trim();
+          const oldCards = t.cards || [];
+          t.cards = readRowsGroup(sh, "cards").filter(c => c.name).map(c => Object.assign({}, oldCards.find(o => o.name === c.name) || {}, { name: c.name, price: c.price, good: c.good, pick: !!c.pick }));
+          const oldFares = t.fares || [];
+          t.fares = readRowsGroup(sh, "fares").filter(f => f.what).map(f => Object.assign({}, oldFares.find(o => o.what === f.what) || {}, { what: f.what, cost: f.cost }));
+          t.tips = readRowsGroup(sh, "tips").map(x => x.t).filter(Boolean);
+          closeLayer(); render(); await saveNow("改咗交通資料");
         });
-        t.fares = (out.fares || []).map(l => {
-          const [what, cost, note] = pipeParts(l, 3);
-          return { what, cost, note };
-        });
-        t.tips = out.tips || [];
-        render();
-        await saveNow("改咗交通資料");
       });
     },
 
@@ -13547,8 +13782,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
   function openExportSheet(){
     const snap = state.snapshot;
     openSheet(`
-      <h3>分享／匯出行程</h3>
-      <p class="sec-sub">匯出係即時影一份，之後喺網頁度改嘢唔會改到已經匯出咗嘅嘢。</p>
+      <h3>分享行程</h3>
 
       <div class="exgroup">
         <div class="exgroup-label">分享</div>
@@ -13560,11 +13794,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
         <p class="exhint">撳入去只睇到，冇改嘢嘅掣，唔怕佢撳亂。（唔係密碼保護：識改網址嘅人一樣改得。）</p>
       </div>
 
-      <div class="exgroup">
-        <div class="exgroup-label">冇網都睇得</div>
-        <button class="btn wide primary" data-offline>${icon("check")}準備離線</button>
-        <p class="exhint">${offlineReady() ? `上次準備：${esc(whenLabel(new Date(offlineReady().at).toISOString()))}。` : ""}下載晒所有相、存一份最新行程喺部機，出發前（同改完行程之後）撳一次。</p>
-      </div>
+      <details class="exmore"><summary>更多匯出方式<span>日曆、列印、AI 畫圖、備份</span></summary>
+      <p class="sec-sub">匯出係即時影一份，之後改行程唔會改到已經匯出咗嘅嘢。</p>
 
       <div class="exgroup">
         <div class="exgroup-label">iPhone 鎖定畫面</div>
@@ -13603,6 +13834,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         <button class="btn wide" id="ex-json">下載 JSON 備份</button>
         <p class="exhint">JSON 睇落好亂，但係完整資料，可以原封不動還原成個行程。</p>
       </div>
+      </details>
     `, sheet => {
       // one copy helper: clipboard is blocked outside a secure context and on
       // older iOS, so always leave a selectable box behind rather than failing
@@ -15535,8 +15767,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
   function notesPageHtml(){
     return `
       <section class="sec" style="padding-top:24px;">
-        <h2 class="sec-title">問過啲咩</h2>
+        <h2 class="sec-title">AI 紀錄</h2>
         <p class="sec-sub">全家人問過 AI 嘅嘢都喺呢度，最新喺上面。撳一下睇返完整答案。</p>
+        <button type="button" class="btn wide" data-go-picks style="margin:4px 0 12px;">${icon("star")}AI 推介過嘅地方</button>
         <div class="chiprow" id="note-filter"></div>
         <div id="note-list">${loaderHtml("載入緊…", true)}</div>
       </section>`;
@@ -15545,6 +15778,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
   async function wireNotes(){
     const list = document.getElementById("note-list");
     const filter = document.getElementById("note-filter");
+    const gp = document.querySelector("[data-go-picks]");
+    if (gp) gp.addEventListener("click", () => { state.view = "ai-picks"; window.scrollTo({ top: 0 }); render(); });
     let rows = [];
     try {
       rows = await fetchAiNotes();
@@ -16597,16 +16832,16 @@ ${stayBlock}${dayBlocks}${secBlocks}
       ${group("行程", [
         state.readonly ? "" : it("add", "plus", "加地點"),
         state.readonly ? "" : it("dates", "clock", "改日期"), state.readonly ? "" : it("tripinfo", "pencil", "行程名／目的地"),
-        it("stays", "bed", "酒店／比較"), it("flight", "plane", "航班"), it("map", "map", "全程地圖")].filter(Boolean))}
-      ${group("出發前", [it("prep", "check", "清單同天氣"), it("boards", "list", "心水清單"), it("offline", "down", "準備離線")])}
-      ${group("旅程中", [it("money", "list", "夾錢"), it("picks", "star", "AI 推介過嘅"), it("notes", "note", "問過啲咩"),
-        ...(jp ? [it("hyaku", "star", "百名店")] : []), it("history", "clock", "改動紀錄")])}
-      ${group("設定", [it("memory", "note", "AI 記得嘅嘢"), it("cards", "list", cardsCompact() ? "地點卡轉做詳細" : "地點卡轉做精簡"), it("text", "note", "字大細／只睇"), it("theme", "sparkle", "主題顏色"), it("share", "share", "分享／匯出")])}`, sheet => {
+        it("stays", "bed", "酒店"), it("boards", "list", "心水清單")].filter(Boolean))}
+      ${group("資料", [it("info", "note", "旅行資料"), it("offline", "down", "準備離線"), it("notes", "sparkle", "AI 紀錄"), it("memory", "star", "AI 記得嘅嘢")])}
+      ${group("設定", [it("display", "contrast", "顯示設定"), it("history", "clock", "改動紀錄"), it("share", "share", "分享")])}`, sheet => {
       sheet.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.all;
         const go = view => { closeLayer(); state.view = view; render(); window.scrollTo({ top: 0 }); };
         if (k === "add"){ closeLayer(); pickDayThen("加去邊日？", d => { state.view = d.id; render(); openInsertSheet(d, lastStopIndex(d) + 1, { tab: "ai" }); }); }
         else if (k === "stays") go("stays");
+        else if (k === "info") go("info");
+        else if (k === "display"){ closeLayer(); openDisplaySheet(); }
         else if (k === "picks") go("ai-picks");
         else if (k === "notes") go("notes");
         else if (["flight", "map", "prep", "money", "hyaku"].includes(k)) goFold(k);
@@ -16628,6 +16863,24 @@ ${stayBlock}${dayBlocks}${secBlocks}
     }, { tall: true });
   }
   $("#btn-all").addEventListener("click", openAllSheet);
+  // text size, theme and how the place cards look, in one place
+  function openDisplaySheet(){
+    openSheet(`<h3>顯示設定</h3>
+      <div class="allgrid">
+        <button type="button" class="allit" data-disp="text">${icon("text")}<span>字大細／只睇</span></button>
+        <button type="button" class="allit" data-disp="theme">${icon("contrast")}<span>主題顏色</span></button>
+        <button type="button" class="allit" data-disp="cards">${icon("list")}<span>${cardsCompact() ? "地點卡轉做詳細" : "地點卡轉做精簡"}</span></button>
+      </div>`, sh => sh.querySelectorAll("[data-disp]").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.disp; closeLayer();
+        if (k === "text") openEasySheet();
+        else if (k === "theme") $("#btn-theme").click();
+        else {
+          try { localStorage.setItem("dumbofly_cards", cardsCompact() ? "full" : "compact"); } catch (_){}
+          state.expanded.clear(); render();
+          flash(cardsCompact() ? "地點卡改咗做精簡：撳張卡先睇詳情" : "地點卡改咗做詳細：所有資料同掣都會顯示");
+        }
+      })));
+  }
   // which day: every day as a button, the one on screen (or today) marked
   function pickDayThen(title, then){
     const days = state.snapshot.days || [], here = dayById(state.view) || todayDay();
@@ -17978,7 +18231,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     setTimeout(syncTripOwner, 1200);
     const back = readPlace();
     const resumeY = (back && back.trip === tripId) ? back.y : 0;
-    if (back && back.trip === tripId && (back.view === "overview" || back.view === "notes" || back.view === "stays"
+    if (back && back.trip === tripId && (back.view === "overview" || back.view === "notes" || back.view === "info" || back.view === "stays"
         || dayById(back.view) || boardById(back.view))) state.view = back.view;
     else if (todayDay()) state.view = todayDay().id;
     try {

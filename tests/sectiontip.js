@@ -36,6 +36,8 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.route('**tile**', r => r.abort());
   await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1200);
+  await p.evaluate(() => { const b = document.querySelector('[data-go-info]') || document.querySelector('[data-go="overview"]'); b && b.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const b = document.querySelector('[data-go-info]'); b && b.click(); }); await p.waitForTimeout(400);
   const li = k => p.locator('li', { hasText: cur.sections[0].lines[k].replace(/^\S+ /, '').slice(0, 6) }).first();
   ok('喺行程入面嘅講明邊日', /已喺 D2/.test(await li(0).innerText()), await li(0).innerText());
   ok('未喺行程嘅有「加去行程」', await li(1).locator('[data-addplace]').count() === 1);

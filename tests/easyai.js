@@ -126,7 +126,10 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
       st.find(s => /南山塔/.test(s.title)).tip = '展望台要預約，網上買飛';
       const g = st.find(s => /景福宮/.test(s.title)); g.tip = '';
     });
-    await p.evaluate(k => { const b = document.querySelector(`[data-fold="${k}"]`); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); }, "prep");
+    await p.evaluate(() => { const b = document.querySelector('[data-go="overview"]'); b && b.click(); }); await p.waitForTimeout(400);
+    // a past trip keeps its checklist on 旅行資料
+    await p.evaluate(() => { if (!document.querySelector('[data-hskey="checklist"]')) document.querySelector('[data-go-info]').click(); }); await p.waitForTimeout(400);
+    await p.evaluate(k => { const b = document.querySelector(`[data-fold="${k}"]`); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); }, "prep"); await p.waitForTimeout(300);
     await p.waitForTimeout(300);
     let txt = await p.locator('[data-hskey="checklist"]').innerText().catch(() => '');
     ok('checklist 有「要訂位／買飛」', /要訂位／買飛/.test(txt), txt.slice(0, 200));
@@ -149,7 +152,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 900 } });
     let { p, errs } = await boot(null, { ctx });
-    await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="text"]').click(); await p.waitForTimeout(300);
+    await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="display"]').click(); await p.waitForTimeout(300); await p.locator('[data-disp="text"]').click(); await p.waitForTimeout(300);
     ok('開到易睇模式', /易睇模式/.test(await p.locator('.sheet h3').innerText()));
     await p.locator('.sheet [data-size="huge"]').click(); await p.waitForTimeout(200);
     ok('揀特大 → 成頁放大', await p.evaluate(() => document.documentElement.dataset.text === 'huge' && getComputedStyle(document.getElementById('app')).zoom === '1.3'));
@@ -158,7 +161,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     ok('字嘅大細記得', await p.evaluate(() => document.documentElement.dataset.text === 'huge'));
     ok('底部講明點熄', /只睇模式/.test(await p.locator('.robar').innerText()));
     ok('問 AI 收埋', !(await p.locator('#btn-ai').isVisible()));
-    await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="text"]').click(); await p.waitForTimeout(300);
+    await p.locator('#btn-all').click(); await p.waitForTimeout(300); await p.locator('[data-all="display"]').click(); await p.waitForTimeout(300); await p.locator('[data-disp="text"]').click(); await p.waitForTimeout(300);
     await p.locator('#easy-view').click(); await p.waitForTimeout(2000);
     ok('熄咗只睇 → 改得返', await p.evaluate(() => !document.body.classList.contains('readonly')));
     await p.screenshot({ path: '/tmp/claude-0/easy.png' });
@@ -174,7 +177,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
       c.sections = [{ id: 'u1', icon: '', title: '去到要做', sub: '', lines: ['飲益力多', '食布甸'], links: [], source: 'manual', topic: '', aiRefresh: false, where: 'prep' }];
     }, { ctx });
     await p.locator('#btn-export').click(); await p.waitForTimeout(400);
-    await p.locator('#ex-prep').click(); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('details.exmore').forEach(d => d.open = true)); await p.locator('#ex-prep').click(); await p.waitForTimeout(400);
     const txt = await p.evaluate(() => navigator.clipboard.readText());
     ok('有「## 去到要做」', /## 去到要做\n・飲益力多\n・食布甸/.test(txt), txt.slice(-200));
     ok('唔會撈入出發前準備', !/## 出發前準備[^#]*飲益力多/.test(txt));
@@ -185,17 +188,17 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     await p.locator('[data-prep-part="sec:u1"]').uncheck();
     await p.locator('[data-prep-part="clothing"]').uncheck();
     await p.locator('[data-cards="travel"]').click();
-    await p.locator('#ex-short').uncheck();
-    await p.locator('#ex-prep').click(); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('details.exmore').forEach(d => d.open = true)); await p.locator('#ex-short').uncheck();
+    await p.evaluate(() => document.querySelectorAll('details.exmore').forEach(d => d.open = true)); await p.locator('#ex-prep').click(); await p.waitForTimeout(400);
     const t2 = await p.evaluate(() => navigator.clipboard.readText());
     ok('剔走嘅段落唔會畫', !/去到要做/.test(t2) && !/## 點著衫/.test(t2) && /只有 2 個區塊/.test(t2), t2.slice(0, 600));
     ok('熄咗字少啲就唔縮', !/12 個字以內/.test(t2));
     ok('揀旅行小物：用行李吊牌、登機證', /行李吊牌、登機證/.test(t2) && !/韓屋木窗格/.test(t2));
-    await p.locator('#ex-prompt').click(); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('details.exmore').forEach(d => d.open = true)); await p.locator('#ex-prompt').click(); await p.waitForTimeout(400);
     const t3 = await p.evaluate(() => navigator.clipboard.readText());
     ok('行程圖都跟同一個造型，按日子主題揀', /每個日子用唔同造型嘅卡/.test(t3) && /行李吊牌/.test(t3));
     await p.locator('[data-cards="plain"]').click();
-    await p.locator('#ex-prompt').click(); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('details.exmore').forEach(d => d.open = true)); await p.locator('#ex-prompt').click(); await p.waitForTimeout(400);
     ok('角色每次著唔同衫、食行程入面唔同嘅嘢', /每次出現都要著唔同嘅衫/.test(t3) && /韓服/.test(t3) && /每次食唔同嘅：[^。]*(明洞餃子|韓牛)/.test(t3), (t3.match(/3\. .*/) || [''])[0]);
     ok('行程圖：每日欄嘅角色食嗰日嘅嘢', /食嗰日行程入面嘅嘢/.test(t3));
     ok('簡單紙卡：統一造型', /統一造型/.test(await p.evaluate(() => navigator.clipboard.readText())));

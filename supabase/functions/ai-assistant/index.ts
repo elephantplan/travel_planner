@@ -1293,6 +1293,34 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
       return json({ ok: true, summary, advice, choices, followups, clarify, sources: src, reply, actions });
     }
 
+    // What is on during the trip at the destination: festivals, shows,
+    // markets, lights, and what is in bloom — looked up with Google for those
+    // dates, each with when, where and why it is worth going.
+    if (action === "events") {
+      if (!apiKeys.length) return json({ ok: false, message: NOT_CONFIGURED_MSG });
+      const dest = String(body?.destinationLocal ?? "").slice(0, 60);
+      const from = String(body?.dateStart ?? "").slice(0, 10), to = String(body?.dateEnd ?? "").slice(0, 10);
+      if (!dest || !from) return json({ ok: false, message: "未有目的地或者日期。" });
+      const sources: { title: string; uri: string }[] = [];
+      let text = "";
+      try {
+        text = await callGemini(apiKeys, `${briefOf(body)}\n\n用 Google 搜尋：${dest} 喺 ${from} 至 ${to || from} 呢段日子，有咩特別活動同季節景色值得去？包括祭典、節日活動、展覽、演唱會或表演、市集、燈飾、花季（櫻花、梅花、紅葉、銀杏、薰衣草等）、限定美食。只要喺呢段日子真係有、搵到資料嘅，5 至 10 項，查唔到就唔好作。\n每項：{"name":"中文名","kr":"當地語言名","when":"日期，例如 12/24–12/25 或者 成段日子","where":"地區或者地點","kind":"festival|show|market|lights|flower|food|other","why":"一句點解值得去，廣東話","url":"官方網址，冇就留空"}\n只回覆 JSON：{"items":[...]}`,
+          { search: true, timeoutMs: 40000, budgetMs: 55000, models: ["gemini-3.8-flash", getTextModel()], sources });
+      } catch (e) {
+        return json({ ok: false, message: friendlyGeminiError(e) });
+      }
+      const parsed = parseAiJson(text);
+      const s = (v: any, n: number) => String(v ?? "").trim().slice(0, n);
+      const KINDS = ["festival", "show", "market", "lights", "flower", "food", "other"];
+      const items = (Array.isArray(parsed?.items) ? parsed.items : []).slice(0, 12).map((x: any) => ({
+        name: s(x?.name, 60), kr: s(x?.kr, 60), when: s(x?.when, 40), where: s(x?.where, 60),
+        kind: KINDS.includes(x?.kind) ? x.kind : "other", why: s(x?.why, 160),
+        url: /^https?:\/\//.test(s(x?.url, 300)) ? s(x?.url, 300) : "",
+      })).filter((x: any) => x.name);
+      const seen = new Set<string>();
+      return json({ ok: true, items, sources: sources.filter(x => x.uri && !seen.has(x.uri) && seen.add(x.uri)).slice(0, 6) });
+    }
+
     // The things the family asked to be watched that need a look on the
     // web (the leaves, an event, anything else): one search for all of
     // them, each with a one-line status and whether it is worth telling.

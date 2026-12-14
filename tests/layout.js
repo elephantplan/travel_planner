@@ -53,8 +53,9 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('頂部冇咗字大細同主題掣', await p.locator('#btn-text:visible, #btn-theme:visible').count() === 0);
   await p.locator('#btn-all').click(); await p.waitForTimeout(300);
   const all = await p.locator('.sheet').innerText();
-  ok('全部功能分類列晒', ['行程', '出發前', '旅程中', '設定', '加地點', '酒店／比較', '夾錢', '改動紀錄', '主題顏色'].every(w => all.includes(w)), all.slice(0, 300));
-  await p.locator('[data-all="cards"]').click(); await p.waitForTimeout(300);
+  ok('全部功能分類列晒', ['行程', '資料', '設定', '加地點', '酒店', '旅行資料', '改動紀錄', '顯示設定'].every(w => all.includes(w)), all.slice(0, 300));
+  await p.locator('[data-all="display"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-disp="cards"]').click(); await p.waitForTimeout(300);
   ok('可以轉做詳細地點卡', await p.locator('.stopcard.compact').count() === 0 && await p.locator('.stopcard .stopfoot').count() >= 1);
   await p.locator('#btn-all').click(); await p.waitForTimeout(300);
   await p.locator('[data-all="stays"]').click(); await p.waitForTimeout(500);

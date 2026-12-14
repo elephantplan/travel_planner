@@ -261,9 +261,10 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   {
     const { p, errs } = await boot(korea, null);
     ok('住宿係主頁上自己一段', await p.locator('[data-fold="stay"]').count() === 1);
-    ok('唔使撳就見到間酒店（主頁摘要）', /L7/.test(await p.locator('.staysum').innerText()));
+    await p.evaluate(() => { const b = document.querySelector('[data-fold="stay"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); }); await p.waitForTimeout(300);
+    ok('撳開就見到間酒店（主頁摘要）', /L7/.test(await p.locator('.staysum').innerText()));
     ok('摘要講埋邊幾晚', /Day 1–3/.test(await p.locator('.staysum').innerText()));
-    ok('「行前準備」嗰度冇咗住宿', !/住宿/.test(await p.locator('[data-fold="prep"]').innerText()));
+    ok('總覽冇咗參考資料，住宿唔會重複', await p.locator('[data-fold="prep"]').count() === 0);
     await p.locator('.staysum [data-go-stays]').first().click();
     await p.waitForTimeout(400);
     ok('撳就去住宿頁', /住邊度/.test(await p.locator('#app').innerText()) && await p.locator('[data-hskey="acc"]').count() === 1);

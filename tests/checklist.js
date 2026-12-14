@@ -28,6 +28,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.waitForTimeout(1300);
   const last = () => { const x = [...saved].reverse().find(v => v.snapshot); return x && x.snapshot; };
   await p.evaluate(() => document.querySelector('[data-go="overview"]').click()); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('[data-go-info]').click()); await p.waitForTimeout(400);
   if (await p.locator('[data-fold="extra"]').getAttribute('aria-expanded') !== 'true'){ await p.locator('[data-fold="extra"]').click(); await p.waitForTimeout(300); }
   const sec = p.locator('.usec', { hasText: '去到要做' });
   ok('七項全部見到，冇收埋', await sec.locator('.usec-chk').count() === 7 && await sec.locator('.usec-more').count() === 0);

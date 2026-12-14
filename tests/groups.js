@@ -38,6 +38,8 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await p.route('**tile**', r => r.abort());
     await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(1200);
+    await p.evaluate(() => { const b = document.querySelector('[data-go-info]') || document.querySelector('[data-go="overview"]'); b && b.click(); }); await p.waitForTimeout(400);
+    await p.evaluate(() => { const b = document.querySelector('[data-go-info]'); b && b.click(); }); await p.waitForTimeout(400);
     return { p, errs, saved };
   }
   const lastSnap = saved => { for (let i = saved.length - 1; i >= 0; i--) if (saved[i] && saved[i].snapshot) return saved[i].snapshot; return null; };

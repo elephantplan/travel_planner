@@ -45,7 +45,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('未出發撳「今日」去 Day 1', await p.evaluate(() => !!document.querySelector('[data-go="day1"][aria-selected="true"]')));
 
   console.log('\nB. 全部功能：每一樣都開到嘢');
-  const keys = ['add', 'stays', 'flight', 'map', 'prep', 'boards', 'offline', 'money', 'picks', 'notes', 'history', 'cards', 'text', 'theme', 'share'];
+  const keys = ['add', 'dates', 'tripinfo', 'stays', 'boards', 'info', 'offline', 'notes', 'memory', 'display', 'history', 'share'];
   for (const k of keys){
     await p.evaluate(() => { document.querySelectorAll('.sheet-close').forEach(x => x.click()); });
     await p.waitForTimeout(150);
@@ -55,7 +55,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
     await p.locator(`[data-all="${k}"]`).click(); await p.waitForTimeout(500);
     const after = await p.evaluate(k => ({ sheet: !!document.querySelector('.sheet'), title: (document.querySelector('.sheet h3') || {}).textContent || '', app: location.hash + '|' + document.querySelector('#app').innerText.length,
       fold: document.querySelector(`[data-fold="${k}"]`)?.getAttribute('aria-expanded') === 'true' }), k);
-    ok(`「${label}」有反應`, after.sheet || after.app !== before || after.fold || k === 'cards', after);
+    ok(`「${label}」有反應`, after.sheet || after.app !== before || after.fold, after);
     ok(`「${label}」冇打橫爆出畫面`, await noSideways());
     if (k === 'add') ok('加地點先問加去邊日', /加去邊日/.test(after.title) && await p.locator('[data-pickday]').count() === 3, after.title);
   }
@@ -71,14 +71,15 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   console.log('\nD. 地點卡開關講明會做咩');
   await p.evaluate(() => { localStorage.removeItem('dumbofly_cards'); }); await p.reload(); await p.waitForTimeout(1300);
   await p.evaluate(() => document.querySelector('[data-go="day2"]').click()); await p.waitForTimeout(400);
-  await p.locator('#btn-all').click(); await p.waitForTimeout(250);
-  const l1 = (await p.locator('[data-all="cards"]').innerText()).trim();
+  const openDisp = async () => { await p.locator('#btn-all').click(); await p.waitForTimeout(250); await p.locator('[data-all="display"]').click(); await p.waitForTimeout(250); };
+  await openDisp();
+  const l1 = (await p.locator('[data-disp="cards"]').innerText()).trim();
   ok('精簡嗰陣寫「轉做詳細」', /轉做詳細/.test(l1) && await p.locator('.stopcard.compact').count() > 0, l1);
-  await p.locator('[data-all="cards"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-disp="cards"]').click(); await p.waitForTimeout(300);
   ok('撳咗真係變詳細', await p.locator('.stopcard.compact').count() === 0);
-  await p.locator('#btn-all').click(); await p.waitForTimeout(250);
-  ok('而家寫「轉做精簡」', /轉做精簡/.test(await p.locator('[data-all="cards"]').innerText()));
-  await p.locator('[data-all="cards"]').click(); await p.waitForTimeout(300);
+  await openDisp();
+  ok('而家寫「轉做精簡」', /轉做精簡/.test(await p.locator('[data-disp="cards"]').innerText()));
+  await p.locator('[data-disp="cards"]').click(); await p.waitForTimeout(300);
 
   console.log('\nE. 問 AI：答完可以繼續問');
   await p.locator('#btn-ai').click(); await p.waitForTimeout(300);

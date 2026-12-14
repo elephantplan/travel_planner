@@ -41,6 +41,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('撳箭咀都碌得', await left() < a2, await left());
   // the calendar file
   await p.click('#btn-export'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelectorAll('details.exmore').forEach(d => d.open = true)); 
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#ex-ics')]);
   const ics = require('fs').readFileSync(await dl.path(), 'utf8');
   ok('下載到日曆檔', /^BEGIN:VCALENDAR/.test(ics) && /END:VCALENDAR\r\n$/.test(ics));

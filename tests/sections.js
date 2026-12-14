@@ -37,6 +37,8 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await p.route('**tile**', r => r.abort());
     await p.goto('http://localhost:8799/trip.html?trip=1', { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(1100);
+    await p.evaluate(() => { const b = document.querySelector('[data-go-info]') || document.querySelector('[data-go="overview"]'); b && b.click(); }); await p.waitForTimeout(400);
+    await p.evaluate(() => { const b = document.querySelector('[data-go-info]'); b && b.click(); }); await p.waitForTimeout(400);
     return { p, errs, saved };
   }
   const openFold = async (p, k) => { await p.evaluate(k => { const b = document.querySelector(`[data-fold="${k}"]`); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); }, k); await p.waitForTimeout(350); };
@@ -49,7 +51,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     const prep = await p.locator('[data-fold="prep"]').locator('xpath=..').innerText();
     ok('行前準備入面見到佢', /換錢攻略/.test(prep), prep.slice(0, 120));
     ok('行前準備唔會順手拉埋第二個入嚟', !/手信買咩好/.test(prep));
-    ok('同天氣擺埋一齊', /天氣/.test(prep) && /換錢攻略/.test(prep));
+    ok('喺參考資料入面', /參考資料/.test(prep) && /換錢攻略/.test(prep), prep.slice(0, 80));
 
     await openFold(p, 'extra');
     const extra = await p.locator('[data-fold="extra"]').locator('xpath=..').innerText();
@@ -144,13 +146,13 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     const { p, errs } = await boot([sec('手信買咩好', 'extra')]);
     await openFold(p, 'prep');
     const label = await p.locator('[data-addusec="prep"]').innerText();
-    ok('粒掣寫住係加落「行前準備」', /行前準備/.test(label), label);
+    ok('粒掣寫住係加落「參考資料」', /參考資料/.test(label), label);
     await openFold(p, 'extra');
     ok('另一組嗰粒寫住自己嗰個名',
        /自己加嘅資料/.test(await p.locator('[data-addusec="extra"]').innerText()));
     await p.locator('[data-addusec="prep"]').click();
     await p.waitForTimeout(400);
-    ok('揭開個版都再講一次', /喺「行前準備」加一個 section/.test(await p.locator('.sheet, .layer').innerText()));
+    ok('揭開個版都再講一次', /喺「參考資料」加一個 section/.test(await p.locator('.sheet, .layer').innerText()));
     ok('冇 JS 錯誤', errs.length === 0, errs);
     await p.close();
   }
@@ -243,7 +245,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await openFold(p, 'prep');
     const names = await p.locator('[data-prepblocks]').locator(':scope > .hsblock > h3, :scope > .usec > h3')
       .evaluateAll(e => e.map(x => x.firstChild ? x.firstChild.textContent.trim() : ''));
-    ok('舊次序照跟', /無障礙/.test(names[0]) && /天氣/.test(names[1]), names);
+    ok('舊次序照跟（天氣著衫搬咗去總覽）', /無障礙/.test(names[0]), names);
     ok('季節提示、交通、自己寫嘅都仲喺度',
        names.some(x => /季節/.test(x)) && names.some(x => /交通/.test(x)) && names.includes('準備'), names);
     ok('冇 JS 錯誤', errs.length === 0, errs);
@@ -256,8 +258,8 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await openFold(p, 'prep');
     const box = p.locator('[data-fold="prep"]').locator('xpath=..');
     ok('冇咗「自己加嘅準備事項」呢個分界', !/自己加嘅準備事項/.test(await box.innerText()));
-    ok('自己加嘅 section 同天氣排埋一齊',
-       /電子入境卡/.test(await box.innerText()) && /點著衫/.test(await box.innerText()));
+    ok('自己加嘅 section 同其他資料排埋一齊',
+       /電子入境卡/.test(await box.innerText()) && /交通/.test(await box.innerText()));
 
     // the button belongs at the top, under the title — where it was circled
     const order = await box.evaluate(el => {
@@ -342,7 +344,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await p.waitForTimeout(400);
     ok('開到編輯版', (await p.locator('#layer input.input').first().inputValue()) === '交通點畀錢');
     await p.locator('#layer input.input').first().fill('車錢點計');
-    await p.locator('[data-esave]').click();
+    await p.locator('#tr-save').click();
     await p.waitForTimeout(900);
     ok('改到名', /車錢點計/.test(await p.locator('#app').innerText()));
     ok('入面啲卡冇蝕', /T-money/.test(await p.locator('#app').innerText()));
@@ -366,7 +368,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     const { p, errs, saved } = await boot([sec('準備', 'prep')], c => { c.hiddenSections = ['transit', 'checklist']; });
     const head = () => p.locator('[data-fold="prep"]').innerText();
     let h = await head();
-    ok('預設係跟返入面有咩', /天氣・衣著・無障礙・季節・準備/.test(h), h);
+    ok('預設係跟返入面有咩', /無障礙・季節・準備/.test(h) && !/天氣/.test(h), h);
     ok('收埋咗嘅交通唔會再寫出嚟', !/交通/.test(h), h);
 
     await openFold(p, 'prep');
@@ -388,7 +390,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
     await p.locator('[data-esave]').click();
     await p.waitForTimeout(900);
     h = await head();
-    ok('清空就變返自動', /天氣・衣著/.test(h), h);
+    ok('清空就變返自動', /無障礙・季節/.test(h), h);
     ok('冇 JS 錯誤', errs.length === 0, errs);
     await p.close();
   }
@@ -397,7 +399,7 @@ const sec = (title, where) => ({ icon: '', title, sub: '', lines: [title + ' 內
   {
     const { p, errs } = await boot([], c => { c.homeOrder = ['transit', 'weather', 'clothing', 'access', 'foliage', 'schedule']; });
     const h = await p.locator('[data-fold="prep"]').innerText();
-    ok('交通排第一，副題都寫交通先', /交通・天氣・衣著/.test(h), h);
+    ok('交通排第一，副題都寫交通先', /^[^\n]*\n交通・無障礙/.test(h), h);
     ok('冇 JS 錯誤', errs.length === 0, errs);
     await p.close();
   }
