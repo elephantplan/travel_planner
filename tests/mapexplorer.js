@@ -41,7 +41,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok('第一張卡係第 1 個地點', /^1\. 景福宮/.test(cards[0]), cards);
   ok('酒店卡排最後', /酒店/.test(cards[cards.length - 1]) && !/^\d/.test(cards[cards.length - 1]), cards);
   ok('第一張卡亮住', await p.locator('.mx-card').first().evaluate(c => c.classList.contains('on')));
-  ok('每張卡有導航', await p.locator('.mx-card a.mx-go[href*="google.com/maps"]').count() === cards.length);
+  ok('每張卡有 Google 地圖掣', await p.locator('.mx-card a.mx-go[href*="google.com/maps"]').count() === cards.length);
+  ok('掣係打開個地方，唔係導航', await p.locator('.mx-card a.mx-go[href*="/maps/dir/"]').count() === 0 && await p.locator('.mx-card a.mx-go[href*="/maps/search/"]').count() >= 1);
   ok('冇打橫走位', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (haveLeaflet){
     ok('每個地點有個寫住名嘅 pin', await p.locator('.mx-pin').count() === cards.length);

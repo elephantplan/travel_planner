@@ -2950,7 +2950,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-14-3";
+  const BUILD = "2026-12-14-4";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -16700,7 +16700,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     (state.snapshot.days || []).filter(d => !dayIds || dayIds.includes(d.id)).forEach(d => {
       const nums = dayStopNumbers(d);
       const stay = stayForDay(state.snapshot, d);
-      const hotel = stay && hasCoord(stay) ? { lat: stay.lat, lng: stay.lng, name: plain(stay.name), sub: `Day ${d.id.replace("day", "")} 住`, day: d, hotel: true, photoUrl: stay.photoUrl || "", nav: navUrlTo({ title: stay.kr || stay.name, placeId: stay.placeId, lat: stay.lat, lng: stay.lng }) } : null;
+      const hotel = stay && hasCoord(stay) ? { lat: stay.lat, lng: stay.lng, name: plain(stay.name), sub: `Day ${d.id.replace("day", "")} 住`, day: d, hotel: true, photoUrl: stay.photoUrl || "", nav: googlePlaceUrl({ title: stay.name, kr: stay.kr, placeId: stay.placeId, mapUrl: stay.mapUrl }) } : null;
       let seq = 0;
       toUnits(d.items).forEach((u, ui) => {
         const st = u.stop; if (!st || !hasCoord(st)) return;
@@ -16708,7 +16708,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         const n = nums.get(ui) || seq;
         out.push({ lat: st.lat, lng: st.lng, num: n, name: cleanPlaceName(plain(st.title)) || plain(st.kr), day: d,
           sub: [`Day ${d.id.replace("day", "")} ${plain(d.title)}`, plain(st.time)].filter(Boolean).join("・"),
-          photoUrl: st.photoUrl || "", eat: st.type === "eat" || st.isFood, rating: st.rating, nav: navUrlTo(st) });
+          photoUrl: st.photoUrl || "", eat: st.type === "eat" || st.isFood, rating: st.rating, nav: googlePlaceUrl(st) });
       });
       // the hotel is where the day ends, so its card comes last
       if (hotel) out.push(hotel);
@@ -16779,7 +16779,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       cardsEl.innerHTML = places.map((p, k) => `<div class="mx-card" data-mxi="${k}">
           ${p.photoUrl ? `<img class="mx-ph" src="${esc(p.photoUrl)}" alt="" loading="lazy">` : `<span class="mx-ph none">${icon(p.hotel ? "bed" : p.eat ? "eat" : "pin")}</span>`}
           <div class="mx-txt"><b>${p.hotel ? "" : esc(p.num) + ". "}${esc(p.name)}</b><small>${esc(p.sub)}${Number.isFinite(p.rating) ? `・★${p.rating.toFixed(1)}` : ""}</small></div>
-          <a class="mx-go" href="${esc(p.nav)}" target="_blank" rel="noopener" aria-label="導航去「${esc(p.name)}」">${icon("map")}</a>
+          <a class="mx-go" href="${esc(p.nav)}" target="_blank" rel="noopener" aria-label="喺 Google 地圖打開「${esc(p.name)}」">${icon("map")}</a>
         </div>`).join("") || `<p class="mx-empty">呢日未有地點座標。</p>`;
       if (map){
         markers.forEach(m => m.remove()); if (line) line.remove();
