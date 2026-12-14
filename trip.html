@@ -2516,6 +2516,31 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .memrow>span{flex:1;min-width:0;}
 .memrow small{display:block;margin-top:2px;font-size:12px;color:var(--ink-faint);}
 .memh{margin-top:22px;}
+/* ---------- 改日期／行程資料 ---------- */
+.datebtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);}
+.tp-stub[data-editdates]{cursor:pointer;}
+.datepair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px;margin:6px 0 10px;}
+.dp-f{flex:1;min-width:0;display:grid;gap:6px;font-size:12.5px;color:var(--ink-soft);}
+.dp-f .input{font-size:16px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:48px;padding-left:10px;padding-right:8px;}
+.dp-arrow{padding-bottom:14px;color:var(--ink-faint);}
+.ds-prev{margin:0 0 14px;font-size:14px;line-height:1.6;color:var(--ink-soft);}
+.ds-prev b{color:var(--ink);}
+.ds-prev .warn{color:var(--warn,#E0533D);}
+#ti-title,#ti-dest,#ti-lat,#ti-lng{font-size:16px;}
+#ti-tags{font-size:16px;}
+.ti-dates{width:100%;justify-content:flex-start;gap:8px;}
+.ti-dates span{margin-left:auto;color:var(--gold);font-weight:700;}
+.ti-adv{margin:6px 0 14px;}
+.ti-adv summary{cursor:pointer;font-size:13px;color:var(--ink-soft);padding:8px 0;}
+.ti-ll{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.nb-sugg{margin-top:12px;}
+.ba-list{display:grid;gap:8px;margin-top:12px;}
+.ba-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);}
+.ba-row>div{flex:1;min-width:0;}
+.ba-row b{display:block;font-size:15px;color:var(--ink);}
+.ba-row small{display:inline-flex;align-items:center;gap:3px;margin-right:8px;font-size:12px;color:var(--ink-faint);}
+.ba-row small .i{width:12px;height:12px;}
+.ba-hand{margin-top:14px;font-size:13px;background:none;border:0;padding:4px 0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
 /* ---------- 象秘書 ---------- */
 .ele-av{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--gold) 16%,var(--surface-2));border:1px solid var(--glass-edge,var(--rule));overflow:hidden;}
 .ele-av.sm{width:30px;height:30px;}
@@ -2873,7 +2898,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-11-5";
+  const BUILD = "2026-12-14-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -3718,6 +3743,7 @@ body{background:
 
   function saveNow(summary, trivial){
     if (!trivial) askNameOnce();
+    if (!trivial) setTimeout(syncTripRow, 1500);
     queueSave(summary, trivial ? "upkeep" : "user");
     if (!trivial) scheduleFlush(600);
     return Promise.resolve();
@@ -6344,7 +6370,7 @@ body{background:
     return `
       <section class="hero tpass">
         ${passRouteHtml(d)}
-        <div class="eyebrow">${esc(m.eyebrow || defaultEyebrow(d))}${secEditBtn("hero")}</div>
+        <div class="eyebrow">${state.readonly ? esc(m.eyebrow || defaultEyebrow(d)) : `<button type="button" class="datebtn" data-editdates aria-label="改日期">${esc(m.eyebrow || defaultEyebrow(d))}</button>`}${secEditBtn("hero")}</div>
         <h1>${esc(m.title || "我嘅行程")}</h1>
         ${countdownChip(d)}
         <div class="hero-meta">
@@ -7442,7 +7468,7 @@ body{background:
         <div class="kicker">
           <span class="dno">Day<span class="dno-n">${day.id.replace('day','')}</span></span>
           <span class="kline"></span>
-          <span class="date">${esc(day.date)}</span>
+          ${state.readonly ? `<span class="date">${esc(day.date)}</span>` : `<button type="button" class="date datebtn" data-editdates aria-label="改日期">${esc(day.date)}</button>`}
           <button class="secedit" id="dayedit" title="改呢日嘅名／簡介／tag" aria-label="改呢日資料">${icon("pencil")}</button>
         </div>
         <h2>${esc(day.title)}</h2>
@@ -7975,6 +8001,109 @@ body{background:
     fetch(`${SUPABASE_URL}/rest/v1/trips?id=eq.${encodeURIComponent(state.tripId)}`, { method: "PATCH",
       headers: Object.assign({ "Content-Type": "application/json" }, sbHeaders()), body: JSON.stringify({ cover_url: url }) })
       .then(r => { if (r.ok) try { localStorage.setItem(k, url); } catch (_){} }).catch(() => {});
+  }
+  // ---------- 改日期 ----------
+  // The dates on their own sheet, with the phone's own calendar: pick the
+  // first and last day, see what that means (「12月24日（四）→ 12月28日（一）・5 日」),
+  // and the days move with them (planDayReconcile).
+  function openDatesSheet(){
+    if (state.readonly) return;
+    const d = state.snapshot, m = d.meta = d.meta || {};
+    const n0 = (d.days || []).length;
+    const prevStart = m.dateStart || "", prevEnd = m.dateEnd || "";
+    openSheet(`<h3>改日期</h3>
+      <p class="sec-sub">揀出發同回程嗰日，每日嘅日期會自動跟住改。</p>
+      <div class="datepair">
+        <label class="dp-f"><span>出發</span><input type="date" class="input" id="ds-start" value="${esc(prevStart)}"></label>
+        <span class="dp-arrow" aria-hidden="true">→</span>
+        <label class="dp-f"><span>回程</span><input type="date" class="input" id="ds-end" value="${esc(prevEnd)}" min="${esc(prevStart)}"></label>
+      </div>
+      <p class="ds-prev" id="ds-prev" role="status"></p>
+      <div class="editor-tools"><button type="button" class="btn" data-close>取消</button><button type="button" class="btn primary" id="ds-go">改日期</button></div>`, sh => {
+      const a = sh.querySelector("#ds-start"), b = sh.querySelector("#ds-end"), prev = sh.querySelector("#ds-prev"), go = sh.querySelector("#ds-go");
+      const paint = () => {
+        b.min = a.value || "";
+        const n = isoSpan(a.value, b.value);
+        if (!n){ prev.innerHTML = `<span class="warn">${a.value && b.value ? "回程唔可以早過出發" : "揀齊兩日"}</span>`; go.disabled = true; return; }
+        go.disabled = a.value === prevStart && b.value === prevEnd;
+        const diff = n - n0;
+        prev.innerHTML = `<b>${esc(isoDayLabel(a.value))} → ${esc(isoDayLabel(b.value))}・${n} 日</b>${
+          diff > 0 ? `<br>會加 ${diff} 日空白行程` : diff < 0 ? `<br>會少 ${-diff} 日（多出嚟嗰幾日嘅地點會搬去清單，唔會唔見）` : ""}`;
+      };
+      // a new first day keeps the trip as long as it was
+      a.addEventListener("change", () => { if (isValidIso(a.value) && n0) b.value = isoAddDays(a.value, n0 - 1); paint(); });
+      b.addEventListener("change", paint);
+      paint();
+      go.addEventListener("click", async () => {
+        const plan = planDayReconcile(d, a.value, b.value);
+        if (!plan.ok){ flash("日期改唔到：" + plan.error); return; }
+        closeLayer();
+        // nothing lost, nothing added, nothing newly shut: just do it
+        if (!plan.added.length && !plan.dropped.length && !plan.closureFlips.length && !plan.seasonShift){
+          const res = applyDayReconcile(d, plan);
+          render(); await saveNow(res.summary);
+          flash(`日期改咗做 ${isoDayLabel(plan.newStart)} → ${isoDayLabel(plan.newEnd)}`);
+          return;
+        }
+        openDateReconcileSheet(d, plan, prevStart, prevEnd);
+      });
+    });
+  }
+  // The trip's name and where it goes: two boxes. Where it goes is looked up,
+  // so nobody types a latitude; the rest sits under 進階.
+  function openTripInfoSheet(){
+    if (state.readonly) return;
+    const d = state.snapshot, m = d.meta = d.meta || {};
+    const where = m.destinationLocal || "";
+    const located = Number.isFinite(m.lat) && Number.isFinite(m.lng);
+    openSheet(`<h3>行程資料</h3>
+      <div class="field"><label for="ti-title">行程名</label><input class="input" id="ti-title" value="${esc(m.title || "")}" placeholder="例如：東京 5 日遊"></div>
+      <div class="field"><label for="ti-dest">目的地</label><input class="input" id="ti-dest" value="${esc(where)}" placeholder="例如：東京、Tokyo、서울">
+        <p class="fieldhint" id="ti-geo">${located ? `已經定咗位置（天氣同搵地點會用）` : `打個地方名，儲存嗰陣會自動搵位置`}</p></div>
+      <div class="field"><label>日期</label><button type="button" class="btn ti-dates" id="ti-dates">${icon("clock")}${esc(m.dateStart && m.dateEnd ? `${isoDayLabel(m.dateStart)} → ${isoDayLabel(m.dateEnd)}` : "未揀日期")}<span>改日期</span></button></div>
+      <details class="ti-adv"><summary>進階</summary>
+        <div class="field"><label for="ti-tags">標籤（一行一個）</label><textarea class="textarea" id="ti-tags" rows="3">${esc((m.hotelTags || []).join("\n"))}</textarea></div>
+        <div class="field"><label for="ti-lat">緯度、經度</label><div class="ti-ll"><input class="input" id="ti-lat" inputmode="decimal" value="${m.lat != null ? esc(String(m.lat)) : ""}"><input class="input" id="ti-lng" inputmode="decimal" value="${m.lng != null ? esc(String(m.lng)) : ""}"></div>
+          <p class="fieldhint">通常唔使改，改目的地會自動搵。</p></div>
+      </details>
+      <div class="editor-tools"><button type="button" class="btn" data-close>取消</button><button type="button" class="btn primary" id="ti-go">儲存</button></div>`, sh => {
+      sh.querySelector("#ti-dates").addEventListener("click", () => { closeLayer(); openDatesSheet(); });
+      sh.querySelector("#ti-go").addEventListener("click", async () => {
+        const go = sh.querySelector("#ti-go"), geo = sh.querySelector("#ti-geo");
+        const title = sh.querySelector("#ti-title").value.trim(), dest = sh.querySelector("#ti-dest").value.trim();
+        let lat = parseFloat(sh.querySelector("#ti-lat").value), lng = parseFloat(sh.querySelector("#ti-lng").value);
+        // a new place: find where it is
+        if (dest && dest !== where){
+          go.disabled = true; geo.textContent = "搵緊位置…";
+          const r = await withTimeout(callAi({ action: "place-search", query: dest }), 15000, null).catch(() => null);
+          const p = r && (r.places || [])[0];
+          if (p && Number.isFinite(p.lat)){ lat = p.lat; lng = p.lng; }
+          else geo.textContent = "搵唔到呢個地方嘅位置，天氣可能用唔到；照樣儲存。";
+        }
+        m.title = title; m.destinationLocal = dest;
+        m.hotelTags = sh.querySelector("#ti-tags").value.split("\n").map(x => x.trim()).filter(Boolean);
+        m.lat = Number.isFinite(lat) ? lat : null; m.lng = Number.isFinite(lng) ? lng : null;
+        closeLayer(); render();
+        await saveNow("改咗行程名同目的地");
+      });
+    });
+  }
+  // The home page lists trips from their own row (name and dates); keep it
+  // in step with the trip, which used to change only inside.
+  function syncTripRow(){
+    if (state.readonly || state.offline || !state.tripId || !state.snapshot) return;
+    const m = state.snapshot.meta || {}, row = {};
+    if (plain(m.title)) row.name = plain(m.title).slice(0, 80);
+    if (isValidIso(m.dateStart) && isValidIso(m.dateEnd)){ row.date_start = m.dateStart; row.date_end = m.dateEnd; }
+    if (m.destinationLocal) row.destination_local = String(m.destinationLocal).slice(0, 80);
+    if (Number.isFinite(m.lat) && Number.isFinite(m.lng)){ row.lat = m.lat; row.lng = m.lng; }
+    if (!Object.keys(row).length) return;
+    const k = "trip_row_" + state.tripId, want = JSON.stringify(row);
+    let had = ""; try { had = localStorage.getItem(k) || ""; } catch (_){}
+    if (had === want) return;
+    fetch(`${SUPABASE_URL}/rest/v1/trips?id=eq.${encodeURIComponent(state.tripId)}`, { method: "PATCH",
+      headers: Object.assign({ "Content-Type": "application/json" }, sbHeaders()), body: want })
+      .then(r => { if (r.ok) try { localStorage.setItem(k, want); } catch (_){} }).catch(() => {});
   }
   // ---------- 「放第二個位會順路啲」 ----------
   // After a place is added by hand: if another day or gap is clearly less
@@ -10319,7 +10448,7 @@ body{background:
     }
     const cells = cell("出發", m.dateStart) + cell("回程", m.dateEnd) + (n ? `<div class="tp-cell"><span class="tp-lbl">行程</span><b>${n}</b><small>日</small></div>` : "");
     if (!cells) return "";
-    return `<div class="tp-stub">${cells}${status ? `<span class="tp-status ${cls}">${esc(status)}</span>` : ""}</div>`;
+    return `<div class="tp-stub"${state.readonly ? "" : ` data-editdates role="button" tabindex="0" aria-label="改日期"`}>${cells}${status ? `<span class="tp-status ${cls}">${esc(status)}</span>` : ""}</div>`;
   }
   function defaultEyebrow(snap){
     const m = (snap && snap.meta) || {};
@@ -10512,55 +10641,7 @@ body{background:
       });
     },
 
-    hero: () => {
-      const d = state.snapshot;
-      const m = d.meta = d.meta || {};
-      openEditSheet("首頁大標題", "最頂嗰段，同AI用嚟搵地點／check天氣嘅目的地資料——呢頁重用去第二個trip嘅時候，淨係要改呢度，唔使改code。", [
-        { key:"eyebrow", type:"text", label:"日期細字", value: m.eyebrow || defaultEyebrow(d) },
-        { key:"title", type:"text", label:"標題", value: m.title || "" },
-        { key:"facts", type:"lines", rows:3, label:"標題下面嘅小字", hint:"一行一項，會用「·」分隔顯示。",
-          value: (m.facts && m.facts.length ? m.facts : defaultFacts(d)).join("\n") },
-        { key:"hotelTags", type:"lines", rows:3, label:"標籤", hint:"一行一個。",
-          value: (m.hotelTags || []).join("\n") },
-        { key:"destinationLocal", type:"text", label:"目的地本地語言名（搜尋地點/計交通用）",
-          hint:"用當地語言／文字寫，Google 搵地點同計交通會準好多。留空即係搵地點唔加地區提示。",
-          value: m.destinationLocal || "" },
-        { key:"lat", type:"text", label:"目的地緯度（check實時天氣用）", value: m.lat != null ? String(m.lat) : "" },
-        { key:"lng", type:"text", label:"目的地經度（check實時天氣用）", value: m.lng != null ? String(m.lng) : "" },
-        { key:"dateStart", type:"text", label:"行程開始日期", hint:"格式 YYYY-MM-DD，例如 2026-10-23。",
-          value: m.dateStart || "" },
-        { key:"dateEnd", type:"text", label:"行程結束日期", hint:"格式 YYYY-MM-DD。",
-          value: m.dateEnd || "" },
-      ], async out => {
-        const prevStart = m.dateStart, prevEnd = m.dateEnd;
-        m.eyebrow = out.eyebrow; m.title = out.title;
-        m.facts = out.facts; m.hotelTags = out.hotelTags;
-        m.destinationLocal = out.destinationLocal || "";
-        const lat = parseFloat(out.lat), lng = parseFloat(out.lng);
-        m.lat = Number.isFinite(lat) ? lat : null;
-        m.lng = Number.isFinite(lng) ? lng : null;
-
-        const nextStart = (out.dateStart || "").trim(), nextEnd = (out.dateEnd || "").trim();
-        const datesChanged = nextStart !== prevStart || nextEnd !== prevEnd;
-        if (!datesChanged){
-          render();
-          await saveNow("改咗首頁標題同目的地資料");
-          return;
-        }
-        // Dates moved: the day list has to move with them, and that can cost
-        // the user content, so it gets its own confirm step. Everything else
-        // they just typed is already applied and kept either way.
-        const plan = planDayReconcile(d, nextStart, nextEnd);
-        if (!plan.ok){
-          m.dateStart = prevStart; m.dateEnd = prevEnd;
-          render();
-          await saveNow("改咗首頁標題同目的地資料");
-          flash("日期改唔到：" + plan.error);
-          return;
-        }
-        openDateReconcileSheet(d, plan, prevStart, prevEnd);
-      });
-    },
+    hero: () => openTripInfoSheet(),
 
     acc: () => openStaysSheet(),
 
@@ -12387,6 +12468,37 @@ body{background:
   // ==================================================================
   // RENDER + WIRING — bookmark boards
   // ==================================================================
+  function openBoardAddSheet(board, byHand){
+    openSheet(`<h3>加地點落「${esc(board.name)}」</h3>
+      <div class="askrow"><input class="input" id="ba-q" style="font-size:16px" placeholder="打地方名，例如：一蘭拉麵" enterkeyhint="search"><button type="button" class="btn primary" id="ba-go">搵</button></div>
+      <div id="ba-out"></div>
+      <button type="button" class="linkbtn ba-hand" id="ba-hand">搵唔到？自己填</button>`, sh => {
+      const q = sh.querySelector("#ba-q"), out = sh.querySelector("#ba-out");
+      const search = async () => {
+        const v = q.value.trim(); if (!v){ q.focus(); return; }
+        out.innerHTML = loaderHtml("搵緊…", true);
+        const r = await withTimeout(callAi({ action: "place-search", query: v }), 20000, null).catch(() => null);
+        const list = ((r && r.places) || []).filter(x => x.placeId).slice(0, 6);
+        if (!list.length){ out.innerHTML = `<p class="hint">搵唔到「${esc(v)}」，試吓用當地語言或者再寫清楚啲。</p>`; return; }
+        out.innerHTML = `<div class="ba-list">${list.map((x, i) => `<div class="ba-row"><div><b>${esc(x.name)}</b>${Number.isFinite(x.rating) ? `<small>${icon("star")}${x.rating.toFixed(1)}${x.ratingCount ? `（${Number(x.ratingCount).toLocaleString("en-US")}）` : ""}</small>` : ""}${x.address ? `<small>${esc(x.address)}</small>` : ""}</div><button type="button" class="btn" data-baadd="${i}">${icon("plus")}加</button></div>`).join("")}</div>`;
+        out.querySelectorAll("[data-baadd]").forEach(b => b.addEventListener("click", async () => {
+          const x = list[+b.dataset.baadd];
+          const st = Object.assign(blankBoardItem(), { title: x.name, placeId: x.placeId, lat: x.lat, lng: x.lng,
+            mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name)}&query_place_id=${encodeURIComponent(x.placeId)}` });
+          if (Number.isFinite(x.rating)){ st.rating = x.rating; st.ratingCount = x.ratingCount; }
+          board.items.push(st);
+          b.disabled = true; b.innerHTML = `${icon("check")}加咗`;
+          render();
+          await saveNow(`加咗「${x.name}」落「${board.name}」`);
+          enrichStop(st).then(() => render()).catch(() => {});
+        }));
+      };
+      sh.querySelector("#ba-go").addEventListener("click", search);
+      q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); search(); } });
+      sh.querySelector("#ba-hand").addEventListener("click", () => { closeLayer(); byHand(); });
+      setTimeout(() => q.focus(), 50);
+    });
+  }
   function boardHtml(board){
     const renaming = state.renamingBoard === board.id;
     return `
@@ -12601,7 +12713,9 @@ body{background:
     }
 
     const addBtn = $("#addboarditem");
-    if (addBtn) addBtn.addEventListener("click", async () => {
+    // adding to a list is a search, like 加地點 on a day: type a name, pick
+    // the real place; filling in a blank card by hand is the last resort
+    if (addBtn) addBtn.addEventListener("click", () => openBoardAddSheet(board, async () => {
       board.items.push(blankBoardItem());
       const idx = board.items.length - 1;
       state.open.clear(); state.expanded.clear();
@@ -12610,7 +12724,7 @@ body{background:
       const titleInp = document.querySelector('[data-boardeditor] [data-bf="title"]');
       if (titleInp){ titleInp.focus(); titleInp.scrollIntoView({ block:"center", behavior:"smooth" }); }
       await saveNow(`加咗一個新地點落「${board.name}」`);
-    });
+    }));
 
     const delBtn = $("#delboard");
     if (delBtn) delBtn.addEventListener("click", async () => {
@@ -14688,6 +14802,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
     });
   }
   $("#btn-ai").addEventListener("click", () => openAiSheet());
+  // any date on the page: change the trip's dates
+  document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-editdates]"); if (t && !state.readonly){ e.preventDefault(); openDatesSheet(); } });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".tp-stub[data-editdates]")){ e.preventDefault(); openDatesSheet(); } });
 
   // ---------- 建議卡 ----------
   // An answer is a line or two that answers, then several pieces of advice
@@ -16479,6 +16596,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     openSheet(`<h3>全部功能</h3>
       ${group("行程", [
         state.readonly ? "" : it("add", "plus", "加地點"),
+        state.readonly ? "" : it("dates", "clock", "改日期"), state.readonly ? "" : it("tripinfo", "pencil", "行程名／目的地"),
         it("stays", "bed", "酒店／比較"), it("flight", "plane", "航班"), it("map", "map", "全程地圖")].filter(Boolean))}
       ${group("出發前", [it("prep", "check", "清單同天氣"), it("boards", "list", "心水清單"), it("offline", "down", "準備離線")])}
       ${group("旅程中", [it("money", "list", "夾錢"), it("picks", "star", "AI 推介過嘅"), it("notes", "note", "問過啲咩"),
@@ -16494,6 +16612,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
         else if (["flight", "map", "prep", "money", "hyaku"].includes(k)) goFold(k);
         else if (k === "boards"){ closeLayer(); openBoardsSheet(); }
         else if (k === "memory"){ closeLayer(); openMemorySheet(); }
+        else if (k === "dates"){ closeLayer(); openDatesSheet(); }
+        else if (k === "tripinfo"){ closeLayer(); openTripInfoSheet(); }
         else if (k === "offline"){ closeLayer(); openOfflineSheet(); }
         else if (k === "history"){ closeLayer(); $("#btn-history").click(); }
         else if (k === "text"){ closeLayer(); openEasySheet(); }
@@ -16542,18 +16662,35 @@ ${stayBlock}${dayBlocks}${secBlocks}
         render();
       }));
       const nb = sheet.querySelector("[data-newboard-sheet]");
-      if (nb) nb.addEventListener("click", async () => {
+      if (nb) nb.addEventListener("click", () => { closeLayer(); openNewBoardSheet(); });
+    });
+  }
+  // A new list starts with its name: typed, or one of the usual ones.
+  function openNewBoardSheet(){
+    const SUGG = ["想食嘅", "後備景點", "手信", "落雨去", "夜晚去"];
+    openSheet(`<h3>開新清單</h3>
+      <p class="sec-sub">未定邊日去嘅地方先放清單，之後可以一撳搬入某一日。</p>
+      <div class="askrow"><input class="input" id="nb-name" style="font-size:16px" maxlength="30" placeholder="清單名，例如：想食嘅" enterkeyhint="done"><button type="button" class="btn primary" id="nb-go">開</button></div>
+      <div class="adv-chips nb-sugg">${SUGG.map(x => `<button type="button" class="pfchip" data-nbname="${esc(x)}">${esc(x)}</button>`).join("")}</div>`, sheet => {
+      const inp = sheet.querySelector("#nb-name");
+      const make = async name => {
+        name = plain(name).slice(0, 30);
+        if (!name){ inp.focus(); return; }
         state.snapshot.boards = state.snapshot.boards || [];
-        const b = newBoard(`清單 ${state.snapshot.boards.length + 1}`);
+        const b = newBoard(name);
         state.snapshot.boards.push(b);
         state.view = b.id;
         state.open.clear(); state.expanded.clear();
-        state.renamingBoard = b.id;
         closeLayer();
         window.scrollTo({ top: 0, behavior: "auto" });
         render();
+        flash(`開咗「${b.name}」：撳「加地點」放啲地方入嚟`);
         await saveNow(`加咗個新清單「${b.name}」`);
-      });
+      };
+      sheet.querySelector("#nb-go").addEventListener("click", () => make(inp.value));
+      inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); make(inp.value); } });
+      sheet.querySelectorAll("[data-nbname]").forEach(c => c.addEventListener("click", () => make(c.dataset.nbname)));
+      setTimeout(() => inp.focus(), 50);
     });
   }
 
@@ -17837,6 +17974,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     saver.lastVersionId = row.id;
     undoButton();                        // a 上一步 kept from before a reload
     setTimeout(syncCover, 4000);
+    setTimeout(syncTripRow, 2500);
     setTimeout(syncTripOwner, 1200);
     const back = readPlace();
     const resumeY = (back && back.trip === tripId) ? back.y : 0;
