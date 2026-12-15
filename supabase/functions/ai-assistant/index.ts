@@ -301,8 +301,22 @@ function nextQuotaReset(): number {
   if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1);
   return d.getTime();
 }
-const markBusy = (i: number, err: string) =>
+// a key whose prepaid credit has run out (402) stays out of the way for an
+// hour, so every question doesn't wait on it again
+const keyDeadUntil = new Map<number, number>();
+const keyDead = (i: number) => (keyDeadUntil.get(i) || 0) > Date.now();
+// remembered across cold starts in place_cache, read once per instance
+let keyDeadLoaded: Promise<void> | null = null;
+const loadKeyDead = () => keyDeadLoaded ||= cacheGet("gemini-key-dead", 1).then((d: any) => {
+  for (const [i, until] of Object.entries(d || {})) if (Number(until) > Date.now()) keyDeadUntil.set(Number(i), Number(until));
+}).catch(() => {});
+const markBusy = (i: number, err: string) => {
+  if (/\b402\b|prepayment credits/i.test(err)){
+    keyDeadUntil.set(i, Date.now() + 3600 * 1000);
+    cachePut("gemini-key-dead", Object.fromEntries(keyDeadUntil));
+  }
   keyBusyUntil.set(i, /\b429\b|quota|RESOURCE_EXHAUSTED/i.test(err) && i !== PAID_KEY_INDEX ? nextQuotaReset() : Date.now() + 10 * 60 * 1000);
+};
 // One answer, within a time budget: the main model on each key (another key
 // helps when one key's quota is used up), and when the model itself is busy,
 // the fallback models in turn. Every try is cut off at timeoutMs and none
@@ -318,13 +332,19 @@ async function callGemini(apiKeys: string[], prompt: string,
   // for a while: "high demand" turned out to be per key (one key timing out
   // while the other answered every model in seconds), so the next key is
   // always worth trying, and the good one is tried first next time.
-  const order = apiKeys.map((k, i) => ({ k, i })).sort((a, b) => keyRank(a.i) - keyRank(b.i));
+  await loadKeyDead();
+  const all = apiKeys.map((k, i) => ({ k, i })).sort((a, b) => keyRank(a.i) - keyRank(b.i));
+  // keys with no credit left are skipped (unless that leaves none)
+  const order = all.filter(x => !keyDead(x.i)).length ? all.filter(x => !keyDead(x.i)) : all;
   for (const [mi, model] of models.entries()) {
     for (const { k: apiKey, i } of order) {
       if (o.deadline! - Date.now() < 4000) throw firstErr || lastErr;
+      // found to have no credit on an earlier model of this same question
+      if (keyDead(i) && order.some(x => !keyDead(x.i))) continue;
       try {
         // the free key only gets a short try; the paid one the full time
-        const tryMs = i === PAID_KEY_INDEX || apiKeys.length < 2 ? o.timeoutMs : Math.min(o.timeoutMs || Infinity, o.search ? FREE_SEARCH_TRY_MS : FREE_TRY_MS);
+        // (with no paid key to hand over to, the free one gets the full time)
+        const tryMs = i === PAID_KEY_INDEX || order.filter(x => !keyDead(x.i)).length < 2 ? o.timeoutMs : Math.min(o.timeoutMs || Infinity, o.search ? FREE_SEARCH_TRY_MS : FREE_TRY_MS);
         const out = await callGeminiOnce(apiKey, prompt, { ...o, timeoutMs: tryMs, model, label: `${mi ? "fallback " : ""}key ${i + 1}/${apiKeys.length}` });
         keyBusyUntil.delete(i);
         return out;
