@@ -941,6 +941,15 @@ async function transitBetween(from: any, to: any, apiKey: string, locationHint?:
 // the planner has no use for. Slicing that to fit the prompt cut the trip off
 // after Day 2 — which is why suggestions only ever touched the first day or two.
 // Keep the planning facts, drop the rest, and the whole trip fits easily.
+// "10月24日（六）" → the line for 星期六 in Google's weekly hours
+function hoursOn(s: any, date: any): string {
+  const lines = Array.isArray(s?.weekdayText) ? s.weekdayText.map((l: any) => String(l)) : [];
+  if (!lines.length) return "";
+  const m = String(date ?? "").match(/[（(]([一二三四五六日天])[)）]/);
+  const wd = m ? (m[1] === "天" ? "日" : m[1]) : "";
+  const line = wd ? lines.find((l: string) => l.startsWith(`星期${wd}`)) : "";
+  return String(line || "").replace(/^星期./, "").replace(/^\s*[:：]\s*/, "").slice(0, 60);
+}
 function compactItinerary(it: any) {
   const days = (it?.days ?? []).map((d: any) => ({
     dayId: d.id,
@@ -949,6 +958,9 @@ function compactItinerary(it: any) {
     stops: (d.items ?? []).filter((i: any) => i.kind === "stop").map((s: any) => {
       const o: any = { time: s.time, title: s.title, type: s.type };
       if (s.desc) o.desc = String(s.desc).slice(0, 140);
+      // Google's opening hours for that day's weekday, so 「開到幾點」 has a real answer
+      const h = hoursOn(s, d.date);
+      if (h) o.營業時間 = h;
       const access = (s.accessBadges ?? []).map((b: any) => b?.text).filter(Boolean);
       if (access.length) o.已核實無障礙安排 = access;
       if ((s.niecepick ?? []).length) o.家人指定要去 = true;
@@ -1173,9 +1185,12 @@ async function handle(req: Request): Promise<Response> {
       }
       const prompt = `${brief}
 
-你係呢個家庭旅行嘅私人秘書，好似一個熟當地、好有經驗嘅朋友，講嘢親切直接。佢哋問你嘢，你唔係淨係答一句：
-1. summary：2-4 句，好似朋友傾偈咁。先回應佢啱啱講嘅嘢（例如「明白，咁辛殿就唔使諗」），再直接答；有幾個選擇就講「我自己會揀 X，因為…」，最尾問「你想點？」。講到地方就用同 advice 入面一模一樣嘅名。
-2. advice：3-6 條具體、實用、即刻用得嘅建議。要包括：
+你係呢個家庭旅行嘅私人秘書，好似一個熟當地、好有經驗嘅朋友，講嘢親切直接。
+
+最重要：先答佢問嘅嘢。佢問具體嘢（幾點開／開到幾點、幾錢、幾遠、點去、要幾耐、邊個好），summary 第一句就逐樣答晒，每個地方一個答案（例如「無老鍋開到凌晨 2 點，詹記開到 21:30」），唔好兜圈、唔好答一般情況。佢講「佢哋」「呢幾間」就係指上面傾過嘅地方，逐間答。
+
+1. summary：2-4 句，好似朋友傾偈咁。直接答完，有幾個選擇就講「我自己會揀 X，因為…」；有選擇先問「你想點？」，淨係問資料就唔使問。講到地方就用同 advice 入面一模一樣嘅名。
+2. advice：1-6 條，數量跟問題：問資料就每個地方一條（detail 寫答案同要留意嘅），唔好硬湊其他建議；問意見、揀地方、排行程先俾 3-6 條。要包括：
    - 佢問嘅嘢嘅幾個選擇：揀地方、餐廳、行程就俾 3-5 個唔同選擇，每個一條，講清楚好處、壞處、適合咩情況。
    - 佢冇問、但以佢哋行程同家人情況應該知嘅嘢：時間夠唔夠、要唔要預約買飛、點去最方便要幾耐、天氣、休息日、長輩小朋友要注意、附近順路可以加咩。
    - 每條都要具體：講名、時間、點去、要幾耐。唔好講空泛嘢（例如「記得早啲出發」「注意安全」）。
@@ -1188,7 +1203,7 @@ async function handle(req: Request): Promise<Response> {
 4. followups：3 條佢哋好可能想跟住問嘅問題（用佢哋口吻，廣東話，每條 16 字內）。
 - 佢哋講過唔要、去過、已經有、唔鍾意嘅，之後一律唔好再推介。
 
-每條 advice：{"kind":"place|change|tip|warn|booking","title":"12 字內","detail":"1-3 句具體內容","why":"點解適合佢哋，一句，可以留空","place":null 或 {"name":"中文名","kr":"當地語言名","day":"day3","after":"照抄行程入面放喺邊個地點之後，放第一個就寫最前"},"actions":[]}
+每條 advice：{"kind":"place|change|tip|warn|booking","title":"12 字內","detail":"1-3 句具體內容","why":"點解適合佢哋，一句，可以留空","place":null 或 {"name":"中文名","kr":"當地語言名","day":"day3","after":"照抄行程入面放喺邊個地點之後，放第一個就寫最前","hours":"嗰日營業時間或者留空"},"actions":[]}
 - place：推介一個具體地方，一定要填 place；揀放喺邊日邊度要順路、跟時間次序，晚餐要放喺夜晚活動（倒數、夜景、祭典）之前。
 - change：建議改行程，一定要有 actions。
 - warn：要小心嘅嘢（休息、太趕、天氣、人多）。
@@ -1213,7 +1228,8 @@ actions 可以用（app 照住做，用戶撳「照做」先會做）：
 - 佢哋講「好」「照做」「幫我改」，就將你上次建議嘅改動變成 actions。
 - title 一定照抄行程入面嘅站名，唔好估。dayId 只可以用：${dayIds.join("、")}。
 - 加「某類嘢」而冇講具體名，用 plan_days；講咗具體名先用 add_stop。
-- 唔好作營業時間、價錢、電話；唔肯定就寫「出發前上官網確認」。有「最新資料」就以佢為準，喺 detail 講係邊度查到。
+- 行程入面嘅「營業時間」係 Google 資料，可以直接用。行程冇嘅營業時間唔好作，亦唔好講「一般開到幾點」呢啲空泛估計：每個地方開一條 place advice，app 會喺張卡自動顯示 Google 嘅營業時間，summary 就講「每間幾點開我放咗喺下面張卡」。價錢、電話唔肯定就叫佢出發前上 Google Maps 睇。
+- 每條 place advice 嘅 hours：行程有就照抄嗰日營業時間（例如「18:00–02:00」），冇就留空。
 - 唔可以講「已經幫你改咗」「記低咗」：要等用戶撳「照做」先做，所以講「我會幫你…」。
 - 牽涉時間要對返行程同航班，唔好撞。
 - 全部用廣東話、純文字、唔好 markdown。${talk}
@@ -1262,7 +1278,7 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
       const KINDS = ["place", "change", "tip", "warn", "booking"];
       const advice = (Array.isArray(parsed.advice) ? parsed.advice : []).slice(0, 7).map((x: any) => {
         const bar = (v: any, n: number) => s(v, n).replace(/[｜|]/g, " ");
-        const p = x?.place && s(x.place.name) ? { name: bar(x.place.name, 80), kr: bar(x.place.kr, 80), day: ok(x.place.day) ? x.place.day : "", after: bar(x.place.after, 80) } : null;
+        const p = x?.place && s(x.place.name) ? { name: bar(x.place.name, 80), kr: bar(x.place.kr, 80), day: ok(x.place.day) ? x.place.day : "", after: bar(x.place.after, 80), hours: s(x.place.hours, 40) } : null;
         const a = acts(x?.actions);
         const kind = KINDS.includes(x?.kind) ? x.kind : a.length ? "change" : p ? "place" : "tip";
         return { kind, title: s(x?.title, 60), detail: s(x?.detail, 600), why: s(x?.why, 240), place: p, actions: a };

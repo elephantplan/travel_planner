@@ -1797,6 +1797,7 @@ body.readonly .sechide{display:none;}
 .ai-turn .qa-a .aibusy-note{display:none;}
 .ai-turn .qa-a .qa-rec{margin:8px 0;}
 .ai-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.ai-foot:has(#ai-new[hidden]) #go-notes{flex:0 1 auto;}
 .ai-foot .btn{flex:1 1 auto;justify-content:center;}
 .qa-sg.qa-rec{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:6px 0;padding:10px 12px;border-radius:12px;
   background:color-mix(in srgb,var(--gold) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 25%,var(--rule));white-space:normal;}
@@ -2037,8 +2038,11 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 .aitile{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;min-height:38px;}
 .aitile svg{width:15px;height:15px;color:var(--gold);flex:none;}
 .aitile b{font-size:13px;font-weight:600;line-height:1.3;}
-.ask-top{position:sticky;bottom:0;z-index:3;margin:10px -4px 0;padding:10px 4px calc(6px + env(safe-area-inset-bottom));
-  background:linear-gradient(to top,var(--paper) 80%,transparent);}
+/* pinned to the very bottom of the sheet, under its padding, so nothing
+   scrolls past underneath it */
+.ask-top{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;
+  margin:12px -18px calc(-24px - env(safe-area-inset-bottom));padding:10px 18px calc(12px + env(safe-area-inset-bottom));
+  background:var(--paper);border-top:1px solid var(--rule);}
 .ask-top .input{min-height:48px;font-size:16px;}
 .aitile:active{transform:scale(.98);}
 .aitile[data-hub]{border-color:var(--gold);}
@@ -2515,6 +2519,11 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .adv-kr{margin:4px 0 0 36px;font-size:12px;color:var(--ink-faint);}
 .adv-d{margin:6px 0 0 36px;font-size:14px;line-height:1.65;color:var(--ink-soft);}
 .adv-w{margin:4px 0 0 36px;font-size:12.5px;line-height:1.55;color:var(--ink-faint);}
+.adv-hrs{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0 36px;font-size:13px;font-weight:600;color:var(--ink);}
+.adv-hrs span{display:inline-flex;align-items:center;gap:4px;}
+.adv-hrs svg{width:14px;height:14px;color:var(--gold);flex:none;}
+.adv-hrs.shut{color:var(--danger);} .adv-hrs.shut svg{color:var(--danger);}
+.adv-hrs .adv-hrs-wait{color:var(--ink-faint);font-weight:500;}
 .adv-rec{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0 36px;}
 .adv-plan:empty{display:none;}
 .adv-plan{margin:8px 0 0 36px;}
@@ -2662,6 +2671,9 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .secpill-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--ink-faint);display:grid;place-items:center;cursor:pointer;}
 .secpill-x .i{width:15px;height:15px;}
 .secbrief{margin:4px 0 14px;padding:14px;border-radius:20px;background:var(--glass,var(--surface));border:1px solid var(--glass-edge,var(--rule));}
+/* the cards inside the brief are rows of it, not boxes in a box */
+.secbrief .adv{background:none;border:0;border-top:1px solid var(--rule);border-radius:0;box-shadow:none;padding:12px 0 4px;}
+.secbrief .adv-list{gap:0;}
 .secb-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
 .secb-who{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;color:var(--gold);}
 .secb-who .i{width:15px;height:15px;}
@@ -2971,7 +2983,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-15-2";
+  const BUILD = "2026-12-15-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -14935,14 +14947,13 @@ ${stayBlock}${dayBlocks}${secBlocks}
       </div>` : ""}
       <div class="ai-out" id="ai-out"></div>
       <div class="ai-chat" id="ai-chat"></div>
-      <div class="askrow ask-top">
-        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
-        <button class="btn primary" data-ai="ask">問</button>
-      </div>
-
       <div class="ai-foot">
         <button class="btn" id="ai-new" hidden>${icon("plus")}新對話</button>
         <button class="btn" id="go-notes">睇返問過啲咩</button>
+      </div>
+      <div class="askrow ask-top">
+        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
+        <button class="btn primary" data-ai="ask">問</button>
       </div>
     `, layer => {
       const out = layer.querySelector("#ai-out");
@@ -15214,6 +15225,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       return `<div class="adv adv-${esc(x.kind)}" data-adv="${k}">
         <div class="adv-h"><span class="adv-ic">${icon(ADV_IC[x.kind] || "sparkle")}</span><b>${esc(x.title || ADV_TAG[x.kind] || "")}</b><span class="adv-tag">${ADV_TAG[x.kind] || ""}</span></div>
         ${x.place && x.place.kr && x.place.kr !== x.place.name ? `<p class="adv-kr">${esc(x.place.kr)}</p>` : ""}
+        ${x.place ? advHoursHtml(x, k) : ""}
         ${x.detail ? `<p class="adv-d">${mdLine(x.detail)}</p>` : ""}
         ${x.why ? `<p class="adv-w">${esc(x.why)}</p>` : ""}
         ${tool}<div class="adv-plan"></div>
@@ -15247,6 +15259,63 @@ ${stayBlock}${dayBlocks}${secBlocks}
       ${choices || `${r.clarify && r.clarify.q ? `<div class="adv-clar"><p>${esc(r.clarify.q)}</p>${chips(r.clarify.options || [])}</div>` : ""}
       ${r.followups && r.followups.length ? `<div class="adv-fu"><p class="adv-fu-h">你可能想問</p>${chips(r.followups)}</div>` : ""}`}`;
   }
+  // When a suggested place is open, and (if it is on the trip already) when
+  // you are going: from the stop's own Google hours, else looked up on
+  // Google for the card (see fillAdvHours), else what the AI said.
+  function advStop(x){
+    const day = findInItinerary(state.snapshot, { title: x.place.name, kr: x.place.kr || "" });
+    if (!day) return null;
+    const ts = [loose(x.place.name), loose(x.place.kr)].filter(Boolean);
+    const st = (day.items || []).find(i => i.kind === "stop" && [loose(i.title), loose(i.kr)].filter(Boolean).some(t => ts.includes(t)));
+    return st ? { day, st } : null;
+  }
+  function hoursLineFor(weekdayText, day){
+    const wd = day ? weekdayCharOfDate(day.date) : "日一二三四五六"[new Date().getDay()];
+    const line = wd && (weekdayText || []).find(l => String(l).startsWith(`星期${wd}`));
+    if (!line) return "";
+    const h = String(line).replace(/^星期./, "").replace(/^\s*[:：]\s*/, "").replace(/\s*[–-]\s*/g, "–").trim();
+    return /休息|公休|closed/i.test(h) ? "休息" : h;
+  }
+  function advHoursHtml(x, k){
+    const hit = advStop(x);
+    const day = hit ? hit.day : x.place.day ? dayById(x.place.day) : null;
+    const when = day ? `D${day.id.replace("day", "")}（${weekdayCharOfDate(day.date) || ""}）` : "今日";
+    const go = hit && plain(hit.st.time) ? `<span class="adv-go">${icon("pin")}${esc(when)} ${esc(plain(hit.st.time))} 去</span>` : "";
+    const h = hit && Array.isArray(hit.st.weekdayText) ? hoursLineFor(hit.st.weekdayText, hit.day)
+      : x.place.hoursText || x.place.hours || "";
+    // with 「D1（五）約 19:00 去」 already there, the hours need not say the day again
+    const pre = go ? "" : when;
+    const label = h ? (h === "休息" ? `${when}休息` : `${pre}營業 ${h}`) : "";
+    const need = !h && !state.readonly && !x.place.noHours;
+    if (!label && !go && !need) return "";
+    return `<p class="adv-hrs${h === "休息" ? " shut" : ""}" data-advhrs="${k}"${need ? " data-need" : ""}>${go}${label ? `<span>${icon("clock")}${esc(label)}</span>` : need ? `<span class="adv-hrs-wait">${icon("clock")}查緊營業時間…</span>` : ""}</p>`;
+  }
+  const advHoursCache = new Map();
+  async function fillAdvHours(el, t, persist){
+    const jobs = t.r.advice.map((x, k) => [x, k]).filter(([x, k]) => x.place && el.querySelector(`[data-advhrs="${k}"][data-need]`));
+    await Promise.all(jobs.map(async ([x, k]) => {
+      const key = x.place.name + "|" + (x.place.kr || "");
+      let wt = advHoursCache.get(key);
+      if (wt === undefined){
+        wt = null;
+        try {
+          const f = await withTimeout(callAi({ action: "place-search", query: [x.place.kr || x.place.name].join(" ") }), 12000, null);
+          const pid = f && Array.isArray(f.places) && f.places[0] && f.places[0].placeId;
+          if (pid){
+            const r = await withTimeout(callAi({ action: "place-hours", placeId: pid }), 12000, null);
+            if (r && Array.isArray(r.weekdayText)) wt = r.weekdayText;
+          }
+        } catch (_){}
+        advHoursCache.set(key, wt);
+      }
+      const day = x.place.day ? dayById(x.place.day) : null;
+      const h = wt ? hoursLineFor(wt, day) : "";
+      if (h) x.place.hoursText = h; else x.place.noHours = true;
+      const p = el.querySelector(`[data-advhrs="${k}"]`);
+      if (p) p.outerHTML = advHoursHtml(x, k) || "";
+    }));
+    if (jobs.length && persist) persist();
+  }
   // The open 問 AI sheet's way to ask something, so a tapped choice can
   // speak for the family; with the sheet shut, it opens and asks.
   let aiAskHook = null;
@@ -15257,7 +15326,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
   // the buttons on the cards; persist() keeps what was done, so a card
   // painted again later says so instead of offering 照做 a second time
   function wireAdvice(el, t, persist){
-    if (t.r.advice.some(x => x.place)) wireRecButtons(el, t.a);
+    if (t.r.advice.some(x => x.place)){ wireRecButtons(el, t.a); fillAdvHours(el, t, persist); }
     t.r.advice.forEach((x, k) => {
       const host = el.querySelector(`[data-adv="${k}"] .adv-plan`);
       if (!host || !Array.isArray(x.actions) || !x.actions.length) return;
