@@ -1262,6 +1262,23 @@ img{max-width:100%;}
 .nr-d{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink);line-height:1.4;}
 .nr-d svg{width:12px;height:12px;flex:none;color:var(--ink-soft);}
 .nr-d.best{color:var(--gold);} .nr-d.best svg{color:var(--gold);}
+.nr-day{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;font-weight:600;color:var(--ink);line-height:1.4;margin-top:2px;}
+.nr-day i{width:9px;height:9px;border-radius:50%;background:var(--lc);flex:none;}
+.nr-dgo{font:inherit;font-size:12px;font-weight:700;color:var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);border:0;border-radius:999px;padding:3px 9px;cursor:pointer;}
+.nr-num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px;font-weight:800;margin-right:6px;vertical-align:2px;}
+.nearrow.flashrow{animation:rowflash 1.2s ease;}
+@keyframes rowflash{0%,40%{box-shadow:0 0 0 2px var(--gold);}100%{box-shadow:0 0 0 0 transparent;}}
+.ism{margin:4px 0 10px;border-radius:14px;overflow:hidden;border:1px solid var(--rule);}
+.ism-map{height:200px;background:var(--paper-2,#e8e6e1);}
+.ism.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55);}
+.ism:not(.dark) .leaflet-tile-pane{filter:saturate(.7) contrast(.95);}
+.ism-key{display:flex;flex-wrap:wrap;gap:4px 12px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink-soft);}
+.ism-key span{display:inline-flex;align-items:center;gap:4px;}
+.ism-key i{width:9px;height:9px;border-radius:50%;background:var(--lc);}
+.ism-key .ism-res i{background:var(--ink);border-radius:50% 50% 50% 0;transform:rotate(-45deg);}
+.ism-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--lc);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+.ism-pin{position:absolute;left:-12px;top:-31px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-size:12px;font-weight:800;border:2px solid var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;}
+.ism-pin::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-4px;border:4px solid transparent;border-top:5px solid var(--ink);}
 .ins-sort{display:flex;align-items:center;gap:4px;margin:10px 0 2px;} .ins-sort svg{width:12px;height:12px;}
 .nearbtns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;}
 /* add-place sheet: two ways in */
@@ -2950,7 +2967,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-14-4";
+  const BUILD = "2026-12-15-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8912,10 +8929,12 @@ body{background:
     const facts = [kind, price, p.walk && !p.distText ? `行 ${p.walk} 分鐘` : ""].filter(Boolean).map(esc);
     const dist = p.distText ? `<span class="nr-d${p.nearest ? " best" : ""}">${icon("pin")}${p.nearest ? "最近・" : ""}${esc(p.distText)}</span>` : "";
     const g = p.placeId ? googlePlaceUrl({ title: p.name, placeId: p.placeId }) : "";
-    return `<div class="nearrow">
+    const nd = p.nearDay ? `<span class="nr-day" style="--lc:${dayColorVar(p.nearDay.dayId)}"><i></i>${p.nearDay.here ? "就喺今日" : `D${esc(p.nearDay.n)} 都順路`}：${esc(p.nearDay.text)}${p.nearDay.here ? "" : `<button type="button" class="nr-dgo" data-pickday="${esc(k)}">加去 D${esc(p.nearDay.n)}</button>`}</span>` : "";
+    return `<div class="nearrow" data-row="${esc(k)}">
       <span class="nr-t">${g ? `<a class="nr-n" href="${esc(g)}" target="_blank" rel="noopener">${esc(p.name)} ${icon("link")}</a>` : `<span class="nr-n">${esc(p.name)}</span>`}
         <span class="nr-f">${[rate, ...facts].filter(Boolean).join("・")}</span>
         ${dist}
+        ${nd}
         ${p.address || p.area ? `<span class="nr-a">${esc(p.address || p.area)}</span>` : ""}</span>
       <button type="button" class="nr-add" data-pick="${esc(k)}"${tag ? ` data-kind="${tag}"` : ""} aria-label="加「${esc(p.name)}」入行程">${icon("plus")}</button></div>`;
   }
@@ -9662,6 +9681,44 @@ body{background:
     if (got) await saveNow(`幫 ${got} 個地點寫咗簡介`, true);
     else if (firstTry) await saveNow("記低冇簡介嘅地點", true);
   }
+  // Which day already passes near a place: the nearest stop with a
+  // position on any day, and where on that day it sits (to add it after).
+  function nearestTripStop(p){
+    let best = null;
+    (state.snapshot.days || []).forEach(d => {
+      toUnits(d.items).forEach((u, ui) => {
+        const st = u.stop; if (!st || !hasCoord(st)) return;
+        const m = metersBetween(p, st);
+        if (Number.isFinite(m) && (!best || m < best.m)) best = { m, day: d, ui, name: cleanPlaceName(plain(st.title)) || plain(st.kr) };
+      });
+    });
+    return best;
+  }
+  // A small map under the search: every stop of the trip as a dot in its
+  // day's colour, the results as numbered pins, so you can see which day
+  // goes past the place you are looking at.
+  function tripSearchMap(box, list, onPin){
+    if (typeof L === "undefined" || !box) return null;
+    const stops = mapPlaces(null).filter(x => !x.hotel);
+    const pts = list.filter(hasCoord);
+    if (!pts.length) return null;
+    const days = [...new Map(stops.map(x => [x.day.id, x.day])).values()];
+    box.innerHTML = `<div class="ism${isDarkNow() ? " dark" : ""}"><div class="ism-map"></div>
+      <div class="ism-key">${days.map(d => `<span style="--lc:${dayColorVar(d.id)}"><i></i>D${esc(d.id.replace("day", ""))}</span>`).join("")}<span class="ism-res"><i></i>搜尋結果</span></div></div>`;
+    const el = box.querySelector(".ism-map");
+    const map = L.map(el, { zoomControl: false, attributionControl: false, tap: false, zoomSnap: 0.25 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+    stops.forEach(x => L.marker([x.lat, x.lng], { icon: L.divIcon({ className: "", iconSize: [0, 0],
+      html: `<b class="ism-dot" style="--lc:${dayColorNow(x.day.id)}"></b>` }) }).addTo(map)
+      .bindTooltip(`D${x.day.id.replace("day", "")}・${x.name}`, { direction: "top", offset: [0, -6] }));
+    const pins = pts.map(x => L.marker([x.lat, x.lng], { zIndexOffset: 1000, icon: L.divIcon({ className: "", iconSize: [0, 0],
+      html: `<b class="ism-pin">${list.indexOf(x) + 1}</b>` }) }).addTo(map).on("click", () => onPin && onPin(list.indexOf(x))));
+    // the results, and the stops near them, all on screen
+    const near = stops.filter(x => pts.some(r => metersBetween(r, x) < 4000));
+    const all = [...pts, ...(near.length ? near : stops)].map(x => [Number(x.lat), Number(x.lng)]);
+    requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds(all).pad(0.2), { maxZoom: 15 }); });
+    return { map, pins };
+  }
   function openInsertSheet(day, pos, opts){
     const units = toUnits(day.items);
     // The departure card is a virtual stop rendered before the first real stop.
@@ -9769,8 +9826,31 @@ body{background:
               list.sort((a, b) => (Number.isFinite(a.meters) ? a.meters : 1e9) - (Number.isFinite(b.meters) ? b.meters : 1e9));
               if (list.length > 1 && Number.isFinite(list[0].meters)) list[0].nearest = true;
             }
-            res.innerHTML = `${ref && list.some(p => p.distText) ? `<p class="hint ins-sort">${icon("pin")}按離「${esc(ref.name)}」嘅距離排</p>` : ""}<div class="nearlist">${list.slice(0, 8).map((p, k) => { found["q" + k] = p; return placeRowHtml(p, "q" + k); }).join("")}</div>`;
+            list = list.slice(0, 8);
+            list.forEach(p => {
+              if (!hasCoord(p)) return;
+              const n = nearestTripStop(p);
+              if (!n || n.m > 3000) return;
+              const here = n.day.id === day.id;
+              // today's own distance is already on the row
+              if (here && p.distText) return;
+              p.nearDay = { dayId: n.day.id, n: n.day.id.replace("day", ""), here, ui: n.ui, text: distLabel(n.m, n.name) };
+            });
+            res.innerHTML = `<div id="ins-map"></div>${ref && list.some(p => p.distText) ? `<p class="hint ins-sort">${icon("pin")}按離「${esc(ref.name)}」嘅距離排</p>` : ""}<div class="nearlist">${list.map((p, k) => { found["q" + k] = p; return placeRowHtml(p, "q" + k).replace(/(class="nr-n"[^>]*>)/, `$1<span class="nr-num">${k + 1}</span>`); }).join("")}</div>`;
             wirePicks(res);
+            res.querySelectorAll("[data-pickday]").forEach(b => b.addEventListener("click", async () => {
+              const p = found[b.dataset.pickday]; if (!p || !p.nearDay) return;
+              const d = dayById(p.nearDay.dayId); if (!d) return;
+              closeLayer();
+              // go to that day, so the place is seen where it went
+              state.view = d.id; window.scrollTo({ top: 0 });
+              await insertPlaceAt(d, p.nearDay.ui + 1, p, "");
+            }));
+            tripSearchMap(res.querySelector("#ins-map"), list, i => {
+              const row = res.querySelector(`[data-row="q${i}"]`); if (!row) return;
+              row.scrollIntoView({ behavior: "smooth", block: "center" });
+              row.classList.remove("flashrow"); void row.offsetWidth; row.classList.add("flashrow");
+            });
           } catch (e){ res.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
         }, 350);
       });
