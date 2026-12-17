@@ -1338,6 +1338,86 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
     // What is on during the trip at the destination: festivals, shows,
     // markets, lights, and what is in bloom — looked up with Google for those
     // dates, each with when, where and why it is worth going.
+    // 行程顧問: read the whole trip like a friend who has been there, and
+    // say what a first-timer would miss: the travel card or pass worth
+    // buying for THIS plan, the places right beside each day's stops, and
+    // what to book. Every place is checked on Google near the stop it is
+    // said to be beside, so nothing made-up or far away gets through.
+    if (action === "trip-review") {
+      if (!apiKeys.length) return json({ ok: false, message: NOT_CONFIGURED_MSG });
+      const it = body?.itinerary;
+      const days = Array.isArray(it?.days) ? it.days : [];
+      const dayIds = days.map((d: any) => String(d.id));
+      const loose = (v: any) => String(v ?? "").toLowerCase().replace(/[\s·・()（）\-–—,.，。]/g, "");
+      const stops: { day: string; title: string; kr: string; lat: number; lng: number }[] = [];
+      days.forEach((d: any) => (d.items ?? []).forEach((x: any) => {
+        if (x?.kind === "stop" && x.title) stops.push({ day: String(d.id), title: String(x.title), kr: String(x.kr ?? ""), lat: Number(x.lat), lng: Number(x.lng) });
+      }));
+      if (!stops.length) return json({ ok: false, message: "行程未有地點，加咗先再睇。" });
+      const prompt = `${briefOf(body)}
+
+你係一個去過${body?.destinationLocal || "當地"}好多次嘅朋友，幫第一次去嘅一家人睇佢哋成個行程。佢哋唔熟當地，好易 miss 咗附近值得去嘅嘢、唔知要買咩交通卡或者 pass。主動話佢哋知：
+
+1. passes：1-3 個交通卡／pass／景點套票（例如悠遊卡、Suica、72 小時地鐵券、JR Pass、景點通票），按佢哋實際行程計抵唔抵：
+   {"name":"名","kr":"當地名","price":"大約價錢（寫明係大約）","covers":"包咩","worth":"用佢哋行程計：例如 D1–D3 大約搭 8 程地鐵，單程共約 NT$240，72 小時券 NT$480，唔抵","verdict":"buy|skip|maybe","where":"喺邊度買／點用"}
+   一定要有一個基本交通卡建議（大部分地方都要）。
+2. nearby：6-12 個「就喺行程某個站隔籬、第一次去好易 miss」嘅地方（景點、街、必食、手信），每日最少 1 個：
+   {"day":"day2","near":"照抄行程入面嗰個站名","name":"中文名","kr":"當地語言名（用嚟喺 Google 搵）","kind":"see|eat|shop","why":"一句點解值得去、同嗰個站點夾","mins":"大約行幾多分鐘（數字）"}
+   - 一定要真係喺嗰個站附近（行 15 分鐘內），唔好作，唔好推介行程已經有嘅。
+3. tips：3-6 條佢哋應該知嘅（要預約買飛、休息日撞咗、太趕、天氣季節、當地習慣），每條具體：
+   {"kind":"booking|warn|tip","title":"12 字內","detail":"1-2 句","day":"day3 或者留空"}
+4. summary：2 句，好似朋友睇完個行程講嘅第一句（例如「行程排得幾好，不過 D2 冇預 Day 1 嗰晚嘅夜市…」）。
+
+dayId 只可以用：${dayIds.join("、")}。全部用廣東話、純文字。
+
+成個行程：
+${JSON.stringify(compactItinerary(it))?.slice(0, 16000)}
+
+只回覆一個 JSON：{"summary":"...","passes":[...],"nearby":[...],"tips":[...]}`;
+      let raw = "";
+      try { raw = await callGemini(apiKeys, prompt, { json: true, timeoutMs: 50000, budgetMs: 58000 }); }
+      catch (e) { return json({ ok: false, message: friendlyGeminiError(e) }); }
+      const out = parseAiJson(raw);
+      if (!out || typeof out !== "object") return json({ ok: false, message: "🔧 AI 今次冇整到有效嘅格式，再試一次。" });
+      const s2 = (v: any, n = 200) => String(v ?? "").trim().slice(0, n);
+      const passes = (Array.isArray(out.passes) ? out.passes : []).slice(0, 3).map((x: any) => ({
+        name: s2(x?.name, 60), kr: s2(x?.kr, 60), price: s2(x?.price, 60), covers: s2(x?.covers, 160), worth: s2(x?.worth, 260),
+        verdict: ["buy", "skip", "maybe"].includes(x?.verdict) ? x.verdict : "maybe", where: s2(x?.where, 160) })).filter((x: any) => x.name);
+      const tips = (Array.isArray(out.tips) ? out.tips : []).slice(0, 6).map((x: any) => ({
+        kind: ["booking", "warn", "tip"].includes(x?.kind) ? x.kind : "tip", title: s2(x?.title, 40), detail: s2(x?.detail, 240),
+        day: dayIds.includes(String(x?.day)) ? String(x.day) : "" })).filter((x: any) => x.title || x.detail);
+      const have = new Set(stops.flatMap(x => [loose(x.title), loose(x.kr)]).filter(Boolean));
+      const meters = (a: any, b: any) => {
+        const R = 6371000, r = (x: number) => x * Math.PI / 180;
+        const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+        return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+      };
+      const cand = (Array.isArray(out.nearby) ? out.nearby : []).slice(0, 14).map((x: any) => ({
+        day: String(x?.day ?? ""), near: s2(x?.near, 80), name: s2(x?.name, 60).replace(/[｜|]/g, " "), kr: s2(x?.kr, 60).replace(/[｜|]/g, " "),
+        kind: ["see", "eat", "shop"].includes(x?.kind) ? x.kind : "see", why: s2(x?.why, 200) }))
+        .filter((x: any) => x.name && !have.has(loose(x.name)) && !have.has(loose(x.kr)));
+      // check each on Google, near the stop it is beside
+      const nearby = (await Promise.all(cand.map(async (x: any) => {
+        const ln = loose(x.near);
+        const st = stops.find(t => t.day === x.day && (loose(t.title) === ln || (ln && loose(t.title).includes(ln)) || (ln && ln.includes(loose(t.title)))))
+          || stops.find(t => loose(t.title) === ln);
+        if (!st || !Number.isFinite(st.lat) || !Number.isFinite(st.lng)) return null;
+        try {
+          const g = await gTextSearch(x.kr || x.name, { lat: st.lat, lng: st.lng, radius: 1500, max: 3, lang: "zh-TW" });
+          const hit = (g?.results ?? []).find((r: any) => r?.geometry?.location && r.business_status !== "CLOSED_PERMANENTLY");
+          if (!hit) return null;
+          const loc = { lat: hit.geometry.location.lat, lng: hit.geometry.location.lng };
+          const m = meters(st, loc);
+          if (m > 2000) return null;
+          if (have.has(loose(hit.name))) return null;
+          return { ...x, day: st.day, near: st.title, placeId: hit.place_id, gname: String(hit.name || ""), lat: loc.lat, lng: loc.lng, meters: m,
+            rating: typeof hit.rating === "number" ? hit.rating : null, ratingCount: typeof hit.user_ratings_total === "number" ? hit.user_ratings_total : null };
+        } catch (_) { return null; }
+      }))).filter(Boolean);
+      const seen = new Set<string>();
+      const uniq = nearby.filter((x: any) => !seen.has(x.placeId) && seen.add(x.placeId)).slice(0, 12);
+      return json({ ok: true, summary: s2(out.summary, 400), passes, nearby: uniq, tips });
+    }
     if (action === "events") {
       if (!apiKeys.length) return json({ ok: false, message: NOT_CONFIGURED_MSG });
       const dest = String(body?.destinationLocal ?? "").slice(0, 60);

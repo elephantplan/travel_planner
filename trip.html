@@ -2613,6 +2613,40 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .ov-info span{color:var(--ink-faint);font-size:12px;font-weight:500;}
 .ov-info .i:last-child{margin-left:auto;}
 .evlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;}
+.rv-who{display:inline-flex;align-items:center;gap:8px;}
+.rv-go{justify-content:flex-start;text-align:left;gap:10px;min-height:52px;}
+.rv-go span{display:grid;gap:1px;}
+.rv-go small{font-size:12px;font-weight:500;color:var(--ink-faint);}
+.rv-sum{margin:6px 0 4px;font-size:14.5px;line-height:1.7;color:var(--ink);}
+.rv-stale{display:inline-flex;align-items:center;gap:4px;margin:2px 0 4px;}
+.rv-h{display:flex;align-items:center;gap:6px;margin:14px 0 6px;}
+.rv-h svg{width:15px;height:15px;color:var(--gold);}
+.rv-h small{font-weight:500;color:var(--ink-faint);font-size:12px;}
+.rv-passes,.rv-list,.rv-tips{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+.rv-pass{padding:10px 12px;border-radius:14px;background:var(--surface-2);display:grid;gap:3px;}
+.rv-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.rv-ph b{font-size:14.5px;}
+.rv-ph em{font-style:normal;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--rule-soft,var(--rule));color:var(--ink-soft);flex:none;}
+.rv-pass.buy .rv-ph em{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold);}
+.rv-pass small{font-size:12.5px;color:var(--ink-faint);line-height:1.5;}
+.rv-pass span{font-size:13.5px;line-height:1.6;color:var(--ink-soft);}
+.rv-near{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:14px;background:var(--surface-2);}
+.rv-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--lc) 16%,transparent);color:var(--lc);}
+.rv-ic svg{width:16px;height:16px;}
+.rv-t{flex:1;min-width:0;display:grid;gap:2px;}
+.rv-t b{font-size:14.5px;}
+.rv-t small{font-size:12.5px;color:var(--ink-faint);}
+.rv-t span{font-size:13px;line-height:1.55;color:var(--ink-soft);}
+.rv-day{font-style:normal;font-weight:800;color:var(--lc);margin-right:4px;}
+.rv-add{flex:none;min-height:34px;padding:0 12px;}
+.rv-tips li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.6;color:var(--ink-soft);}
+.rv-tips li svg{width:15px;height:15px;flex:none;margin-top:4px;color:var(--gold);}
+.rv-tips li.warn svg{color:var(--danger);}
+.rv-tips b{color:var(--ink);}
+.rv-day-box{margin:16px 0 10px;padding:12px;border-radius:18px;border:1px dashed var(--rule);}
+.rv-day-box .picker-label{display:flex;align-items:center;gap:6px;margin:0 0 8px;flex-wrap:wrap;}
+.rv-day-box .picker-label svg{width:15px;height:15px;color:var(--gold);}
+.rv-day-box .picker-label small{font-weight:500;color:var(--ink-faint);font-size:12px;}
 .evlist li{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:14px;background:var(--surface-2);}
 .ev-ic{flex:none;width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--glass,var(--surface));color:var(--gold);}
 .ev-ic .i{width:15px;height:15px;}
@@ -2983,7 +3017,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-15-3";
+  const BUILD = "2026-12-17-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -5871,6 +5905,7 @@ body{background:
     app.innerHTML = state.view === "overview" ? overviewHtml() : dayHtml(dayById(state.view));
     updateAppBadge();
     if (state.view === "overview"){ wireOverview(); maybeFetchEvents(); } else wireDay(dayById(state.view));
+    maybeReview();
     markClampedDescs();
     if (state.view !== "overview") backfillHoursFor(dayById(state.view));
     else { backfillStayPhotos(state.snapshot); overviewUpkeep(state.snapshot); }
@@ -6473,6 +6508,115 @@ body{background:
     evState.tried = true;
     setTimeout(() => fetchEvents(false), 4000);
   }
+  // ---------- 行程顧問 ----------
+  // The secretary reads the whole trip, unasked, the way a friend who has
+  // been there would: the travel card or pass worth buying for this plan,
+  // the places right beside each day's stops that first-timers miss, and
+  // what to book. It looks again by itself when the plan has changed.
+  const rvState = { busy: false, tried: false, err: "" };
+  const RV_TRY = () => "rv_try_" + (state.tripId || "");
+  const RV_V = { buy: "要買", skip: "唔使買", maybe: "睇情況" };
+  function reviewSig(d){
+    return (d.days || []).map(day => day.id + ":" + (day.items || []).filter(i => i.kind === "stop").map(i => plain(i.title)).join(",")).join("|");
+  }
+  function tripStopCount(d){ return (d.days || []).reduce((n, day) => n + (day.items || []).filter(i => i.kind === "stop" && plain(i.title)).length, 0); }
+  // the nearby places not on the trip yet
+  function reviewNearby(d, dayId){
+    const rv = d.review; if (!rv || !Array.isArray(rv.nearby)) return [];
+    return rv.nearby.map((x, k) => ({ x, k })).filter(({ x }) => (!dayId || x.day === dayId)
+      && !findInItinerary(d, { title: x.name, kr: x.kr || "", placeId: x.placeId }));
+  }
+  function rvNearRow({ x, k }, withDay){
+    const walk = Number.isFinite(x.meters) ? Math.max(1, Math.round(x.meters * 1.3 / 80)) : null;
+    return `<li class="rv-near" style="--lc:${dayColorVar(x.day)}">
+      <span class="rv-ic">${icon(x.kind === "eat" ? "eat" : x.kind === "shop" ? "bag" : "pin")}</span>
+      <div class="rv-t"><b>${esc(x.name)}</b>
+        <small>${withDay ? `<i class="rv-day">D${esc(String(x.day).replace("day", ""))}</i>` : ""}近「${esc(cleanPlaceName(x.near))}」${walk ? `・行 ${walk} 分鐘` : ""}${Number.isFinite(x.rating) ? `・★${x.rating.toFixed(1)}` : ""}</small>
+        ${x.why ? `<span>${esc(x.why)}</span>` : ""}</div>
+      ${state.readonly ? "" : `<button type="button" class="btn rv-add" data-rvadd="${k}">${icon("plus")}加</button>`}
+    </li>`;
+  }
+  function reviewCardHtml(d){
+    const c = daysToGo(d);
+    if ((c && c.past) || tripStopCount(d) < 3) return "";
+    const rv = d.review;
+    const stale = rv && rv.sig !== reviewSig(d);
+    const near = reviewNearby(d);
+    const shown = state.rvAll ? near : near.slice(0, 4);
+    const when = rv && rv.at ? new Date(rv.at) : null;
+    return `<section class="ovcard rvcard" data-ovcard="review"><div class="hsblock">
+      <h3><span class="rv-who">${eleAvatar("sm")}${esc(aiName())}${rv ? "睇過你個行程" : "行程顧問"}</span>${state.readonly ? "" : `<span class="sectools"><button type="button" class="secedit" data-rv-run aria-label="再睇一次" title="再睇一次">${icon("refresh")}</button></span>`}</h3>
+      ${rvState.busy ? `<p class="sec-sub">${loaderSvg()} 睇緊成個行程：交通卡、順路景點、要訂嘅嘢…（大約半分鐘）</p>`
+        : !rv ? `${rvState.err ? `<p class="sec-sub">${esc(rvState.err)}</p>` : ""}${state.readonly ? "" : `<button type="button" class="btn wide rv-go" data-rv-run>${icon("sparkle")}<span>幫我睇成個行程<small>要買咩交通卡、每日附近仲有咩值得去</small></span></button>`}`
+        : `${rv.summary ? `<p class="rv-sum">${esc(rv.summary)}</p>` : ""}
+          ${stale && !state.readonly ? `<button type="button" class="linkbtn rv-stale" data-rv-run>${icon("refresh")}行程改過，撳我再睇</button>` : ""}`}
+      ${rv && (rv.passes || []).length ? `<p class="picker-label rv-h">${icon("metro")}交通卡／Pass</p><ul class="rv-passes">${rv.passes.map(x => `<li class="rv-pass ${esc(x.verdict)}">
+          <div class="rv-ph"><b>${esc(x.name)}</b><em>${RV_V[x.verdict] || ""}</em></div>
+          ${x.price || x.covers ? `<small>${esc([x.price, x.covers].filter(Boolean).join("・"))}</small>` : ""}
+          ${x.worth ? `<span>${esc(x.worth)}</span>` : ""}
+          ${x.where ? `<small class="rv-where">${esc(x.where)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+      ${near.length ? `<p class="picker-label rv-h">${icon("pin")}順路可以去埋 <small>${near.length} 個，就喺你行程啲站隔籬</small></p>
+        <ul class="rv-list">${shown.map(n => rvNearRow(n, true)).join("")}</ul>
+        ${near.length > 4 ? `<button type="button" class="linkbtn" data-rv-all>${state.rvAll ? "收埋" : `睇晒 ${near.length} 個`}</button>` : ""}` : ""}
+      ${rv && (rv.tips || []).length ? `<p class="picker-label rv-h">${icon("warn")}要留意</p><ul class="rv-tips">${rv.tips.slice(0, 4).map(x => `<li class="${esc(x.kind)}">${icon(x.kind === "booking" ? "clock" : x.kind === "warn" ? "warn" : "sparkle")}<span><b>${x.day ? `D${esc(x.day.replace("day", ""))}・` : ""}${esc(x.title)}</b>${x.detail ? `　${esc(x.detail)}` : ""}</span></li>`).join("")}</ul>` : ""}
+      ${rv && when ? `<p class="adv-src">${when.getMonth() + 1}/${when.getDate()} 睇過・地點經 Google 核實喺附近</p>` : ""}
+    </div></section>`;
+  }
+  // on a day: what is right beside its stops
+  function dayNearbyHtml(day){
+    const near = reviewNearby(state.snapshot, day.id);
+    if (!near.length) return "";
+    return `<section class="rv-day-box"><p class="picker-label">${icon("sparkle")}順路可以去埋 <small>${esc(aiName())}幫你搵嘅，就喺今日啲站隔籬</small></p>
+      <ul class="rv-list">${near.map(n => rvNearRow(n, false)).join("")}</ul></section>`;
+  }
+  async function fetchReview(){
+    const d = state.snapshot;
+    if (rvState.busy || state.offline || state.readonly) return;
+    rvState.busy = true; rvState.err = "";
+    try { localStorage.setItem(RV_TRY(), String(Date.now())); } catch (_){}
+    if (state.view === "overview") render();
+    const sig = reviewSig(d);
+    const r = await withTimeout(callAi({ action: "trip-review", itinerary: d }), 75000, null).catch(() => null);
+    rvState.busy = false;
+    if (r && r.ok !== false && (r.summary || (r.nearby || []).length || (r.passes || []).length)){
+      d.review = { at: new Date().toISOString(), sig, summary: r.summary || "", passes: r.passes || [], nearby: r.nearby || [], tips: r.tips || [] };
+      render();
+      await saveNow(`${aiName()}睇咗成個行程`, true);
+    } else {
+      rvState.err = (r && r.message) || "今次睇唔到，遲啲再試。";
+      if (state.view === "overview") render();
+    }
+  }
+  // by itself: once the trip has a few stops, and again when it has changed
+  function maybeReview(){
+    const d = state.snapshot, c = daysToGo(d);
+    if (rvState.tried || state.readonly || state.offline || (c && c.past) || tripStopCount(d) < 3) return;
+    const rv = d.review;
+    if (rv && rv.sig === reviewSig(d)) return;
+    let last = 0; try { last = +localStorage.getItem(RV_TRY()) || 0; } catch (_){}
+    if (Date.now() - last < 6 * 3600e3) return;
+    rvState.tried = true;
+    setTimeout(() => fetchReview(), 6000);
+  }
+  async function addReviewPlace(k){
+    const d = state.snapshot, x = d.review && d.review.nearby[k];
+    const day = x && dayById(x.day); if (!day) return;
+    const units = toUnits(day.items);
+    const ln = loose(x.near);
+    let at = units.findIndex(u => u.stop && (loose(u.stop.title) === ln || loose(cleanPlaceName(u.stop.title)) === loose(cleanPlaceName(x.near))));
+    at = at >= 0 ? at + 1 : units.length;
+    state.view = day.id; window.scrollTo({ top: 0 });
+    await insertPlaceAt(day, at, { name: x.kr || x.gname || x.name, name_zh: x.name, placeId: x.placeId || "",
+      lat: x.lat, lng: x.lng, rating: x.rating, ratingCount: x.ratingCount, what: x.why }, x.kind === "eat" ? "eat" : "");
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("[data-rv-run], [data-rv-all], [data-rvadd]");
+    if (!t) return;
+    if (t.matches("[data-rv-all]")){ state.rvAll = !state.rvAll; render(); return; }
+    if (state.readonly) return;
+    if (t.matches("[data-rv-run]")){ fetchReview(); return; }
+    addReviewPlace(+t.dataset.rvadd);
+  });
   document.addEventListener("click", async e => {
     const t = e.target.closest && e.target.closest("[data-ev-refresh], [data-evadd], [data-evwatch], [data-go-info], #ck-go, [data-ckall]");
     if (!t || state.readonly && !t.matches("[data-go-info], [data-ckall]")) return;
@@ -6535,6 +6679,7 @@ body{background:
     return `<div class="ovess">
       ${pre && !isSectionHidden(d, "checklist") ? ovChecklistHtml(d) : ""}
       ${ovWeatherHtml(d)}
+      ${reviewCardHtml(d)}
       ${eventsCardHtml(d)}
     </div>`;
   }
@@ -7771,6 +7916,7 @@ body{background:
             : `<button class="btn primary" id="selmove" ${sel.selected.size ? "" : "disabled"}>搬去邊度</button>`}
         </div>
       ` : `
+        ${dayNearbyHtml(day)}
         <button class="addstop" id="addstop">＋ 喺最後加地點或者 note</button>
         ${missingTransitBusy.has(day.id) ? `<p class="dayupkeep" role="status">${loaderSvg()}<span>補緊交通時間…</span></p>` : ""}
       `}
@@ -15382,6 +15528,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (b && Date.now() - b.at < 3 * 3600e3){ if (b.phase) lines.push(b.phase); b.items.forEach(x => lines.push("・" + x.text)); }
     const ws = state.snapshot.watches || [];
     if (ws.length) lines.push("家人叫你幫手留意緊：" + ws.map(w => w.text).join("；"));
+    // what the secretary already told them about the whole trip
+    const rv = state.snapshot.review;
+    if (rv && rv.summary){
+      lines.push("你之前睇成個行程講過：" + rv.summary);
+      (rv.passes || []).forEach(x => lines.push(`・交通卡：${x.name}（${RV_V[x.verdict] || ""}）${x.worth || ""}`));
+    }
     return lines.join("\n");
   }
   // ---------- 記得 / 留意 ----------

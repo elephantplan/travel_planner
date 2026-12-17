@@ -45,8 +45,12 @@ const EVENTS = { ok: true, items: [
   const visBtns = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(b => b.getBoundingClientRect().height > 0 && getComputedStyle(b).visibility !== 'hidden').length, sel);
 
   console.log('\nA. 總覽淨返要用嘅');
-  const h = await p.evaluate(() => document.documentElement.scrollHeight);
-  ok('總覽短咗（≤ 3 個畫面）', h <= 844 * 3, (h / 844).toFixed(1));
+  // the 行程顧問 card was asked for later (see tests/review.js): it is
+  // measured on its own, the rest of the overview stays under 3 screens
+  const rvh = await p.evaluate(() => { const c = document.querySelector('[data-ovcard="review"]'); return c ? c.getBoundingClientRect().height + 12 : 0; });
+  const h = await p.evaluate(() => document.documentElement.scrollHeight) - rvh;
+  ok('總覽短咗（≤ 3 個畫面，未計行程顧問）', h <= 844 * 3, (h / 844).toFixed(1));
+  ok('未睇行程時，行程顧問卡細細張', rvh <= 230, rvh);
   ok('總覽掣少咗（≤ 35）', await visBtns('#app button, #app a.btn, #app input, #app textarea') <= 35, await visBtns('#app button, #app a.btn, #app input, #app textarea'));
   ok('有出發前清單、天氣同著衫、期間活動三張卡', await p.locator('[data-ovcard="checklist"]').count() === 1 && await p.locator('[data-ovcard="weather"]').count() === 1 && await p.locator('[data-ovcard="events"]').count() === 1);
   ok('交通、預算、貼士唔再喺總覽', await p.locator('#app [data-hskey="transit"], #app [data-fold="money"], #app [data-fold="map"]').count() === 0);
