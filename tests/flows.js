@@ -49,14 +49,14 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   console.log('\nB. 改日期');
   await p.locator('.tp-stub[data-editdates]').click(); await p.waitForTimeout(300);
   ok('撳首頁大卡嘅日期就開改日期', /改日期/.test(await p.locator('.sheet h3').innerText()));
-  ok('用日曆揀（date input）', await p.locator('#ds-start[type="date"]').count() === 1 && await p.locator('#ds-end[type="date"]').count() === 1);
+  ok('一個月曆揀日子，唔使打', await p.locator('.sheet .rc-g [data-rc]').count() >= 28 && await p.locator('.sheet input[type="date"]').count() === 0);
+  ok('而家嘅日子已經圈住', await p.locator('[data-rc="2026-10-23"].rc-a').count() === 1 && await p.locator('[data-rc="2026-10-25"].rc-b').count() === 1 && await p.locator('[data-rc="2026-10-24"].rc-in').count() === 1);
   ok('一開見到而家幾號至幾號、幾多日', /10月23日（五）\s*→\s*10月25日（日）・3 日/.test(await p.locator('#ds-prev').innerText()), await p.locator('#ds-prev').innerText());
   ok('未改嘢唔撳得', await p.locator('#ds-go').isDisabled());
-  await p.locator('#ds-start').fill('2026-10-30'); await p.locator('#ds-start').dispatchEvent('change'); await p.waitForTimeout(200);
-  ok('改出發日，回程跟住保持 3 日', await p.locator('#ds-end').inputValue() === '2026-11-01', await p.locator('#ds-end').inputValue());
-  await p.locator('#ds-end').fill('2026-10-29'); await p.locator('#ds-end').dispatchEvent('change'); await p.waitForTimeout(200);
-  ok('回程早過出發會講', /回程唔可以早過出發/.test(await p.locator('#ds-prev').innerText()) && await p.locator('#ds-go').isDisabled());
-  await p.locator('#ds-end').fill('2026-10-31'); await p.locator('#ds-end').dispatchEvent('change'); await p.waitForTimeout(200);
+  await p.locator('[data-rc="2026-10-30"]').click(); await p.waitForTimeout(200);
+  ok('撳出發日，回程跟住保持 3 日', /10月30日（五）\s*→\s*11月1日（日）・3 日/.test(await p.locator('#ds-prev').innerText()), await p.locator('#ds-prev').innerText());
+  ok('之後提你撳回程', /再撳回程嗰日/.test(await p.locator('.rc-hint').innerText()));
+  await p.locator('[data-rc="2026-10-31"]').click(); await p.waitForTimeout(200);
   ok('少咗一日會講地點搬去清單', /會少 1 日/.test(await p.locator('#ds-prev').innerText()) && /清單/.test(await p.locator('#ds-prev').innerText()));
   await p.locator('#ds-go').click(); await p.waitForTimeout(400);
   ok('少咗日數就再確認一次', /行程日期改咗/.test(await p.locator('.sheet').innerText()));
@@ -74,7 +74,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   // a plain shift (same length, nothing shut) needs no second step
   await p.locator('#btn-all').click(); await p.waitForTimeout(300);
   await p.locator('[data-all="dates"]').click(); await p.waitForTimeout(300);
-  await p.locator('#ds-start').fill('2026-10-29'); await p.locator('#ds-start').dispatchEvent('change'); await p.waitForTimeout(200);
+  await p.locator('[data-rc="2026-10-29"]').click(); await p.waitForTimeout(200);
   await p.locator('#ds-go').click(); await p.waitForTimeout(1200);
   ok('全部功能都有改日期；淨係推後就直接改，唔使再確認', await p.locator('.sheet').count() === 0 && last().meta.dateStart === '2026-10-29', last().meta.dateStart);
 

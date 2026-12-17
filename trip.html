@@ -1402,6 +1402,9 @@ img{max-width:100%;}
 .hc-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
 .hc-links .maplink{font-size:12px;font-weight:600;color:var(--ink-soft);background:var(--surface-2);padding:5px 11px;border-radius:999px;}
 .modebtn{display:inline-grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;}
+/* small icons keep their look but take a finger-sized tap (44px) */
+.secedit,.modebtn,.segrefresh{position:relative;}
+.secedit::after,.modebtn::after,.segrefresh::after{content:"";position:absolute;left:50%;top:50%;width:calc(100% + 6px);height:44px;transform:translate(-50%,-50%);}
 .modebtn .icon{box-shadow:0 0 0 1px color-mix(in srgb,var(--lc) 40%,transparent);}
 .modepick{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
 .modepick .btn{justify-content:flex-start;}
@@ -2048,6 +2051,9 @@ html[data-text="huge"] :is(#app,#layer){zoom:1.3;}
 .aitile[data-hub]{border-color:var(--gold);}
 .aihub-days{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
 .askrow{display:flex;gap:8px;}
+.askrow > .btn{flex:none;white-space:nowrap;}
+.daypick > button.daypick-new{display:flex;justify-content:center;gap:8px;border-style:dashed;color:var(--ink-soft);font-weight:600;}
+.daypick > button.daypick-new svg{width:16px;height:16px;}
 .askrow .input{flex:1 1 auto;}
 .ai-out{margin-top:14px;display:flex;flex-direction:column;gap:10px;}
 .liveapplied{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 8px 8px 12px;border-radius:var(--r-md);background:var(--ok-bg);color:var(--ok);font-size:13.5px;}
@@ -2546,6 +2552,7 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .memrow>span{flex:1;min-width:0;}
 .memrow small{display:block;margin-top:2px;font-size:12px;color:var(--ink-faint);}
 .memh{margin-top:22px;}
+h3.memh{margin:24px 0 4px;}
 /* ---------- 改日期／行程資料 ---------- */
 .datebtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);}
 .tp-stub[data-editdates]{cursor:pointer;}
@@ -2553,6 +2560,21 @@ footer .fbrand{font-weight:600;font-size:13px;color:var(--ink-soft);margin-botto
 .dp-f{flex:1;min-width:0;display:grid;gap:6px;font-size:12.5px;color:var(--ink-soft);}
 .dp-f .input{font-size:16px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:48px;padding-left:10px;padding-right:8px;}
 .dp-arrow{padding-bottom:14px;color:var(--ink-faint);}
+.rc{margin:4px 0 12px;user-select:none;}
+.rc-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;}
+.rc-h b{font-size:16px;}
+.rc-nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;}
+.rc-hint{margin:0 0 8px;text-align:center;font-size:12.5px;color:var(--ink-faint);}
+.rc-w,.rc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
+.rc-w span{text-align:center;font-size:12px;color:var(--ink-faint);padding:4px 0;}
+.rc-c{position:relative;height:44px;border:0;background:none;padding:0;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;}
+.rc-c span{position:relative;z-index:1;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;}
+.rc-in{background:color-mix(in srgb,var(--gold) 16%,transparent);}
+.rc-ha{background:linear-gradient(90deg,transparent 50%,color-mix(in srgb,var(--gold) 16%,transparent) 50%);}
+.rc-hb{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 16%,transparent) 50%,transparent 50%);}
+.rc-a span,.rc-b span{background:var(--gold);color:#1a1405;font-weight:800;}
+.rc-t span{box-shadow:inset 0 0 0 1px var(--ink-faint);}
+.rc-x{cursor:default;}
 .ds-prev{margin:0 0 14px;font-size:14px;line-height:1.6;color:var(--ink-soft);}
 .ds-prev b{color:var(--ink);}
 .ds-prev .warn{color:var(--warn,#E0533D);}
@@ -3017,7 +3039,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-17-1";
+  const BUILD = "2026-12-17-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8386,23 +8408,64 @@ body{background:
   // The dates on their own sheet, with the phone's own calendar: pick the
   // first and last day, see what that means (「12月24日（四）→ 12月28日（一）・5 日」),
   // and the days move with them (planDayReconcile).
+  // ---------- date range calendar ----------
+  // One month at a time: tap the first day, then the last. A new first day
+  // keeps the trip as long as it was (keep), and the next tap sets the end.
+  function rangeCal(host, o){
+    const pad = n => String(n).padStart(2, "0");
+    const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+    const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+    let a = parse(o.start) ? o.start : "", b = parse(o.end) ? o.end : "";
+    let picking = "start";                       // what the next tap sets
+    const first = parse(a) || new Date();
+    let ym = new Date(first.getFullYear(), first.getMonth(), 1);
+    const today = iso(new Date());
+    const paint = () => {
+      const y = ym.getFullYear(), mo = ym.getMonth();
+      const lead = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
+      let cells = "";
+      for (let i = 0; i < lead; i++) cells += `<span class="rc-c rc-x"></span>`;
+      for (let d = 1; d <= days; d++){
+        const s = `${y}-${pad(mo + 1)}-${pad(d)}`;
+        const cls = [s === a ? "rc-a" : "", s === b ? "rc-b" : "", a && b && s > a && s < b ? "rc-in" : "",
+          a && b && a !== b && s === a ? "rc-ha" : "", a && b && a !== b && s === b ? "rc-hb" : "", s === today ? "rc-t" : ""].filter(Boolean).join(" ");
+        cells += `<button type="button" class="rc-c ${cls}" data-rc="${s}" aria-label="${mo + 1}月${d}日"${s === a || s === b ? ' aria-pressed="true"' : ""}><span>${d}</span></button>`;
+      }
+      host.innerHTML = `<div class="rc">
+        <div class="rc-h"><button type="button" class="rc-nav" data-rcm="-1" aria-label="上個月">‹</button><b>${y}年${mo + 1}月</b><button type="button" class="rc-nav" data-rcm="1" aria-label="下個月">›</button></div>
+        <p class="rc-hint">${picking === "start" ? "撳出發嗰日" : "再撳回程嗰日"}</p>
+        <div class="rc-w">${"日一二三四五六".split("").map(w => `<span>${w}</span>`).join("")}</div>
+        <div class="rc-g">${cells}</div></div>`;
+    };
+    host.addEventListener("click", e => {
+      const nav = e.target.closest("[data-rcm]");
+      if (nav){ ym = new Date(ym.getFullYear(), ym.getMonth() + +nav.dataset.rcm, 1); paint(); return; }
+      const c = e.target.closest("[data-rc]"); if (!c) return;
+      const s = c.dataset.rc;
+      if (picking === "start" || !a || s < a){
+        a = s; b = o.keep > 0 ? add(s, o.keep - 1) : ""; picking = "end";
+      } else { b = s; picking = "start"; }
+      paint(); o.onChange && o.onChange(a, b);
+    });
+    paint();
+    return { get: () => [a, b] };
+  }
   function openDatesSheet(){
     if (state.readonly) return;
     const d = state.snapshot, m = d.meta = d.meta || {};
     const n0 = (d.days || []).length;
     const prevStart = m.dateStart || "", prevEnd = m.dateEnd || "";
     openSheet(`<h3>改日期</h3>
-      <p class="sec-sub">揀出發同回程嗰日，每日嘅日期會自動跟住改。</p>
-      <div class="datepair">
-        <label class="dp-f"><span>出發</span><input type="date" class="input" id="ds-start" value="${esc(prevStart)}"></label>
-        <span class="dp-arrow" aria-hidden="true">→</span>
-        <label class="dp-f"><span>回程</span><input type="date" class="input" id="ds-end" value="${esc(prevEnd)}" min="${esc(prevStart)}"></label>
-      </div>
+      <p class="sec-sub">撳出發同回程嗰日，每日嘅日期會自動跟住改。</p>
+      <div id="ds-cal"></div>
       <p class="ds-prev" id="ds-prev" role="status"></p>
       <div class="editor-tools"><button type="button" class="btn" data-close>取消</button><button type="button" class="btn primary" id="ds-go">改日期</button></div>`, sh => {
-      const a = sh.querySelector("#ds-start"), b = sh.querySelector("#ds-end"), prev = sh.querySelector("#ds-prev"), go = sh.querySelector("#ds-go");
+      const prev = sh.querySelector("#ds-prev"), go = sh.querySelector("#ds-go");
+      const a = { value: prevStart }, b = { value: prevEnd };
+      // a new first day keeps the trip as long as it was
+      rangeCal(sh.querySelector("#ds-cal"), { start: prevStart, end: prevEnd, keep: n0, onChange: (x, y) => { a.value = x; b.value = y; paint(); } });
       const paint = () => {
-        b.min = a.value || "";
         const n = isoSpan(a.value, b.value);
         if (!n){ prev.innerHTML = `<span class="warn">${a.value && b.value ? "回程唔可以早過出發" : "揀齊兩日"}</span>`; go.disabled = true; return; }
         go.disabled = a.value === prevStart && b.value === prevEnd;
@@ -8410,9 +8473,6 @@ body{background:
         prev.innerHTML = `<b>${esc(isoDayLabel(a.value))} → ${esc(isoDayLabel(b.value))}・${n} 日</b>${
           diff > 0 ? `<br>會加 ${diff} 日空白行程` : diff < 0 ? `<br>會少 ${-diff} 日（多出嚟嗰幾日嘅地點會搬去清單，唔會唔見）` : ""}`;
       };
-      // a new first day keeps the trip as long as it was
-      a.addEventListener("change", () => { if (isValidIso(a.value) && n0) b.value = isoAddDays(a.value, n0 - 1); paint(); });
-      b.addEventListener("change", paint);
       paint();
       go.addEventListener("click", async () => {
         const plan = planDayReconcile(d, a.value, b.value);
@@ -10614,8 +10674,7 @@ body{background:
         ${boards.map(b => `<button data-toboard="${b.id}" style="--lc:var(--bookmark)">
           <span class="bullet"></span><span class="dcode">${icon("pin")}</span><span>${esc(b.name)}</span>
         </button>`).join("")}
-        <button data-newboard style="--lc:var(--bookmark)">
-          <span class="bullet"></span><span class="dcode">＋</span><span>開個新清單</span>
+        <button class="daypick-new" data-newboard style="--lc:var(--bookmark)">${icon("plus")}<span>開個新清單</span>
         </button>
       </div></div>
     `, sheet => {
@@ -10713,8 +10772,7 @@ body{background:
             <span>${esc(b.name)}${here?"（而家喺度）":""}</span>
           </button>`;
         }).join("")}
-        <button data-newboard style="--lc:var(--bookmark)">
-          <span class="bullet"></span><span class="dcode">＋</span><span>開個新清單</span>
+        <button class="daypick-new" data-newboard style="--lc:var(--bookmark)">${icon("plus")}<span>開個新清單</span>
         </button>
       </div>
     `, sheet => {
@@ -17257,8 +17315,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
             <span class="bullet"></span><span class="dcode">${icon("pin")}</span>
             <span>${esc(b.name)}（${b.items.length} 個地點）</span>
           </button>`).join("")}
-        <button data-newboard-sheet style="--lc:var(--bookmark)">
-          <span class="bullet"></span><span class="dcode">＋</span><span>開個新清單</span>
+        <button class="daypick-new" data-newboard-sheet style="--lc:var(--bookmark)">${icon("plus")}<span>開個新清單</span>
         </button>
       </div>
       ${!boards.length ? `<p class="hint">仲未有清單，撳「開個新清單」整第一個。</p>` : ""}
