@@ -53,6 +53,22 @@ const REVIEW = { ok: true, summary: '行程排得幾好，D2 景福宮隔籬嘅�
   ok('順路景點寫明近邊個站、行幾耐', /通仁市場/.test(txt) && /近「景福宮」・行 10 分鐘/.test(txt), txt);
   ok('要訂嘅嘢', /南山塔要早買飛/.test(txt));
 
+  console.log('\nA2. 一開問 AI 就主動建議，唔使問');
+  await p.locator('#btn-ai').click(); await p.waitForTimeout(500);
+  const feed = p.locator('#ai-feed');
+  const ft = await feed.innerText().catch(() => '');
+  ok('問 AI 一開就有建議', /建議你/.test(ft), ft.slice(0, 60));
+  ok('有交通卡建議', /要買：T-money 交通卡/.test(ft));
+  ok('有順路地方，撳得加', /順路：(通仁市場|明洞聖堂)/.test(ft) && await feed.locator('[data-rvadd]').count() >= 1);
+  ok('每張都有「問多啲」', await feed.locator('[data-feedask]').count() >= 2);
+  const before = calls.filter(c => c.action === 'assistant' && !c.proactive).length;
+  await feed.locator('[data-feedask]').first().click(); await p.waitForTimeout(900);
+  const q = calls.filter(c => c.action === 'assistant' && !c.proactive);
+  ok('撳「問多啲」就問 AI 嗰樣嘢', q.length === before + 1 && /T-money/.test(q[q.length - 1].question), q.length && q[q.length - 1].question);
+  ok('顯示建議唔使額外叫 AI', calls.filter(c => c.action === 'trip-review').length === 1);
+  await p.locator('#ai-new').click().catch(() => {}); await p.waitForTimeout(200);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+
   console.log('\nB. 每日都見到順路可以去埋');
   await p.evaluate(() => document.querySelector('[data-go="day2"]').click()); await p.waitForTimeout(600);
   const box = p.locator('.rv-day-box');

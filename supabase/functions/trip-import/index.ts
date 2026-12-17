@@ -34,7 +34,10 @@ function geminiKeys(): string[] {
   return keys;
 }
 // Gemini 4 Hydrogen, the same as ai-assistant; empty it to go back to the secret
-const MODEL_PICK = "gemini-4-hydrogen";
+// the top model only for turning a whole trip into days (opts.plan);
+// everything else (briefs, nearby picks, stays, lookups) runs on Flash
+const MODEL_PICK = "gemini-3.8-flash";
+const PLAN_MODEL = "gemini-4-hydrogen";
 const model = () => MODEL_PICK || (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
 // When the main model is overloaded (503) or out of quota (429) — search
 // grounding in particular has its own, smaller quota — one other model is
@@ -64,23 +67,30 @@ function nextQuotaReset(): number {
   if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1);
   return d.getTime();
 }
-const markBusy = (i: number, err: string) =>
+// a key with no prepaid credit left (402) is left alone for an hour
+const keyDeadUntil = new Map<number, number>();
+const keyDead = (i: number) => (keyDeadUntil.get(i) || 0) > Date.now();
+const markBusy = (i: number, err: string) => {
+  if (/\b402\b|prepayment credits/i.test(err)) keyDeadUntil.set(i, Date.now() + 3600 * 1000);
   keyBusyUntil.set(i, /\b429\b|quota|RESOURCE_EXHAUSTED/i.test(err) && i !== PAID_KEY_INDEX ? nextQuotaReset() : Date.now() + 10 * 60 * 1000);
-async function callGemini(parts: unknown[], search = false, opts: { fast?: boolean; ms?: number; transit?: boolean; cap?: number } = {}): Promise<string> {
+};
+async function callGemini(parts: unknown[], search = false, opts: { fast?: boolean; ms?: number; transit?: boolean; cap?: number; plan?: boolean } = {}): Promise<string> {
   let last = "Gemini key 未設定";
   let firstErr = "";        // the configured model's own failure is the one worth reporting
   // a search goes to 3.8 Flash first: with search on, Hydrogen hung for 45 s
-  const models = search ? [...new Set(["gemini-3.8-flash", model(), fallbackModel()])] : [...new Set([model(), fallbackModel()])];
+  const models = search ? [...new Set(["gemini-3.8-flash", model(), fallbackModel()])]
+    : [...new Set([...(opts.plan ? [PLAN_MODEL] : []), model(), fallbackModel()])];
   const keys = geminiKeys();
   const started = Date.now();
   const budget = opts.ms || 115000;
   // the key that was just busy goes last for a while (busy turned out to be per key)
-  const order = keys.map((key, ki) => ({ key, ki })).sort((a, b) => keyRank(a.ki) - keyRank(b.ki));
+  const all = keys.map((key, ki) => ({ key, ki })).sort((a, b) => keyRank(a.ki) - keyRank(b.ki));
+  const order = all.some(x => !keyDead(x.ki)) ? all.filter(x => !keyDead(x.ki)) : all;
   models: for (const m of models) for (const { key, ki } of order) {
     const left = budget - (Date.now() - started);
     if (left < 5000) throw new Error("TIMEOUT");
     // one slow key can't eat the whole wait: each try stops at 45 s
-    const cap = Math.min(left, opts.cap || 45000, ki === PAID_KEY_INDEX || keys.length < 2 ? Infinity : (search ? FREE_SEARCH_TRY_MS : FREE_TRY_MS));
+    const cap = Math.min(left, opts.cap || 45000, ki === PAID_KEY_INDEX || order.length < 2 ? Infinity : (search ? FREE_SEARCH_TRY_MS : FREE_TRY_MS));
     const gen: Record<string, unknown> = search ? {} : { responseMimeType: "application/json" };
     if (opts.fast && !noThinkingLevel) gen.thinkingConfig = { thinkingLevel: "low" };
     const ac = new AbortController();
@@ -1175,7 +1185,7 @@ Deno.serve(async (req) => {
   });
 
   let raw: string;
-  try { raw = await callGemini(parts); }
+  try { raw = await callGemini(parts, false, { plan: true }); }
   catch (e) {
     const m = String(e);
     return json({ ok: false, message: m.includes("TRUNCATED")

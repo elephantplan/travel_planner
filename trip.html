@@ -2636,6 +2636,13 @@ h3.memh{margin:24px 0 4px;}
 .ov-info .i:last-child{margin-left:auto;}
 .evlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;}
 .rv-who{display:inline-flex;align-items:center;gap:8px;}
+.feed{display:grid;gap:8px;margin:4px 0 12px;}
+.feed-h{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-faint);}
+.feed-card .adv-d{margin-left:36px;}
+.feed-acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px 36px;}
+.feed-acts .btn{min-height:36px;padding:0 12px;}
+.feed-acts .pfchip{display:inline-flex;align-items:center;gap:4px;}
+.feed-acts .pfchip svg{width:13px;height:13px;color:var(--gold);}
 .rv-go{justify-content:flex-start;text-align:left;gap:10px;min-height:52px;}
 .rv-go span{display:grid;gap:1px;}
 .rv-go small{font-size:12px;font-weight:500;color:var(--ink-faint);}
@@ -3039,7 +3046,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-17-2";
+  const BUILD = "2026-12-17-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -6591,28 +6598,64 @@ body{background:
     return `<section class="rv-day-box"><p class="picker-label">${icon("sparkle")}順路可以去埋 <small>${esc(aiName())}幫你搵嘅，就喺今日啲站隔籬</small></p>
       <ul class="rv-list">${near.map(n => rvNearRow(n, false)).join("")}</ul></section>`;
   }
+  // What the secretary would bring up before being asked, at the top of
+  // 問 AI: from the trip review (no extra AI call to show it), each with a
+  // button that does it and one that asks more about it.
+  function aiFeedHtml(){
+    const d = state.snapshot, rv = d.review, ro = state.readonly;
+    const c = daysToGo(d);
+    if ((c && c.past) || tripStopCount(d) < 3) return "";
+    const card = (kind, ic, title, detail, acts) => `<div class="adv adv-${kind} feed-card">
+      <div class="adv-h"><span class="adv-ic">${icon(ic)}</span><b>${esc(title)}</b></div>
+      ${detail ? `<p class="adv-d">${esc(detail)}</p>` : ""}
+      ${acts ? `<div class="feed-acts">${acts}</div>` : ""}</div>`;
+    const ask = q => `<button type="button" class="pfchip" data-feedask="${esc(q)}">${icon("sparkle")}問多啲</button>`;
+    if (rvState.busy) return `<div class="feed"><p class="feed-h">${esc(aiName())}幫你睇緊</p><p class="sec-sub">${loaderSvg()} 睇緊成個行程：交通卡、順路景點、要訂嘅嘢…</p></div>`;
+    if (!rv) return ro ? "" : `<div class="feed"><p class="feed-h">我可以主動幫你睇</p>
+      ${card("tip", "sparkle", "幫我睇成個行程", "第一次去好易 miss 嘢：我會睇晒每日，話你知要買咩交通卡、每個站隔籬仲有咩值得去、邊度要預約。", `<button type="button" class="btn primary" data-rv-run>${icon("sparkle")}睇吓</button>`)}</div>`;
+    const day = aiHubDay() || (d.days || []).find(x => reviewNearby(d, x.id).length);
+    const near = reviewNearby(d, day && day.id).slice(0, 2);
+    const out = [];
+    (rv.passes || []).filter(x => x.verdict !== "skip").slice(0, 1).forEach(x =>
+      out.push(card("booking", "metro", `${RV_V[x.verdict] || ""}：${x.name}`, [x.worth, x.where].filter(Boolean).join("　"), ask(`${x.name} 點買、點用？我哋行程用唔用得着？`))));
+    near.forEach(({ x, k }) => out.push(card("place", x.kind === "eat" ? "eat" : "pin", `D${String(x.day).replace("day", "")} 順路：${x.name}`,
+      `近「${cleanPlaceName(x.near)}」${Number.isFinite(x.meters) ? `・行 ${Math.max(1, Math.round(x.meters * 1.3 / 80))} 分鐘` : ""}${x.why ? "　" + x.why : ""}`,
+      (ro ? "" : `<button type="button" class="btn" data-rvadd="${k}">${icon("plus")}加去 D${esc(String(x.day).replace("day", ""))}</button>`) + ask(`${x.name} 值唔值得去？幾點去最好？`))));
+    (rv.tips || []).slice(0, 1).forEach(x => out.push(card(x.kind === "warn" ? "warn" : "booking", x.kind === "warn" ? "warn" : "clock", x.title, x.detail, ask(`${x.title}：我哋要點做？`))));
+    if (!out.length) return "";
+    return `<div class="feed"><p class="feed-h">${esc(aiName())}建議你</p>${out.join("")}
+      ${reviewNearby(d).length > near.length ? `<button type="button" class="linkbtn" data-feed-all>睇晒全部建議（${reviewNearby(d).length} 個順路地方）</button>` : ""}</div>`;
+  }
+  function paintFeed(err){
+    const f = document.getElementById("ai-feed"); if (!f) return;
+    f.innerHTML = aiFeedHtml() + (err ? `<p class="ai-fail">${esc(err)}</p>` : "");
+  }
   async function fetchReview(){
     const d = state.snapshot;
     if (rvState.busy || state.offline || state.readonly) return;
     rvState.busy = true; rvState.err = "";
     try { localStorage.setItem(RV_TRY(), String(Date.now())); } catch (_){}
     if (state.view === "overview") render();
+    paintFeed();
     const sig = reviewSig(d);
     const r = await withTimeout(callAi({ action: "trip-review", itinerary: d }), 75000, null).catch(() => null);
     rvState.busy = false;
     if (r && r.ok !== false && (r.summary || (r.nearby || []).length || (r.passes || []).length)){
       d.review = { at: new Date().toISOString(), sig, summary: r.summary || "", passes: r.passes || [], nearby: r.nearby || [], tips: r.tips || [] };
-      render();
+      render(); paintFeed();
       await saveNow(`${aiName()}睇咗成個行程`, true);
     } else {
       rvState.err = (r && r.message) || "今次睇唔到，遲啲再試。";
       if (state.view === "overview") render();
+      paintFeed(rvState.err);
     }
   }
   // by itself: once the trip has a few stops, and again when it has changed
   function maybeReview(){
     const d = state.snapshot, c = daysToGo(d);
-    if (rvState.tried || state.readonly || state.offline || (c && c.past) || tripStopCount(d) < 3) return;
+    // by itself only in the month before the trip and during it; before
+    // that it waits for 幫我睇成個行程
+    if (rvState.tried || state.readonly || state.offline || !c || c.past || (c.toGo && c.toGo > 30) || tripStopCount(d) < 3) return;
     const rv = d.review;
     if (rv && rv.sig === reviewSig(d)) return;
     let last = 0; try { last = +localStorage.getItem(RV_TRY()) || 0; } catch (_){}
@@ -6623,6 +6666,7 @@ body{background:
   async function addReviewPlace(k){
     const d = state.snapshot, x = d.review && d.review.nearby[k];
     const day = x && dayById(x.day); if (!day) return;
+    if (document.querySelector("#layer .sheet")) closeLayer();
     const units = toUnits(day.items);
     const ln = loose(x.near);
     let at = units.findIndex(u => u.stop && (loose(u.stop.title) === ln || loose(cleanPlaceName(u.stop.title)) === loose(cleanPlaceName(x.near))));
@@ -6632,8 +6676,11 @@ body{background:
       lat: x.lat, lng: x.lng, rating: x.rating, ratingCount: x.ratingCount, what: x.why }, x.kind === "eat" ? "eat" : "");
   }
   document.addEventListener("click", e => {
-    const t = e.target.closest && e.target.closest("[data-rv-run], [data-rv-all], [data-rvadd]");
+    const t = e.target.closest && e.target.closest("[data-rv-run], [data-rv-all], [data-rvadd], [data-feedask], [data-feed-all]");
     if (!t) return;
+    if (t.matches("[data-feedask]")){ aiAskNow(t.dataset.feedask); return; }
+    if (t.matches("[data-feed-all]")){ closeLayer(); state.view = "overview"; state.rvAll = true; render();
+      setTimeout(() => { const c = document.querySelector('[data-ovcard="review"]'); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); return; }
     if (t.matches("[data-rv-all]")){ state.rvAll = !state.rvAll; render(); return; }
     if (state.readonly) return;
     if (t.matches("[data-rv-run]")){ fetchReview(); return; }
@@ -15133,6 +15180,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       ${ctx ? `<h3>AI 諗行程</h3>` : `<h3 class="ai-head">${eleAvatar()}<span>${esc(aiName())}</span><small>問我嘢、叫我改行程都得</small></h3>`}
       ${(ctx || aiHubDay()) ? `<p class="aihub-ctx" style="--lc:${dayColorVar((ctx || aiHubDay()).id)}"><span class="dcode">Day ${esc((ctx || aiHubDay()).id.replace("day", ""))}</span>${esc(plain((ctx || aiHubDay()).title))}</p>` : ""}
       ${ctx ? "" : `<div id="sec-brief"></div>`}
+      ${ctx ? "" : `<div id="ai-feed">${aiChat.turns.length ? "" : aiFeedHtml()}</div>`}
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
       ${ctx ? `<div class="dai-form">
         ${others.length ? `
@@ -15790,7 +15838,11 @@ ${stayBlock}${dayBlocks}${secBlocks}
         reply: fresh ? "" : old.reply, actions: fresh ? [] : (old.actions || []), r: fresh ? null : old.r || null, text: fresh ? "" : old.text || "", aiAt: fresh ? 0 : old.aiAt,
         seen: fresh ? !f.items.some(x => x.lv === "warn") && !!old : old.seen };
       secPut(SEC_KEY(), b); secPaint();
-      if (f.items.length && (force || fresh || Date.now() - (b.aiAt || 0) > SEC_AI_AGE)){
+      // the AI write-up costs a call: only from 3 days before the trip, not
+      // more than once every 2 hours (6 when nothing changed), or when asked
+      const c = daysToGo(state.snapshot), soon = !c || (!c.past && (!c.toGo || c.toGo <= 3));
+      const lastAi = (old && old.aiAt) || 0;
+      if (f.items.length && (force || (soon && Date.now() - lastAi > (fresh ? 2 : 6) * 3600e3))){
         try {
           const r = await callAi({ action: "assistant", proactive: true, question: secFactsText(f), here: "", today: (todayDay() || {}).id || "", now: aiNow(), itinerary: state.snapshot, history: [] });
           if (r && (r.reply || r.aiSummary || r.summary)){

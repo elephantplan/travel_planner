@@ -183,9 +183,11 @@ function isRetryableError(e: unknown): boolean {
 // Model names are Supabase secrets (not hardcoded) so a stuck/renamed/quota'd
 // model can be swapped from the Dashboard alone, no redeploy needed. Defaults
 // match what shipped originally.
-// Gemini 4 Hydrogen, set here so it wins over the GEMINI_TEXT_MODEL secret
-// (still 3.6). Empty this to go back to the secret.
-const TEXT_MODEL_PICK = "gemini-4-hydrogen";
+// Cost: almost everything (questions, briefs, the secretary, the trip
+// review) runs on Flash, which is several times cheaper and faster. Only
+// planning days (day-plan) uses the top model, where the thinking pays off.
+const TEXT_MODEL_PICK = "gemini-3.8-flash";
+const PLAN_MODEL = "gemini-4-hydrogen";
 function getTextModel(): string {
   return TEXT_MODEL_PICK || (Deno.env.get("GEMINI_TEXT_MODEL") || "").trim() || "gemini-3.5-flash";
 }
@@ -977,7 +979,7 @@ function compactItinerary(it: any) {
     title: d.title,
     stops: (d.items ?? []).filter((i: any) => i.kind === "stop").map((s: any) => {
       const o: any = { time: s.time, title: s.title, type: s.type };
-      if (s.desc) o.desc = String(s.desc).slice(0, 140);
+      if (s.desc) o.desc = String(s.desc).slice(0, 80);
       // Google's opening hours for that day's weekday, so 「開到幾點」 has a real answer
       const h = hoursOn(s, d.date);
       if (h) o.營業時間 = h;
@@ -1185,7 +1187,7 @@ async function handle(req: Request): Promise<Response> {
       // places already offered in this conversation: 「再俾其他」 means new ones
       const exclude = (Array.isArray(body?.exclude) ? body.exclude : []).map((x: any) => String(x ?? "").trim().slice(0, 40)).filter(Boolean).slice(0, 30);
       const history = (Array.isArray(body?.history) ? body.history : []).slice(-6)
-        .map((t: any) => ({ q: String(t?.q ?? "").slice(0, 500), a: String(t?.a ?? "").slice(0, 1500) }))
+        .map((t: any) => ({ q: String(t?.q ?? "").slice(0, 300), a: String(t?.a ?? "").slice(0, 700) }))
         .filter((t: { q: string; a: string }) => t.q && t.a);
       const allDays = itinerary?.days ?? [];
       const dayIds = allDays.map((d: any) => String(d.id));
@@ -1259,7 +1261,7 @@ ${exclude.length ? `呢段對話已經推介過（如果佢要「其他」就唔
 ${proactive ? `以下唔係用戶問嘅，係 app 自動 check 到嘅情況。你主動同佢哋匯報：summary 講最要緊嗰樣，advice 3-5 條（每條佢哋撳一下就做得到或者知道點做），followups 3 條。冇明顯要改就唔好亂出 actions。\n${question}` : `用戶講：${question}`}
 
 成個行程：
-${JSON.stringify(compactItinerary(itinerary))?.slice(0, 18000)}
+${JSON.stringify(compactItinerary(itinerary))?.slice(0, 12000)}
 
 只回覆一個 JSON 物件（唔好有其他文字、唔好 code fence）：
 {"summary":"...","advice":[...],"choices":[...],"followups":["...","...","..."]}`;
@@ -1681,7 +1683,7 @@ ${JSON.stringify(compactItinerary(it))?.slice(0, 16000)}
 
       let aiText: string;
       try {
-        aiText = await callGemini(apiKeys, prompt, { json: true, timeoutMs: 60000, budgetMs: 110000 });
+        aiText = await callGemini(apiKeys, prompt, { json: true, timeoutMs: 60000, budgetMs: 110000, models: [PLAN_MODEL, getTextModel(), ...fallbackModels()] });
       } catch (e) {
         return json({ ok: false, message: friendlyGeminiError(e) });
       }
