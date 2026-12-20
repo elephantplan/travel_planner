@@ -358,13 +358,27 @@ async function trainEstimate(o: string, d: string, car: any, city: string, lang:
   const [wa, wb] = await Promise.all([gDirections(o, a.ref, "walking", lang), gDirections(b.ref, d, "walking", lang)]) as any[];
   if (!wa.seconds || !wb.seconds) return unavailable("missing station walk");
   if (wa.seconds > 1500 || wb.seconds > 1500) return unavailable("station walk too long");
-  let j: any = null;
-  try {
-    j = parseJson(await callGemini([{ text:
-      `日本${city ? "「" + city + "」" : ""}：由「${a.name}」站搭電車／地鐵去「${b.name}」站，平時點搭？上網查清楚路線。\n` +
-      `只回 JSON：{"legs":[{"line":"路線名（日文原名）","from":"上車站","to":"落車站","stops":站數}],"minutes":車上大約分鐘（唔計行路同等車）}\n` +
-      `如果兩個站之間冇合理嘅電車路線（例如要行好遠或者冇直接關係），回 {"none":true}。` }], true, { transit: true }));
-  } catch (e) { return unavailable(/429|quota|RESOURCE_EXHAUSTED/i.test(String(e)) ? "model quota" : "model request failed"); }
+  // The line between two stations doesn't change: asked once per pair and
+  // kept for three months (a "no route" too), so opening a day again costs
+  // nothing. A failed ask waits 6 hours instead of being retried each time.
+  const tk = `train:${a.name}|${b.name}`;
+  let j: any = await cacheGet(tk, 90);
+  if (j && j.failed){
+    if (Date.now() - Number(j.at || 0) < 6 * 3600e3) return unavailable("model failed recently");
+    j = null;
+  }
+  if (!j) {
+    try {
+      j = parseJson(await callGemini([{ text:
+        `日本${city ? "「" + city + "」" : ""}：由「${a.name}」站搭電車／地鐵去「${b.name}」站，平時點搭？\n` +
+        `只回 JSON：{"legs":[{"line":"路線名（日文原名）","from":"上車站","to":"落車站","stops":站數}],"minutes":車上大約分鐘（唔計行路同等車）}\n` +
+        `如果兩個站之間冇合理嘅電車路線（例如要行好遠或者冇直接關係），或者你唔肯定，回 {"none":true}。` }], false, { transit: true, fast: true, ms: 30000 }));
+      await cachePut(tk, j && typeof j === "object" ? j : { none: true });
+    } catch (e) {
+      await cachePut(tk, { failed: true, at: Date.now() });
+      return unavailable(/429|quota|RESOURCE_EXHAUSTED/i.test(String(e)) ? "model quota" : "model request failed");
+    }
+  }
   const legs = Array.isArray(j?.legs) ? j.legs.filter((x: any) => x && x.line && x.from && x.to).slice(0, 4) : [];
   const ride = Math.round(Number(j?.minutes) || 0);
   if (j?.none === true){ unavailable("model found no route"); return { noRail: true } as const; }
