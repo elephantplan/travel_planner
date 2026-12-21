@@ -4,6 +4,8 @@
 //
 //   node tests/busyplan.js        (needs a static server on :8799)
 const { chromium } = require('playwright');
+// a month from today (fixed dates go into the past and can't be picked)
+const DAY = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const OUT = process.argv[2] || '';
 const log = (...a) => console.log(...a);
 let pass = 0, fail = 0;
@@ -83,7 +85,7 @@ const DAYS = {
   await p.goto('http://localhost:8799/index.html', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1200);
   await step('dest', async () => { await p.fill('#f-dest', '大阪'); await p.waitForTimeout(1400); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(400); });
   await step('dates', async () => { await p.locator('.datecell').first().click(); await p.waitForTimeout(400);
-    await p.locator('.rp-d[data-d="2026-12-18"]').click(); await p.locator('.rp-d[data-d="2026-12-21"]').click(); await p.waitForTimeout(200); if (await p.locator('.rp-ok').isVisible().catch(() => false)) await p.locator('.rp-ok').click(); });
+    await p.locator(`.rp-d[data-d="${DAY(30)}"]`).click(); await p.locator(`.rp-d[data-d="${DAY(33)}"]`).click(); await p.waitForTimeout(200); if (await p.locator('.rp-ok').isVisible().catch(() => false)) await p.locator('.rp-ok').click(); });
   await step('req', async () => { await p.fill('#f-req', '兩個人去，想食好嘢'); });
   await step('go', async () => { await p.locator('#f-go').click(); await p.waitForTimeout(2600);
     // the follow-up questions only come when the request leaves things open

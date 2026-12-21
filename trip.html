@@ -2983,6 +2983,40 @@ body{background:
 }
 .btn.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px -8px color-mix(in srgb,var(--gold) 70%,transparent);}
 .sheet{box-shadow:inset 0 1px 0 var(--glass-hi),0 -20px 60px -24px rgba(0,0,0,.6);}
+/* ---------- 問 AI: one header line, flat lists, actions above the box ---------- */
+.sheet h3.aih{display:flex;align-items:center;gap:10px;margin:0 0 6px;min-height:40px;}
+.aih .ele-av{flex:none;}
+.aih-t{display:grid;gap:1px;min-width:0;}
+.aih-t b{font-size:16px;font-weight:800;line-height:1.2;}
+.aih-t small{font-size:12px;font-weight:500;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.aih-day{flex:none;margin-left:auto;background:var(--lc,var(--gold));color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;}
+.ai-sec{margin:18px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-faint);}
+.secbrief{margin:4px 0 0;padding:0;border:0;border-radius:0;background:none;}
+.secb-say p{margin:6px 0 0;font-size:15px;line-height:1.65;color:var(--ink);}
+.secb-h{display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;}
+.secb-h .ai-sec{margin:0;}
+.secb-re{width:30px;height:30px;border:0;background:none;}
+.secb-list{gap:0;margin:2px 0 0;}
+.secb-list li,.secb-list li.warn{padding:11px 0;border-radius:0;background:none;border-top:1px solid var(--rule);font-size:14px;color:var(--ink);gap:10px;}
+.secb-list li:first-child{border-top:0;}
+.secb-list li>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.secbrief .secb-list li .btn{display:inline-flex;align-items:center;gap:1px;min-height:0;padding:6px 0 6px 8px;border:0;background:none;box-shadow:none;color:var(--gold);font-size:13px;font-weight:700;white-space:nowrap;}
+.secb-list li .btn .i{width:14px;height:14px;}
+.feed{gap:0;margin:0;}
+.feed .ai-sec{margin-bottom:2px;}
+.feed-card.adv{padding:12px 0;border:0;border-top:1px solid var(--rule);border-radius:0;background:none;box-shadow:none;}
+.feed .ai-sec + .feed-card.adv{border-top:0;}
+.feed-card .adv-h b{font-size:14.5px;}
+.feed-card .adv-d{font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.feed-acts{margin-top:8px;}
+.feed-acts .btn.primary{min-height:34px;padding:0 16px;box-shadow:none;}
+#ai-feed .ai-fail{margin:6px 0 0;font-size:12.5px;color:var(--ink-faint);}
+.ai-foot .btn{min-height:38px;font-size:13px;}
+.ask-top .aitiles{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0 -18px 8px;padding:0 18px 2px;scrollbar-width:none;}
+.ask-top .aitiles::-webkit-scrollbar{display:none;}
+.ask-top .aitile{flex:none;min-height:34px;padding:6px 12px;white-space:nowrap;}
+.ask-top .aitile b{font-size:12.5px;}
+.ask-top .askrow{display:flex;gap:8px;}
 </style>
 </head>
 <body>
@@ -3046,7 +3080,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-17-3";
+  const BUILD = "2026-12-21-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -6610,9 +6644,9 @@ body{background:
       ${detail ? `<p class="adv-d">${esc(detail)}</p>` : ""}
       ${acts ? `<div class="feed-acts">${acts}</div>` : ""}</div>`;
     const ask = q => `<button type="button" class="pfchip" data-feedask="${esc(q)}">${icon("sparkle")}問多啲</button>`;
-    if (rvState.busy) return `<div class="feed"><p class="feed-h">${esc(aiName())}幫你睇緊</p><p class="sec-sub">${loaderSvg()} 睇緊成個行程：交通卡、順路景點、要訂嘅嘢…</p></div>`;
-    if (!rv) return ro ? "" : `<div class="feed"><p class="feed-h">我可以主動幫你睇</p>
-      ${card("tip", "sparkle", "幫我睇成個行程", "第一次去好易 miss 嘢：我會睇晒每日，話你知要買咩交通卡、每個站隔籬仲有咩值得去、邊度要預約。", `<button type="button" class="btn primary" data-rv-run>${icon("sparkle")}睇吓</button>`)}</div>`;
+    if (rvState.busy) return `<div class="feed"><p class="ai-sec">幫你睇緊</p><p class="sec-sub">${loaderSvg()} 睇緊成個行程：交通卡、順路景點、要訂嘅嘢…</p></div>`;
+    if (!rv) return ro ? "" : `<div class="feed"><p class="ai-sec">我建議</p>
+      ${card("tip", "sparkle", "幫你睇成個行程", "要買咩交通卡、每個站附近仲有咩值得去、邊度要預約", `<button type="button" class="btn primary" data-rv-run>睇吓</button>`)}</div>`;
     const day = aiHubDay() || (d.days || []).find(x => reviewNearby(d, x.id).length);
     const near = reviewNearby(d, day && day.id).slice(0, 2);
     const out = [];
@@ -6623,7 +6657,7 @@ body{background:
       (ro ? "" : `<button type="button" class="btn" data-rvadd="${k}">${icon("plus")}加去 D${esc(String(x.day).replace("day", ""))}</button>`) + ask(`${x.name} 值唔值得去？幾點去最好？`))));
     (rv.tips || []).slice(0, 1).forEach(x => out.push(card(x.kind === "warn" ? "warn" : "booking", x.kind === "warn" ? "warn" : "clock", x.title, x.detail, ask(`${x.title}：我哋要點做？`))));
     if (!out.length) return "";
-    return `<div class="feed"><p class="feed-h">${esc(aiName())}建議你</p>${out.join("")}
+    return `<div class="feed"><p class="ai-sec">我建議</p>${out.join("")}
       ${reviewNearby(d).length > near.length ? `<button type="button" class="linkbtn" data-feed-all>睇晒全部建議（${reviewNearby(d).length} 個順路地方）</button>` : ""}</div>`;
   }
   function paintFeed(err){
@@ -15152,12 +15186,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
   function aiHubDay(){ return dayById(state.view) || (state.view === "overview" ? todayDay() : null); }
   function aiHubHtml(day = aiHubDay(), dayMode = false){
     const days = state.snapshot.days || [];
-    if (dayMode) return `<p class="aihub-ctx" style="--lc:${dayColorVar(day.id)}"><span class="dcode">Day ${esc(day.id.replace("day", ""))}</span>${esc(plain(day.title))}</p>`;
+    if (dayMode && dayMode !== "chips") return `<p class="aihub-ctx" style="--lc:${dayColorVar(day.id)}"><span class="dcode">Day ${esc(day.id.replace("day", ""))}</span>${esc(plain(day.title))}</p>`;
     // what can be asked, as one row of small suggestions under the box
     // (they were five big tiles that pushed the box off the screen)
     const tile = (attr, ic, t) => `<button type="button" class="aitile" ${attr}>${icon(ic)}<b>${t}</b></button>`;
     const n = day ? esc(day.id.replace("day", "")) : "";
-    return `
+    if (dayMode === "chips") return `
       <div class="aitiles">
         ${day ? tile('data-hub="plan"', "sparkle", day.items.some(i => i.kind === "stop") ? `幫 Day ${n} 補行程` : `幫 Day ${n} 排行程`)
               + tile('data-hub="add"', "plus", `Day ${n} 加地點`) : ""}
@@ -15165,8 +15199,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
         ${tile('data-ai="foliage"', "leaf", "紅葉／季節")}
         ${tile('data-askfill="附近有咩好食推介？"', "eat", "附近食咩好")}
         ${tile('data-ai="suggest"', "check", "執一執行程")}
-      </div>
-      ${!day && days.length ? `<p class="picker-label">幫邊日諗行程？</p>
+      </div>`;
+    return `${!day && days.length ? `<p class="ai-sec">幫邊日諗行程？</p>
       <div class="aihub-days">${days.map(d => `<button type="button" class="pfchip" data-hub-day="${esc(d.id)}" style="--lc:${dayColorVar(d.id)}">Day ${esc(d.id.replace("day", ""))}</button>`).join("")}</div>` : ""}`;
   }
   // 問 AI and AI 諗行程 are one sheet. Opened on a day it starts with that
@@ -15177,8 +15211,10 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const stops = ctx ? ctx.items.filter(i => i.kind === "stop").length : 0;
     const askHint = ctx ? "想點？例如：想食海鮮（留空都得）" : "想問咩、想改咩，直接打…";
     openSheet(`
-      ${ctx ? `<h3>AI 諗行程</h3>` : `<h3 class="ai-head">${eleAvatar()}<span>${esc(aiName())}</span><small>問我嘢、叫我改行程都得</small></h3>`}
-      ${(ctx || aiHubDay()) ? `<p class="aihub-ctx" style="--lc:${dayColorVar((ctx || aiHubDay()).id)}"><span class="dcode">Day ${esc((ctx || aiHubDay()).id.replace("day", ""))}</span>${esc(plain((ctx || aiHubDay()).title))}</p>` : ""}
+      ${ctx ? `<h3>AI 諗行程</h3>
+      <p class="aihub-ctx" style="--lc:${dayColorVar(ctx.id)}"><span class="dcode">Day ${esc(ctx.id.replace("day", ""))}</span>${esc(plain(ctx.title))}</p>`
+      // one line: who, which day you are on, when it last looked
+      : `<h3 class="aih">${eleAvatar("sm")}<span class="aih-t"><b>${esc(aiName())}</b><small id="aih-meta">${esc(aiHeadMeta())}</small></span>${aiHubDay() ? `<span class="aih-day" style="--lc:${dayColorVar(aiHubDay().id)}">D${esc(aiHubDay().id.replace("day", ""))}</span>` : ""}</h3>`}
       ${ctx ? "" : `<div id="sec-brief"></div>`}
       ${ctx ? "" : `<div id="ai-feed">${aiChat.turns.length ? "" : aiFeedHtml()}</div>`}
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
@@ -15203,9 +15239,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
         <button class="btn" id="ai-new" hidden>${icon("plus")}新對話</button>
         <button class="btn" id="go-notes">睇返問過啲咩</button>
       </div>
-      <div class="askrow ask-top">
-        <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
-        <button class="btn primary" data-ai="ask">問</button>
+      <div class="ask-top">
+        ${ctx ? "" : aiHubHtml(aiHubDay(), "chips")}
+        <div class="askrow">
+          <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
+          <button class="btn primary" data-ai="ask">問</button>
+        </div>
       </div>
     `, layer => {
       const out = layer.querySelector("#ai-out");
@@ -15788,7 +15827,10 @@ ${stayBlock}${dayBlocks}${secBlocks}
       if (theirs.length){
         const who = [...new Set(theirs.map(v => v.edited_by))];
         const what = [...new Set(theirs.map(v => plain(v.summary)).filter(Boolean))];
-        out.push({ k: "changes", lv: "warn", text: `${who.slice(0, 2).join("、")}${who.length > 2 ? " 等人" : ""} 改咗行程：${what.slice(0, 3).join("；") || `${theirs.length} 處`}${what.length > 3 ? ` 等 ${what.length} 項` : ""}`, act: { t: "history" } });
+        // who and how much; what exactly is one tap away (改動紀錄)
+        const n = what.length || theirs.length;
+        const by = `${who.slice(0, 2).join("、")}${who.length > 2 ? " 等人" : ""}`;
+        out.push({ k: "changes", lv: "warn", text: `${by} 改咗行程（${n} 項）`, ai: `${by} 改咗行程：${what.slice(0, 5).join("；")}`, act: { t: "history" } });
       }
     } catch (_){}
     // the forecast for the days that matter, once it reaches them
@@ -15808,7 +15850,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (c.toGo && c.toGo <= 21){
       const list = Array.isArray(snap.checklist) ? snap.checklist : defaultChecklist();
       const left = list.filter(x => !x.done);
-      if (left.length) out.push({ k: "prep", lv: c.toGo <= 7 ? "warn" : "info", text: `出發前清單仲有 ${left.length} 樣未搞：${left.slice(0, 3).map(x => plain(x.t)).join("、")}${left.length > 3 ? "…" : ""}`, act: { t: "prep" } });
+      if (left.length) out.push({ k: "prep", lv: c.toGo <= 7 ? "warn" : "info", text: left.length === 1 ? `出發前清單仲有 1 樣：${plain(left[0].t)}` : `出發前清單仲有 ${left.length} 樣未搞`, ai: `出發前清單仲有 ${left.length} 樣未搞：${left.slice(0, 5).map(x => plain(x.t)).join("、")}`, act: { t: "prep" } });
       const book = days.flatMap(d => d.items.filter(s => needsBooking(s) && !stopBooked(s)).map(s => cleanPlaceName(plain(s.title))));
       if (book.length) out.push({ k: "book", lv: "warn", text: `${book.length} 個地方要訂位／買飛未訂：${book.slice(0, 3).join("、")}${book.length > 3 ? "…" : ""}`, act: { t: "prep" } });
       const noBed = days.slice(0, -1).filter(d => !stayForDay(snap, d));
@@ -15822,7 +15864,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
   }
   function secFactsText(f){
     const t = new Date();
-    return `（呢段唔係用戶問嘅，係 app ${t.getMonth() + 1}月${t.getDate()}日 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} 自動 check 到嘅最新情況。你係佢哋嘅旅行秘書，主動同佢哋匯報：最要緊嘅先講，2-4 句，講埋建議點做，好似秘書咁親切直接。唔好重複逐條讀出嚟，用自己嘅話總結。如果有明顯應該改嘅嘢，例如落雨要將戶外景點換做室內、某間休息要換，就出相應 actions 等佢撳「照做」；冇需要就 actions 俾空陣列，唔好亂改。）\n\n${f.phase}\n${f.items.map(x => "・" + x.text).join("\n")}${f.wxAdvice ? `\n天氣建議：${f.wxAdvice}` : ""}`;
+    return `（呢段唔係用戶問嘅，係 app ${t.getMonth() + 1}月${t.getDate()}日 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} 自動 check 到嘅最新情況。你係佢哋嘅旅行秘書，主動同佢哋匯報：最要緊嘅先講，2-4 句，講埋建議點做，好似秘書咁親切直接。唔好重複逐條讀出嚟，用自己嘅話總結。如果有明顯應該改嘅嘢，例如落雨要將戶外景點換做室內、某間休息要換，就出相應 actions 等佢撳「照做」；冇需要就 actions 俾空陣列，唔好亂改。）\n\n${f.phase}\n${f.items.map(x => "・" + (x.ai || x.text)).join("\n")}${f.wxAdvice ? `\n天氣建議：${f.wxAdvice}` : ""}`;
   }
   // one check; anything that is already running is shared
   function secCheck(force){
@@ -15893,16 +15935,22 @@ ${stayBlock}${dayBlocks}${secBlocks}
   const SEC_ACT = { day: "去睇", problems: "睇點改", history: "睇改咗咩", prep: "去清單", stays: "去住宿", watches: "管理" };
   const SEC_IC = { next: "pin", tomorrow: "clock", problem: "warn", changes: "clock", weather: "umbrella", prep: "check", book: "warn", hotel: "bed", watch: "search" };
   // the secretary's turn at the top of 問 AI
+  function aiHeadMeta(){
+    const b = secBrief();
+    if (!b) return "問我嘢、叫我改行程都得";
+    const t = new Date(b.at);
+    return `${b.phase ? b.phase + "・" : ""}${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} 睇過`;
+  }
   function secBriefIn(box){
     const b = secBrief();
     if (!b || !b.items.length){ box.innerHTML = ""; return; }
     const t = new Date(b.at), when = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    const meta = document.getElementById("aih-meta"); if (meta) meta.textContent = aiHeadMeta();
     box.innerHTML = `<div class="secbrief">
-      <div class="secb-h"><span class="secb-who">${eleAvatar("sm")}${esc(aiName())}</span><span class="secb-when">${esc(b.phase)}・${when} check 過</span>
-        <button type="button" class="secb-re" data-sec-re aria-label="再 check 一次">${icon("refresh")}</button></div>
       ${b.reply ? `<div class="secb-say">${b.reply.split(/\n+/).map(l => `<p>${mdLine(l)}</p>`).join("")}</div>`
         : sec.busy ? `<p class="secb-wait">${loaderSvg()}<span>秘書寫緊重點…</span></p>` : ""}
-      <ul class="secb-list">${b.items.map((x, k) => `<li class="${x.lv}">${icon(SEC_IC[x.k] || "note")}<span>${esc(x.text)}</span>${x.act ? `<button type="button" class="btn" data-sec-act="${k}">${SEC_ACT[x.act.t]}</button>` : ""}</li>`).join("")}</ul>
+      <div class="secb-h"><span class="ai-sec">要你處理</span><button type="button" class="secb-re" data-sec-re aria-label="再睇一次" title="再睇一次">${icon("refresh")}</button></div>
+      <ul class="secb-list">${b.items.map((x, k) => `<li class="${x.lv}">${icon(SEC_IC[x.k] || "note")}<span>${esc(x.text)}</span>${x.act ? `<button type="button" class="btn" data-sec-act="${k}">${SEC_ACT[x.act.t]}${icon("chevron")}</button>` : ""}</li>`).join("")}</ul>
       ${b.r ? `<div class="secb-adv adv-ans">${advCardsHtml({ a: b.text || "", r: b.r }, { noSummary: true, noWho: true })}</div>` : ""}
       <div class="secb-plan"></div>
     </div>`;

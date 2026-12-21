@@ -4,6 +4,8 @@
 //
 //   node tests/newtrip.js        (needs a static server on :8799)
 const { chromium } = require('playwright');
+// a month from today (fixed dates go into the past and can't be picked)
+const DAY = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const OUT = process.argv[2] || '';
 const log = (...a) => console.log(...a);
 let pass = 0, fail = 0;
@@ -78,7 +80,7 @@ const DAYS = {
   await shot('01-home');
   await step('dest', async () => { await p.fill('#f-dest', '大阪'); await p.waitForTimeout(1400); await shot('02-dest-suggest'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(400); });
   await step('dates', async () => { await p.locator('.datecell').first().click(); await p.waitForTimeout(400); await shot('03-datepicker');
-    await p.locator('.rp-d[data-d="2026-12-18"]').click(); await p.locator('.rp-d[data-d="2026-12-21"]').click(); await p.waitForTimeout(200); await shot('04-dates-picked'); if (await p.locator('.rp-ok').isVisible().catch(() => false)) await p.locator('.rp-ok').click(); });
+    await p.locator(`.rp-d[data-d="${DAY(30)}"]`).click(); await p.locator(`.rp-d[data-d="${DAY(33)}"]`).click(); await p.waitForTimeout(200); await shot('04-dates-picked'); if (await p.locator('.rp-ok').isVisible().catch(() => false)) await p.locator('.rp-ok').click(); });
   ok('打咗目的地唔揀都撳得「開始規劃」', !(await p.locator('#f-go').isDisabled()));
   await step('req', async () => { await p.fill('#f-req', '同老婆兩個人去，想慳啲錢，想食好嘢同行街，唔想太趕'); await shot('05-form-filled'); });
   await step('go', async () => { await p.locator('#f-go').click(); await p.waitForTimeout(500); await shot('06-asking'); await p.waitForTimeout(1800); await shot('07-questions');

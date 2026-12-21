@@ -56,7 +56,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   console.log('\nA. 秘書有樣有名');
   await p.locator('#btn-ai').click(); await p.waitForTimeout(400);
-  ok('問 AI 頂部有大象同個名', await p.locator('.sheet .ai-head .ele').count() === 1 && /象秘書/.test(await p.locator('.sheet .ai-head').innerText()));
+  ok('問 AI 頂部有大象同個名', await p.locator('.sheet .aih .ele').count() === 1 && /象秘書/.test(await p.locator('.sheet .aih').innerText()));
 
   console.log('\nB. 你想點？');
   await p.fill('#ai-q', 'Day 2 夜晚食咩好'); await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(1500);
@@ -103,7 +103,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok('存咗新名', saved.some(v => v.snapshot && v.snapshot.aiName === '小象'), saved.slice(-2).map(v => v.summary));
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.locator('#btn-ai').click(); await p.waitForTimeout(400);
-  ok('問 AI 頂部即刻用新名', /小象/.test(await p.locator('.sheet .ai-head').innerText()));
+  ok('問 AI 頂部即刻用新名', /小象/.test(await p.locator('.sheet .aih').innerText()));
   ok('答案開頭都係新名', /小象/.test(await p.locator('#ai-chat .ai-turn').last().locator('.adv-who').innerText()));
   ok('冇 JS error', !errs.length, errs);
   await b.close();

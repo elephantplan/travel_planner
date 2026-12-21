@@ -67,7 +67,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
 
     // on a day: the first two tiles are about that day
     await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
-    ok('喺 Day 3：講明係邊日', /Day 3/.test(await p.locator('.sheet .aihub-ctx').innerText()));
+    ok('喺 Day 3：講明係邊日', /D3/.test(await p.locator('.sheet .aih-day').innerText()));
     ok('喺 Day 3：有「幫 Day 3 排／補行程」同「Day 3 加地點」', await p.locator('.sheet [data-hub="plan"]').count() === 1 && /Day 3 加地點/.test(await p.locator('.sheet [data-hub="add"]').innerText()));
     await p.locator('.sheet [data-hub="add"]').click(); await p.waitForTimeout(400);
     const h = await p.locator('.sheet h3').innerText();

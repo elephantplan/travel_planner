@@ -57,7 +57,7 @@ const REVIEW = { ok: true, summary: '行程排得幾好，D2 景福宮隔籬嘅�
   await p.locator('#btn-ai').click(); await p.waitForTimeout(500);
   const feed = p.locator('#ai-feed');
   const ft = await feed.innerText().catch(() => '');
-  ok('問 AI 一開就有建議', /建議你/.test(ft), ft.slice(0, 60));
+  ok('問 AI 一開就有建議', /我建議/.test(ft), ft.slice(0, 60));
   ok('有交通卡建議', /要買：T-money 交通卡/.test(ft));
   ok('有順路地方，撳得加', /順路：(通仁市場|明洞聖堂)/.test(ft) && await feed.locator('[data-rvadd]').count() >= 1);
   ok('每張都有「問多啲」', await feed.locator('[data-feedask]').count() >= 2);
