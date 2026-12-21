@@ -1237,7 +1237,7 @@ actions 可以用（app 照住做，用戶撳「照做」先會做）：
 - {"do":"move_stop","from":"day2","title":"照抄現有站名","to":"day4","time":"約 15:00"}：搬一個站去另一日（同一日改次序就 from 同 to 一樣、俾新 time）
 - {"do":"remove_stop","day":"day2","title":"照抄現有站名"}
 - {"do":"set_time","day":"day2","title":"照抄現有站名","time":"約 10:00"}
-- {"do":"add_stop","day":"day2","name":"地點中文名","kr":"當地語言名","time":"約 12:00","type":"normal|eat|rest","desc":"一句介紹"}：只加用戶講明咗名、或者你好肯定存在嘅具體地點
+- {"do":"add_stop","day":"day2","name":"地點中文名","kr":"當地語言名","time":"約 12:00","after":"照抄行程入面放喺邊個站之後（放第一個就留空）","type":"normal|eat|rest","desc":"一句介紹"}：只加用戶講明咗名、或者你好肯定存在嘅具體地點。after 同 time 要同你 summary 講嘅次序一致（例如講「食完再去睇燈飾」，晚餐就要放喺燈飾之前）
 - {"do":"rename_day","day":"day2","title":"新標題（最多 12 字）"}
 - {"do":"plan_days","days":["day2"],"ask":"將要求寫清楚","clear":false}：叫行程 AI 幫某幾日補地點；clear:true 即清空重排（用戶話重新排先用）
 - {"do":"redo_trip","ask":"要求"}：成個行程重排（只有用戶明確要求先用）
@@ -1258,7 +1258,7 @@ actions 可以用（app 照住做，用戶撳「照做」先會做）：
 
 ${exclude.length ? `呢段對話已經推介過（如果佢要「其他」就唔好再推介呢啲，要搵新嘅）：${exclude.join("、")}\n\n` : ""}${context ? `而家情況（app 自動 check 到）：\n${context}\n\n` : ""}${live ? `最新資料（啱啱用 Google 查到）：\n${live}\n\n` : ""}用戶而家${here ? `睇緊 ${here}，佢講「呢日」就係 ${here}` : "喺總覽頁"}。${today ? `今日係旅程嘅 ${today}，「今日」就係 ${today}、「聽日」就係下一日。` : ""}${now ? `而家係 ${now}。` : ""}
 
-${proactive ? `以下唔係用戶問嘅，係 app 自動 check 到嘅情況。你主動同佢哋匯報：summary 講最要緊嗰樣，advice 3-5 條（每條佢哋撳一下就做得到或者知道點做），followups 3 條。冇明顯要改就唔好亂出 actions。\n${question}` : `用戶講：${question}`}
+${proactive ? `以下唔係用戶問嘅，係 app 自動 check 到嘅情況。你主動同佢哋匯報，淨係講下面 check 到嘅嘢（天氣、有人改咗、清單、休息日之類），唔好講背景資料入面其他題目，亦唔好當用戶問咗嘢：summary 1-2 句講最要緊嗰樣；advice 最多 3 條，每條都要同下面 check 到嘅嘢有關，佢哋撳一下就做得到或者知道點做；冇嘢好建議就俾空陣列；followups 3 條。冇明顯要改就唔好亂出 actions。\n${question}` : `用戶講：${question}`}
 
 成個行程：
 ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 12000)}
@@ -1284,7 +1284,7 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 12000)}
         if (d === "move_stop" && ok(a.from) && ok(a.to) && s(a.title)) return { do: d, from: a.from, to: a.to, title: s(a.title), time: s(a.time, 20) };
         if (d === "remove_stop" && ok(a.day) && s(a.title)) return { do: d, day: a.day, title: s(a.title) };
         if (d === "set_time" && ok(a.day) && s(a.title) && s(a.time, 20)) return { do: d, day: a.day, title: s(a.title), time: s(a.time, 20) };
-        if (d === "add_stop" && ok(a.day) && s(a.name)) return { do: d, day: a.day, name: s(a.name, 80), kr: s(a.kr, 80), time: s(a.time, 20), type: ["eat", "rest"].includes(a.type) ? a.type : "normal", desc: s(a.desc, 200) };
+        if (d === "add_stop" && ok(a.day) && s(a.name)) return { do: d, day: a.day, name: s(a.name, 80), kr: s(a.kr, 80), time: s(a.time, 20), after: s(a.after, 80), type: ["eat", "rest"].includes(a.type) ? a.type : "normal", desc: s(a.desc, 200) };
         if (d === "rename_day" && ok(a.day) && s(a.title, 40)) return { do: d, day: a.day, title: s(a.title, 40) };
         if (d === "plan_days") {
           const ds = (Array.isArray(a.days) ? a.days : [a.days]).filter(ok);

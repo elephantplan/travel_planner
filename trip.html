@@ -2992,7 +2992,14 @@ body{background:
 .aih-day{flex:none;margin-left:auto;background:var(--lc,var(--gold));color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;}
 .ai-sec{margin:18px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-faint);}
 .secbrief{margin:4px 0 0;padding:0;border:0;border-radius:0;background:none;}
+.secb-say{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
+.secb-say.open{display:block;}
 .secb-say p{margin:6px 0 0;font-size:15px;line-height:1.65;color:var(--ink);}
+.secb-more{margin:6px 0 0;border-top:1px solid var(--rule);}
+.secb-more > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 0;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer;}
+.secb-more > summary::-webkit-details-marker{display:none;}
+.secb-more > summary::after{content:"›";font-size:18px;transition:transform .2s;}
+.secb-more[open] > summary::after{transform:rotate(90deg);}
 .secb-h{display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;}
 .secb-h .ai-sec{margin:0;}
 .secb-re{width:30px;height:30px;border:0;background:none;}
@@ -3080,7 +3087,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-21-1";
+  const BUILD = "2026-12-21-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -14938,7 +14945,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       case "watch": { if (aiWatch(a)) await saveNow(`AI 幫手留意「${plain(a.text).slice(0, 20)}」`); setTimeout(() => secCheck(true), 500); return ""; }
       case "remove_stop": return applyAiChange({ op: "remove", dayId: a.day, matchTitle: a.title, reason: `刪走咗「${plain(a.title)}」` });
       case "set_time": return applyAiChange({ op: "edit", dayId: a.day, matchTitle: a.title, stop: { time: a.time, timeAuto: false }, reason: `「${plain(a.title)}」改咗做 ${a.time}` });
-      case "add_stop": return applyAiChange({ op: "add", dayId: a.day, stop: { title: a.name, kr: a.kr, time: a.time, type: a.type, desc: a.desc }, reason: `${dn(a.day)} 加咗「${a.name}」` });
+      case "add_stop": return applyAiChange({ op: "add", dayId: a.day, afterTitle: a.after || "", stop: { title: a.name, kr: a.kr, time: a.time, type: a.type, desc: a.desc }, reason: `${dn(a.day)} 加咗「${a.name}」` });
       case "rename_day": {
         const d = dayById(a.day); if (!d) return "搵唔到嗰日";
         d.title = a.title; delete d.fresh; delete d.oldTitle; render();
@@ -15840,10 +15847,16 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (c.dayNo || c.toGo <= 14){
       const lines = String((wx && wx.summary) || "").split(/\n/);
       (c.toGo ? days.slice(0, 2) : focus).forEach(d => {
-        const md = dayIso(d).slice(5), line = lines.find(l => l.startsWith(md));
+        // the forecast says 2026-12-24 (or 12-24); a day with no date of its
+        // own gets none, rather than the forecast's heading
+        const iso = dayIso(d) || dayIso(dayById(d.id));
+        if (!iso) return;
+        const line = lines.find(l => l.startsWith(iso)) || lines.find(l => l.startsWith(iso.slice(5)));
         if (!line) return;
+        const say = line.replace(/^[\d-]+\s*[:：]\s*/, "").replace(/［[^］]*］/g, "").trim();
+        if (!say) return;
         const rain = +((line.match(/降雨機率\s*(\d+)/) || [])[1] || 0);
-        out.push({ k: "weather", lv: rain >= 50 ? "warn" : "info", text: `Day ${dayNo(d)} 天氣：${line.slice(md.length).replace(/^[:：\s]+/, "")}`, act: { t: "day", day: d.id } });
+        out.push({ k: "weather", lv: rain >= 50 ? "warn" : "info", text: `Day ${dayNo(d)} 天氣：${say}`, act: { t: "day", day: d.id } });
       });
     }
     // before leaving: the list, bookings, nights with no hotel
@@ -15951,12 +15964,14 @@ ${stayBlock}${dayBlocks}${secBlocks}
         : sec.busy ? `<p class="secb-wait">${loaderSvg()}<span>秘書寫緊重點…</span></p>` : ""}
       <div class="secb-h"><span class="ai-sec">要你處理</span><button type="button" class="secb-re" data-sec-re aria-label="再睇一次" title="再睇一次">${icon("refresh")}</button></div>
       <ul class="secb-list">${b.items.map((x, k) => `<li class="${x.lv}">${icon(SEC_IC[x.k] || "note")}<span>${esc(x.text)}</span>${x.act ? `<button type="button" class="btn" data-sec-act="${k}">${SEC_ACT[x.act.t]}${icon("chevron")}</button>` : ""}</li>`).join("")}</ul>
-      ${b.r ? `<div class="secb-adv adv-ans">${advCardsHtml({ a: b.text || "", r: b.r }, { noSummary: true, noWho: true })}</div>` : ""}
+      ${b.r && b.r.advice.length ? `<details class="secb-more"${b.r.advice.some(x => x.actions && x.actions.length && !x.done) ? " open" : ""}><summary>${esc(aiName())}嘅 ${b.r.advice.length} 個建議</summary>
+        <div class="secb-adv adv-ans">${advCardsHtml({ a: b.text || "", r: b.r }, { noSummary: true, noWho: true })}</div></details>` : ""}
       <div class="secb-plan"></div>
     </div>`;
     // the secretary's own advice, each card with its button; what was done
     // is kept with the briefing
     if (b.r) wireAdvice(box.querySelector(".secb-adv"), { a: b.text || "", r: b.r }, () => { const x = secBrief(); if (x && x.hash === b.hash){ x.r = b.r; secPut(SEC_KEY(), x); } });
+    const say = box.querySelector(".secb-say"); if (say) say.addEventListener("click", () => say.classList.toggle("open"));
     box.querySelector("[data-sec-re]").addEventListener("click", e => { e.currentTarget.classList.add("spinning"); secCheck(true); secPaint(); });
     box.querySelectorAll("[data-sec-act]").forEach(btn => btn.addEventListener("click", () => {
       const a = b.items[+btn.dataset.secAct].act, d = a.day && dayById(a.day);
@@ -16370,11 +16385,19 @@ ${stayBlock}${dayBlocks}${secBlocks}
     return (h > 23 || mi > 59) ? null : h * 60 + mi;
   }
   // where a stop belongs in the day, by its own time
+  // 「傍晚」「晚上」 count too: a stop timed in words is still in the evening
+  function roughMinutes(t){
+    const m = timeToMinutes(t);
+    if (m != null) return m;
+    const w = String(t || "");
+    return /宵夜|深夜/.test(w) ? 22 * 60 : /晚上|夜晚|夜景|晚/.test(w) ? 19 * 60 + 30 : /傍晚|黃昏|日落/.test(w) ? 17 * 60 + 30
+      : /下午|下晝|午後/.test(w) ? 15 * 60 : /中午|午餐|晏晝/.test(w) ? 12 * 60 + 30 : /上午|上晝/.test(w) ? 10 * 60 : /朝早|早上|早餐|清早/.test(w) ? 8 * 60 : null;
+  }
   function slotForTime(units, time){
-    const t = timeToMinutes(time);
+    const t = roughMinutes(time);
     if (t == null) return units.length;
     for (let i = 0; i < units.length; i++){
-      const ot = timeToMinutes(units[i].stop && units[i].stop.time);
+      const ot = roughMinutes(units[i].stop && units[i].stop.time);
       if (ot != null && ot > t) return i;
     }
     return units.length;
@@ -16761,8 +16784,13 @@ ${stayBlock}${dayBlocks}${secBlocks}
       if (plain(stop.time)) stop.timeAuto = true;
       delete stop.transitBefore;          // describes a leg we are about to recompute
       // drop it in by time rather than at the end, so the day still reads in order
-      const after = c.insertAfter ? units.findIndex(unit => unit.stop === c.insertAfter) : -1;
+      let after = c.insertAfter ? units.findIndex(unit => unit.stop === c.insertAfter) : -1;
       if (c.insertAfter && after < 0) return "原本揀嗰個地點已搬走，請開返 AI 建議再揀。";
+      // the AI said which stop it follows (「放喺澀谷 Hikarie 之後」)
+      if (after < 0 && plain(c.afterTitle)){
+        const at = loose(c.afterTitle);
+        after = units.findIndex(u => u.stop && (loose(u.stop.title) === at || loose(cleanPlaceName(u.stop.title)) === loose(cleanPlaceName(c.afterTitle))));
+      }
       const at = after >= 0 ? after + 1 : slotForTime(units, stop.time);
       units.splice(at, 0, { seg: null, stop });
       c._stop = stop;
