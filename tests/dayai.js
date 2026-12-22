@@ -40,7 +40,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.waitForTimeout(800);
   const last = () => { const x = [...saved].reverse().find(v => v.snapshot); return x && x.snapshot; };
 
-  await p.locator('#dayai').click(); await p.waitForTimeout(300);
+  await p.locator('#dayai').click(); await p.waitForTimeout(300); await p.locator('#sp-all').click(); await p.waitForTimeout(300);
   await p.locator('[data-want="想食好嘢"]').click();
   await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(600);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-1.png' });
@@ -70,7 +70,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('撳「知道喇」就關', await p.locator('.notice').count() === 0);
 
   // 改要求 brings the questions back
-  await p.locator('#dayai').click(); await p.waitForTimeout(200);
+  await p.locator('#dayai').click(); await p.waitForTimeout(300); await p.locator('#sp-all').click(); await p.waitForTimeout(200);
   await p.locator('[data-ai="ask"]').click(); await p.waitForTimeout(2900);
   await p.locator('[data-reask]').click();
   ok('改要求就返返啲問題', await p.locator('.dai-form').isVisible());

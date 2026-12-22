@@ -60,7 +60,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   {
     const { p, errs, saved, calls } = await boot();
     await p.evaluate(() => document.querySelector('[data-go="day1"]').click()); await p.waitForTimeout(500);
-    await p.locator('#dayai').click(); await p.waitForTimeout(300);
+    await p.locator('#dayai').click(); await p.waitForTimeout(300); await p.locator('#sp-all').click(); await p.waitForTimeout(300);
     await p.fill('#ai-q', '同第3日對調'); await p.locator('[data-ai="ask"]').click();
     await p.waitForTimeout(1200);
     const s = last(saved);

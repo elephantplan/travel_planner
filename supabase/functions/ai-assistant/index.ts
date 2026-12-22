@@ -1666,10 +1666,28 @@ ${JSON.stringify(compactItinerary(it))?.slice(0, 16000)}
         return a >= 0 && b >= 0 && di >= Math.min(a, b) && di <= Math.max(a, b);
       });
 
+      // the flights pin the first and last day: nothing before landing,
+      // nothing after it is time to head to the airport
+      const fl = (Array.isArray(itinerary?.flights) ? itinerary.flights : []).filter((f: any) => f && (f.dep || f.arr));
+      const firstId = allDays[0]?.id, lastId = allDays[allDays.length - 1]?.id;
+      const hm = (v: any) => { const m = String(v ?? "").match(/(\d{1,2})[:：](\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+      const fmt = (n: number) => `${String(Math.floor(((n % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((n % 60) + 60) % 60).padStart(2, "0")}`;
+      const flightRule = (id: string) => {
+        const out = fl.find((f: any) => f.dir !== "back"), back = fl.find((f: any) => f.dir === "back");
+        if (id === lastId && back && hm(back.dep) != null) {
+          const leave = hm(back.dep)! - 3 * 60 - 60;
+          return `呢日係最後一日，${back.dep} 喺${back.from || "機場"}起飛：要大約 ${fmt(leave)} 由市區出發去機場（國際線要早 3 個鐘到，車程約 1 個鐘）。${fmt(leave)} 之後唔好再排任何站，最後一站要喺去機場順路嘅地方，同埋要預時間返酒店攞行李。`;
+        }
+        if (id === firstId && out && hm(out.arr) != null) {
+          return `呢日係第一日，${out.arr} 先到${out.to || "機場"}：過關攞行李再入市區要大約 2 個鐘，所以 ${fmt(hm(out.arr)! + 120)} 之前唔好排嘢，第一站最好係酒店放行李。`;
+        }
+        return "";
+      };
       const daysBlock = days.map((day: any) => {
         const stops = (day.items ?? []).filter((i: any) => i.kind === "stop");
         return {
           dayId: day.id, date: day.date, title: day.title, desc: day.desc,
+          ...(flightRule(day.id) ? { 航班限制: flightRule(day.id) } : {}),
           住嗰晚: stayFor(day.id)?.name || "",
           係咪空白: stops.length === 0,
           stops: stops.map((s: any) => ({ time: s.time, title: s.title, type: s.type })),
@@ -1682,7 +1700,7 @@ ${JSON.stringify(compactItinerary(it))?.slice(0, 16000)}
         multi
           ? "**將呢幾日當一個小組一齊睇**：唔好將同一種嘢（例如同一種菜式、同一類景點）擺晒去同一日，幾日之間都唔可以重複同一個地方。"
           : ""
-      }每一日入面，空白嘅就由零幫佢哋砌一日出嚟（早餐、上午景點、午餐、下午景點、晚餐，大約 4-6 個站，時間由早到晚順住排）；已經有嘢嘅就淨係補唔夠嘅位（例如冇正餐、上晝或者下晝太空、兩個站之間爭一個順路嘅點），唔好推翻佢哋已經排好嘅嘢。\n\n每日最後一個站要留意返嗰晚住邊間酒店（下面每一日嘅「住嗰晚」有講），唔好離酒店太遠。\n\n**如果呢次改動令某一日成日嘅主題都變晒**（例如將兩日成日行程對調、將成日主題由A地換做B地），**個日子個標題（title）都要跟住個新主題改**，唔可以個標題仲係講緊舊主題、但入面啲景點已經係新主題嗰啲——咁樣個標題會同實際內容對唔上。呢種情況要喺 dayTitles 度俾返新標題（格式：{"dayX":"新標題"}）。如果淨係加減個別一兩個站、成日主題冇變，dayTitles 唔使提呢個dayId。\n\n**唔可以推介以下地方**——呢啲喺呢個範圍以外嘅日子已經去緊，重複咗就白行一次：\n${elsewhere.length ? elsewhere.join("、") : "（其他日暫時未有）"}\n\n**飲食規則**：麵包店／咖啡店只算早餐或下午茶，唔算一餐。午餐同晚餐要係正餐。\n**無障礙／體力**：有邊個行唔到樓梯、要慢啲呢類限制寫咗喺上面背景度，揀地方同寫 accessBadges 嗰陣要當真。\n**唔好作數字**（幾多米、幾多度斜、排幾耐隊）。唔肯定就寫「建議出發前確認」。\n**time 好緊要**：系統會照你俾嘅時間插入去嗰日正確位置，所以要順住已有嘅時間排，格式「約 HH:MM」。交通時間我哋會自己向 Google 查，transitBefore 求其寫個大概就得。\n\n用戶想點：${want || "（冇特別要求，你自己睇住辦）"}\n\n**先判斷用戶想點，呢個決定成個回覆嘅方向**：\n\n**A. 如果用戶明確講咗想加啲乜**（例如「加返某區啱行嘅地方」「加多幾個XX」「加返…」「直接幫我加，唔好淨係叫我」呢類——即係講明咗想要嘅類型／地區／主題），呢個係實質新增要求，**優先於下面 B 嘅評估邏輯**：就算呢日已經有齊三餐、景點都幾多，都一定要按用戶講嘅類型/地區，喺 changes 度真係加返至少 1-3 個相關嘅站（用 add 加多一個，或者用 edit 將一個相對普通/唔啱主題嘅位換做用戶想要嘅嘢）。**「呢日已經幾滿」唔係唔加嘅理由**——用戶都話明想加，你要諗辦法擠得入去（例如壓縮返鬆嘅時段、換走一個弱嘅選擇），唔可以走去淨係做評估分析、留空 changes 交行貨。**每一間舖／每一個地點一定要係 changes 入面獨立一個 stop**——唔可以將幾間唔同嘅舖夾晒落同一個 stop 嘅 title/desc 度當一個站報數：用戶睇落去得返一張景點卡，同佢想要嘅「幾間舖」對唔上。如果用戶想要幾間舖，就出幾個獨立嘅 changes（各自一個 add，或者一個 edit 夾幾個 add），每個 stop 嘅 title 淨係一間舖嘅名，時間各自順序相隔15-20分鐘咁排。淨係喺佢哋真係同一個地址、同一座建築入面（例如同一座商場嘅幾間專櫃）先可以合併做一個站，喺 desc 度提返入面有邊幾間。\n\n**B. 如果用戶條問題純粹係想你評估／檢查**（例如問「順唔順」「岩唔啱」「使唔使改」「路線得唔得」，並冇講明想加咩），你要當真去睇：時間排序啱唔啱、有冇撞期、兩個站之間係咪順路定係要行返轉頭、住嗰晚間酒店遠唔遠。**notes 一定要直接回應返嗰條問題**（例如：邊度覺得順、邊度覺得繞遠咗、邊兩個站順序建議調轉），唔可以避開條問題唔答、淨係報告你加咗咩。如果檢查完覺得依家排法已經幾好、冇乜好改，**changes 可以係空陣列 []**——但呢個做法淨係用喺呢種純評估嘅情況，唔可以攞嚟迴避 A 嗰種明確嘅新增要求。\n\n呢幾日而家嘅內容：\n${JSON.stringify(daysBlock).slice(0, 9000)}\n\n其他日子概況（只係俾你避開重複同睇路線走向）：\n${JSON.stringify(compactItinerary(itinerary))?.slice(0, 9000)}\n\n請只回覆一個JSON物件（唔好有其他文字、唔好用markdown code fence）：\n{"notes":"廣東話回覆——case A（有講明想加咩）1-2句講你加咗咩就夠；case B（純評估）要有實際內容咁答返（3-6句都得，唔好淨得一句交行貨）","changes":[{"dayId":"${days[0].id}","op":"add","matchTitle":null,"stop":${stopSchema},"reason":"廣東話講點解"}],"dayTitles":{}}\nop 只可以用 "add"（新增）或者 "edit"（改現有嘅，matchTitle 照抄全個 title）。唔好用 "remove"。changes 冇嘢就俾空陣列 []，唔好為交行貨夾硬諗一個。dayId 一定要係以下其中一個：${[...dayIdSet].join("、")}。dayTitles 冇需要改就俾空物件 {}，key 一定要係上面嘅 dayId，value 係新標題（最多 16 字）。`;
+      }每一日入面，空白嘅就由零幫佢哋砌一日出嚟（早餐、上午景點、午餐、下午景點、晚餐，大約 4-6 個站，時間由早到晚順住排）；已經有嘢嘅就淨係補唔夠嘅位（例如冇正餐、上晝或者下晝太空、兩個站之間爭一個順路嘅點），唔好推翻佢哋已經排好嘅嘢。\n\n每日最後一個站要留意返嗰晚住邊間酒店（下面每一日嘅「住嗰晚」有講），唔好離酒店太遠。\n\n**如果呢次改動令某一日成日嘅主題都變晒**（例如將兩日成日行程對調、將成日主題由A地換做B地），**個日子個標題（title）都要跟住個新主題改**，唔可以個標題仲係講緊舊主題、但入面啲景點已經係新主題嗰啲——咁樣個標題會同實際內容對唔上。呢種情況要喺 dayTitles 度俾返新標題（格式：{"dayX":"新標題"}）。如果淨係加減個別一兩個站、成日主題冇變，dayTitles 唔使提呢個dayId。\n\n**唔可以推介以下地方**——呢啲喺呢個範圍以外嘅日子已經去緊，重複咗就白行一次：\n${elsewhere.length ? elsewhere.join("、") : "（其他日暫時未有）"}\n\n**飲食規則**：麵包店／咖啡店只算早餐或下午茶，唔算一餐。午餐同晚餐要係正餐。\n**無障礙／體力**：有邊個行唔到樓梯、要慢啲呢類限制寫咗喺上面背景度，揀地方同寫 accessBadges 嗰陣要當真。\n**唔好作數字**（幾多米、幾多度斜、排幾耐隊）。唔肯定就寫「建議出發前確認」。\n**time 好緊要**：系統會照你俾嘅時間插入去嗰日正確位置，所以要順住已有嘅時間排，格式「約 HH:MM」。交通時間我哋會自己向 Google 查，transitBefore 求其寫個大概就得。\n\n${days.some((d: any) => flightRule(d.id)) ? `**航班一定要跟**：${days.map((d: any) => flightRule(d.id)).filter(Boolean).join(" ")}\n\n` : ""}用戶想點：${want || "（冇特別要求，你自己睇住辦）"}\n\n**先判斷用戶想點，呢個決定成個回覆嘅方向**：\n\n**A. 如果用戶明確講咗想加啲乜**（例如「加返某區啱行嘅地方」「加多幾個XX」「加返…」「直接幫我加，唔好淨係叫我」呢類——即係講明咗想要嘅類型／地區／主題），呢個係實質新增要求，**優先於下面 B 嘅評估邏輯**：就算呢日已經有齊三餐、景點都幾多，都一定要按用戶講嘅類型/地區，喺 changes 度真係加返至少 1-3 個相關嘅站（用 add 加多一個，或者用 edit 將一個相對普通/唔啱主題嘅位換做用戶想要嘅嘢）。**「呢日已經幾滿」唔係唔加嘅理由**——用戶都話明想加，你要諗辦法擠得入去（例如壓縮返鬆嘅時段、換走一個弱嘅選擇），唔可以走去淨係做評估分析、留空 changes 交行貨。**每一間舖／每一個地點一定要係 changes 入面獨立一個 stop**——唔可以將幾間唔同嘅舖夾晒落同一個 stop 嘅 title/desc 度當一個站報數：用戶睇落去得返一張景點卡，同佢想要嘅「幾間舖」對唔上。如果用戶想要幾間舖，就出幾個獨立嘅 changes（各自一個 add，或者一個 edit 夾幾個 add），每個 stop 嘅 title 淨係一間舖嘅名，時間各自順序相隔15-20分鐘咁排。淨係喺佢哋真係同一個地址、同一座建築入面（例如同一座商場嘅幾間專櫃）先可以合併做一個站，喺 desc 度提返入面有邊幾間。\n\n**B. 如果用戶條問題純粹係想你評估／檢查**（例如問「順唔順」「岩唔啱」「使唔使改」「路線得唔得」，並冇講明想加咩），你要當真去睇：時間排序啱唔啱、有冇撞期、兩個站之間係咪順路定係要行返轉頭、住嗰晚間酒店遠唔遠。**notes 一定要直接回應返嗰條問題**（例如：邊度覺得順、邊度覺得繞遠咗、邊兩個站順序建議調轉），唔可以避開條問題唔答、淨係報告你加咗咩。如果檢查完覺得依家排法已經幾好、冇乜好改，**changes 可以係空陣列 []**——但呢個做法淨係用喺呢種純評估嘅情況，唔可以攞嚟迴避 A 嗰種明確嘅新增要求。\n\n呢幾日而家嘅內容：\n${JSON.stringify(daysBlock).slice(0, 9000)}\n\n其他日子概況（只係俾你避開重複同睇路線走向）：\n${JSON.stringify(compactItinerary(itinerary))?.slice(0, 9000)}\n\n請只回覆一個JSON物件（唔好有其他文字、唔好用markdown code fence）：\n{"notes":"廣東話回覆——case A（有講明想加咩）1-2句講你加咗咩就夠；case B（純評估）要有實際內容咁答返（3-6句都得，唔好淨得一句交行貨）","changes":[{"dayId":"${days[0].id}","op":"add","matchTitle":null,"stop":${stopSchema},"reason":"廣東話講點解"}],"dayTitles":{}}\nop 只可以用 "add"（新增）或者 "edit"（改現有嘅，matchTitle 照抄全個 title）。唔好用 "remove"。changes 冇嘢就俾空陣列 []，唔好為交行貨夾硬諗一個。dayId 一定要係以下其中一個：${[...dayIdSet].join("、")}。dayTitles 冇需要改就俾空物件 {}，key 一定要係上面嘅 dayId，value 係新標題（最多 16 字）。`;
 
       let aiText: string;
       try {

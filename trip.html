@@ -1697,6 +1697,30 @@ body.readonly .sechide{display:none;}
 .chips1{display:flex;flex-wrap:wrap;gap:6px;}
 .pfchip{font-family:inherit;font-size:13px;padding:8px 12px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink-soft);cursor:pointer;}
 .pfchip.on{background:var(--gold);border-color:var(--gold);color:var(--on-gold,#14110A);font-weight:700;}
+.sp-flight{display:flex;gap:6px;align-items:flex-start;margin:8px 0;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 14%,transparent);font-size:13px;font-weight:600;line-height:1.5;}
+.sp-flight svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--gold);}
+.sp-trail{display:flex;flex-wrap:wrap;gap:2px 6px;margin:6px 0 2px;font-size:12.5px;color:var(--ink-faint);line-height:1.6;}
+.sp-trail i{font-style:normal;}
+.sp-now{display:flex;align-items:center;gap:6px;margin:10px 0 8px;font-size:15px;font-weight:800;}
+.sp-now svg{width:16px;height:16px;color:var(--gold);}
+.sp-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.sp-own{margin-top:8px;font-size:16px;}
+#sp-go{margin-top:14px;}
+#sp-res{margin-top:12px;}
+#sp-map{margin-top:14px;}
+#sp-map:empty{display:none;}
+.sp-foot .btn{min-height:40px;}
+.sp-list{display:grid;gap:0;}
+.sp-row{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid var(--rule);}
+.sp-row:first-child{border-top:0;}
+.sp-row .nr-num{flex:none;margin-top:2px;}
+.sp-t{flex:1;min-width:0;display:grid;gap:2px;}
+.sp-t b{font-size:15px;} .sp-t b a{color:inherit;text-decoration:none;}
+.sp-t small{font-size:12.5px;color:var(--ink-faint);}
+.sp-t span{font-size:13px;line-height:1.5;color:var(--ink-soft);}
+.sp-t .sp-other{font-size:12px;font-weight:700;color:var(--lc);}
+.sp-pick{flex:none;min-height:36px;padding:0 16px;}
+.sp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;}
 
 
 .stayempty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;}
@@ -3089,7 +3113,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-22-1";
+  const BUILD = "2026-12-22-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -8842,7 +8866,7 @@ body{background:
     if (addBtn) addBtn.addEventListener("click", () => openInsertSheet(day, toUnits(day.items).length));
 
     const dayAi = $("#dayai");
-    if (dayAi) dayAi.addEventListener("click", () => openDayAiSheet(day));
+    if (dayAi) dayAi.addEventListener("click", () => openStepPlanner(day));
     const more = $("#daymore");
     if (more) more.addEventListener("click", () => { state.toolsOpen = state.toolsOpen === day.id ? null : day.id; render(); });
     const rain = $("#rainplan");
@@ -10037,9 +10061,11 @@ body{background:
     here.addEventListener("click", () => { here.hidden = true; const c = map.getCenter(); onArea && onArea({ lat: c.lat, lng: c.lng }); });
     return {
       map,
-      set(list, fit){
+      set(list, fit, center){
         pins.forEach(m => m.remove());
         const pts = list.filter(hasCoord);
+        // nothing found yet: look at where the day is now
+        if (!pts.length && center){ quiet = true; requestAnimationFrame(() => { map.invalidateSize(); map.setView([center.lat, center.lng], 15, { animate: false }); setTimeout(() => { quiet = false; }, 50); }); return; }
         pins = pts.map(x => L.marker([x.lat, x.lng], { zIndexOffset: 1000, icon: L.divIcon({ className: "", iconSize: [0, 0],
           html: `<b class="ism-pin">${list.indexOf(x) + 1}</b>` }) }).addTo(map).on("click", () => onPin && onPin(list.indexOf(x))));
         if (!fit) return;
@@ -15069,6 +15095,142 @@ ${stayBlock}${dayBlocks}${secBlocks}
     });
   }
   // AI 諗行程 opens the same sheet as 問 AI, set on this day
+  // ---------- 一站一站排 ----------
+  // A day planned the way you would with a friend: what next (breakfast? a
+  // sight? shopping?), what kind, for how long — then a few real places
+  // near where you are, with the walk, on a map of the whole trip, and
+  // which other day already passes close by. Pick one, then the next.
+  const SP_KINDS = [
+    { k: "breakfast", label: "早餐", kind: "eat", mins: 45, wants: ["咖啡麵包", "日式早餐", "Brunch", "隨便"] },
+    { k: "lunch", label: "午餐", kind: "eat", mins: 60, wants: ["拉麵", "壽司", "和食定食", "燒肉", "洋食", "隨便"] },
+    { k: "tea", label: "咖啡甜品", kind: "eat", mins: 45, wants: ["咖啡", "甜品", "和菓子", "隨便"] },
+    { k: "dinner", label: "晚餐", kind: "eat", mins: 90, wants: ["燒肉", "壽司", "居酒屋", "拉麵", "火鍋", "隨便"] },
+    { k: "see", label: "景點", kind: "see", mins: 90, wants: ["神社寺廟", "博物館", "公園", "展望台", "夜景", "隨便"] },
+    { k: "shop", label: "行街購物", kind: "shop", mins: 120, wants: ["商場", "古著", "藥妝", "手信", "動漫", "隨便"] },
+  ];
+  const SP_DUR = [[30, "30 分鐘"], [45, "45 分鐘"], [60, "1 個鐘"], [90, "1.5 個鐘"], [120, "2 個鐘"], [180, "3 個鐘"]];
+  function spKindFor(min){
+    return SP_KINDS.find(x => x.k === (min < 10.5 * 60 ? "breakfast" : min >= 11.5 * 60 && min < 14 * 60 ? "lunch" : min >= 17.5 * 60 ? "dinner" : min >= 14.5 * 60 && min < 16.5 * 60 ? "tea" : "see"));
+  }
+  // the flights pin the ends of the trip
+  function spFlights(day){
+    const d = state.snapshot, days = d.days || [], fl = flightsOf(d);
+    const out = fl.find(f => f.dir !== "back"), back = fl.find(f => f.dir === "back");
+    const r = {};
+    if (back && day === days[days.length - 1] && clockMin(back.dep) != null){
+      r.leave = clockMin(back.dep) - 4 * 60;
+      r.text = `${back.dep} 飛機：大約 ${fmtMin(r.leave)} 要出發去機場，之後唔好再排嘢`;
+    }
+    if (out && day === days[0] && clockMin(out.arr) != null){
+      r.start = clockMin(out.arr) + 120;
+      r.text = (r.text ? r.text + "；" : "") + `${out.arr} 落機：過關入市區大約要 2 個鐘`;
+    }
+    return r;
+  }
+  function openStepPlanner(day){
+    if (state.readonly) return;
+    const snap = state.snapshot;
+    const pt = s => s && hasCoord(s) ? { lat: Number(s.lat), lng: Number(s.lng), name: cleanPlaceName(plain(s.title || s.name)) } : null;
+    const stopsOf = () => toUnits(day.items).filter(u => u.stop).map(u => u.stop);
+    const di = dayIndexById(snap, day.id);
+    const night = stayForDay(snap, di > 0 ? snap.days[di - 1] : day) || stayForDay(snap, day);
+    const fl = spFlights(day);
+    let anchorStop = stopsOf().slice(-1)[0] || null;
+    let from = pt(anchorStop) || (night && hasCoord(night) ? { lat: Number(night.lat), lng: Number(night.lng), name: plain(night.name) } : null);
+    let clock = anchorStop && clockMin(anchorStop.time) != null ? clockMin(anchorStop.time) + 60 : Math.max(9 * 60, fl.start || 0);
+    let pick = spKindFor(clock), want = "", dur = pick.mins, found = [], busy = false, root = null, smap = null;
+    const placeIds = () => new Set((snap.days || []).flatMap(d => (d.items || []).filter(i => i.kind === "stop" && i.placeId).map(i => i.placeId)));
+    const walkMin = m => Math.max(1, Math.round(m * 1.3 / 80));
+    const travelMin = m => !Number.isFinite(m) ? 20 : m < 1200 ? walkMin(m) : Math.round(12 + m / 450);
+    const paint = () => {
+      const trail = stopsOf();
+      const late = Number.isFinite(fl.leave) && clock >= fl.leave;
+      root.innerHTML = `<h3>一站一站排</h3>
+        <p class="aihub-ctx" style="--lc:${dayColorVar(day.id)}"><span class="dcode">Day ${esc(day.id.replace("day", ""))}</span>${esc(plain(day.title))}</p>
+        ${fl.text ? `<p class="sp-flight">${icon("plane")}${esc(fl.text)}</p>` : ""}
+        <p class="sp-trail">${trail.length ? trail.map(x => `<span>${esc(plain(x.time).replace(/^約\s*/, ""))} ${esc(cleanPlaceName(plain(x.title)))}</span>`).join("<i>→</i>") : "今日未有站"}</p>
+        ${late ? `<p class="sp-now">${icon("plane")}係時候去機場喇。</p>` : `
+        <p class="sp-now">下一站・約 ${esc(fmtMin(clock))}${from ? `・由「${esc(from.name)}」出發` : ""}</p>
+        <p class="ai-sec">想做咩？</p>
+        <div class="sp-chips">${SP_KINDS.map(x => `<button type="button" class="pfchip${x === pick ? " on" : ""}" data-spk="${x.k}">${esc(x.label)}</button>`).join("")}</div>
+        <p class="ai-sec">${pick.kind === "eat" ? "想食咩類型？" : "想睇／行咩？"}</p>
+        <div class="sp-chips">${pick.wants.map(w => `<button type="button" class="pfchip${w === want ? " on" : ""}" data-spw="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+        <input class="input sp-own" id="sp-own" placeholder="或者自己打，例如：一蘭、teamLab" value="${pick.wants.includes(want) ? "" : esc(want)}">
+        <p class="ai-sec">大約留幾耐？</p>
+        <div class="sp-chips">${SP_DUR.map(([m, t]) => `<button type="button" class="pfchip${m === dur ? " on" : ""}" data-spd="${m}">${t}</button>`).join("")}</div>
+        <button type="button" class="btn primary wide" id="sp-go"${from && !busy ? "" : " disabled"}>${icon("search")}${from ? `搵「${esc(from.name)}」附近嘅${esc(pick.label)}` : "先喺日子度加第一個站"}</button>
+        <div id="sp-map"></div>
+        <div id="sp-res">${busy ? (pick.kind === "eat" ? foodLoaderHtml("搵緊附近嘅餐廳…") : loaderHtml(`搵緊附近嘅${pick.label}…`)) : found.length ? spListHtml() : found.failed ? `<p class="hint">${esc(found.failed === "none" ? "附近搵唔到，試吓換類型或者自己打個名。" : "今次搵唔到，再試一次。")}</p>` : ""}</div>`}
+        <div class="sp-foot"><button type="button" class="btn" data-close>排好喇</button><button type="button" class="btn" id="sp-all">${icon("sparkle")}一次過排成日</button></div>`;
+      wire();
+    };
+    const spListHtml = () => `<div class="sp-list">${found.map((p, k) => {
+      const n = nearestTripStop(p);
+      const other = n && n.day.id !== day.id && n.m < 600 ? `<span class="sp-other" style="--lc:${dayColorVar(n.day.id)}">D${esc(n.day.id.replace("day", ""))} 會經過附近（${esc(n.name)}）</span>` : "";
+      const g = p.placeId ? googlePlaceUrl({ title: p.name, placeId: p.placeId }) : "";
+      return `<div class="sp-row" data-sprow="${k}">
+        <span class="nr-num">${k + 1}</span>
+        <div class="sp-t"><b>${g ? `<a href="${esc(g)}" target="_blank" rel="noopener">${esc(p.name_zh || p.name)}</a>` : esc(p.name_zh || p.name)}</b>
+          <small>${[Number.isFinite(p.rating) ? `★${p.rating.toFixed(1)}` : "", Number.isFinite(p.meters) ? (p.meters < 1200 ? `行 ${walkMin(p.meters)} 分鐘` : `${(p.meters / 1000).toFixed(1)} 公里・搭車約 ${travelMin(p.meters)} 分鐘`) : ""].filter(Boolean).join("・")}</small>
+          ${p.what ? `<span>${esc(p.what)}</span>` : ""}${other}</div>
+        <button type="button" class="btn primary sp-pick" data-sppick="${k}">揀</button></div>`;
+    }).join("")}</div>`;
+    const search = async center => {
+      const at = center || from; if (!at || busy) return;
+      busy = true; found = []; paint();
+      const skip = [...placeIds()];
+      const w = !want || want === "隨便" ? (pick.kind === "eat" ? pick.label : "") : want;
+      let list = [];
+      try {
+        list = pick.kind === "eat"
+          ? await searchRestaurants([at], { cuisines: [], want: w, budget: "", near: false, kids: false, book: false, hyaku: false }, { skip, day })
+          : await searchInsertSuggestions([at], pick.kind, skip, [], w, {});
+      } catch (_){ list = Object.assign([], { failed: "error" }); }
+      busy = false;
+      if (!root.isConnected) return;
+      const fromPt = from || at;
+      found = (list || []).filter(p => hasCoord(p)).map(p => Object.assign(p, { meters: metersBetween(fromPt, p) }))
+        .sort((a, b) => a.meters - b.meters).slice(0, 6);
+      if (!found.length) found.failed = (list && list.failed) ? "error" : "none";
+      paint();
+      // the answer, not the questions, on screen
+      const m = root.querySelector("#sp-map") || root.querySelector("#sp-res");
+      if (m) m.scrollIntoView({ block: "start", behavior: "smooth" });
+    };
+    const wire = () => {
+      root.querySelectorAll("[data-spk]").forEach(b => b.addEventListener("click", () => { pick = SP_KINDS.find(x => x.k === b.dataset.spk); want = ""; dur = pick.mins; found = []; paint(); }));
+      root.querySelectorAll("[data-spw]").forEach(b => b.addEventListener("click", () => { want = want === b.dataset.spw ? "" : b.dataset.spw; paint(); }));
+      root.querySelectorAll("[data-spd]").forEach(b => b.addEventListener("click", () => { dur = +b.dataset.spd; paint(); }));
+      const own = root.querySelector("#sp-own");
+      if (own) own.addEventListener("change", () => { want = own.value.trim(); });
+      root.querySelector("#sp-go")?.addEventListener("click", () => { if (own && own.value.trim()) want = own.value.trim(); search(); });
+      root.querySelector("#sp-all").addEventListener("click", () => { closeLayer(); openAiSheet({ day }); });
+      root.querySelectorAll("[data-sppick]").forEach(b => b.addEventListener("click", async () => {
+        const p = found[+b.dataset.sppick]; if (!p) return;
+        b.disabled = true;
+        const units = toUnits(day.items);
+        const pos = anchorStop ? units.findIndex(u => u.stop === anchorStop) + 1 : units.length;
+        const at = clock + (anchorStop ? travelMin(p.meters) : 0);
+        await insertPlaceAt(day, pos > 0 ? pos : units.length, { name: p.name, name_zh: p.name_zh, placeId: p.placeId || "", lat: p.lat, lng: p.lng,
+          rating: p.rating, ratingCount: p.ratingCount, what: p.what }, pick.kind === "eat" ? "eat" : "", st => { st.time = `約 ${fmtMin(at)}`; anchorStop = st; });
+        from = pt(anchorStop) || from; clock = at + dur;
+        // after a meal, something to do (unless it is already time for the next meal)
+        const was = pick; pick = spKindFor(clock);
+        if (pick.kind === "eat" && was.kind === "eat") pick = SP_KINDS.find(x => x.k === "see");
+        want = ""; dur = pick.mins; found = [];
+        if (root.isConnected) paint();
+      }));
+      const box = root.querySelector("#sp-map");
+      if (box){
+        smap = tripSearchMap(box, i => {
+          const r = root.querySelector(`[data-sprow="${i}"]`); if (!r) return;
+          r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.remove("flashrow"); void r.offsetWidth; r.classList.add("flashrow");
+        }, c => search(c));
+        if (smap) smap.set(found, true, from);
+      }
+    };
+    openSheet(`<div id="sp"></div>`, sheet => { root = sheet.querySelector("#sp"); paint(); });
+  }
   function openDayAiSheet(day, opts = {}){ openAiSheet({ day, ask: opts.ask, auto: opts.auto }); }
   // A plain want typed on a day (or a tapped chip) plans that day straight
   // away as cards to pick from; anything else (swap, move, hotel, a
@@ -15339,7 +15501,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       }));
       layer.querySelectorAll("[data-hub]").forEach(b => b.addEventListener("click", () => {
         if (!hubDay) return;
-        if (b.dataset.hub === "plan") openDayAiSheet(hubDay);
+        if (b.dataset.hub === "plan"){ closeLayer(); openStepPlanner(hubDay); }
         else {
           if (state.view !== hubDay.id){ state.view = hubDay.id; render(); }
           openInsertSheet(hubDay, toUnits(hubDay.items).length, { tab: "ai" });

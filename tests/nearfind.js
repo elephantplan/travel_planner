@@ -42,7 +42,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.waitForTimeout(1000);
   const last = () => { const x = [...saved].reverse().find(v => v.snapshot); return x && x.snapshot; };
 
-  await p.locator('#dayai').click();
+  await p.locator('#dayai').click(); await p.waitForTimeout(300); await p.locator('#sp-all').click();
   await p.waitForTimeout(300);
   await p.locator('[data-ai="ask"]').click();
   await p.waitForTimeout(1000);
