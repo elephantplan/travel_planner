@@ -3014,6 +3014,15 @@ body{background:
 .aih-t b{font-size:16px;font-weight:800;line-height:1.2;}
 .aih-t small{font-size:12px;font-weight:500;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .aih-day{flex:none;margin-left:auto;background:var(--lc,var(--gold));color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;}
+.secline{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 6px;padding:11px 12px;border:1px solid var(--rule);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;}
+.secline span{flex:1;min-width:0;}
+.secline svg{width:16px;height:16px;flex:none;color:var(--gold);}
+.secline.warn svg:first-child{color:var(--warn,#E0533D);}
+.bk-in{flex:none;align-self:center;font-size:12px;font-weight:700;color:var(--ink-faint);}
+.bk-foot{margin-top:12px;}
+#bk-go{margin-top:10px;}
+#bk-map{margin-top:14px;}
+#bk-map:empty{display:none;}
 .ai-sec{margin:18px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-faint);}
 .secbrief{margin:4px 0 0;padding:0;border:0;border-radius:0;background:none;}
 .secb-say{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
@@ -3050,6 +3059,7 @@ body{background:
 .ask-top .aitile{flex:none;min-height:34px;padding:6px 12px;white-space:nowrap;}
 .ask-top .aitile b{font-size:12.5px;}
 .ask-top .askrow{display:flex;gap:8px;}
+.ask-top textarea#ai-q{resize:none;line-height:1.45;padding-top:13px;padding-bottom:13px;overflow-y:auto;}
 </style>
 </head>
 <body>
@@ -3113,7 +3123,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-22-2";
+  const BUILD = "2026-12-22-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -15095,6 +15105,116 @@ ${stayBlock}${dayBlocks}${secBlocks}
     });
   }
   // AI 諗行程 opens the same sheet as 問 AI, set on this day
+  // ---------- 加幾間地方 ----------
+  // A few names pasted in (restaurants a friend sent, say): each found on
+  // Google at once, shown on a map with every day's stops, each saying which
+  // day passes closest — then added to that day, or all kept in a list.
+  // No AI needed, so it answers in a second or two.
+  function bulkNames(text){
+    return String(text || "").split(/\n|[,，、;；]/).map(x => x.replace(/^\s*[-•・*\d.)）]+\s*/, "").trim()).filter(x => x.length >= 2 && x.length <= 60).slice(0, 12);
+  }
+  // 「幫我加一蘭、叙々苑、AFURI 睇邊日順路」 or a pasted list: the names,
+  // with the asking words taken out; only when it is about adding or 順路
+  const BULK_ASK = /順路|邊日|清單|list|加(埋)?(呢|以下|下面)?(幾間|幾個|呢啲)/i;
+  const BULK_WORDS = ["可唔可以", "麻煩", "幫我", "同我", "幫手", "請", "加埋", "放埋", "呢幾間", "呢幾個", "呢啲", "以下", "下面",
+    "幾間", "幾個", "餐廳", "地方", "景點", "入行程", "去行程", "落行程", "入清單", "去清單", "清單", "list", "List",
+    "睇吓", "睇下", "睇睇", "話我知", "邊一日", "邊日", "最順路", "順路", "比較近", "加", "放", "睇", "呀", "啊", "喇", "啦", "？", "?", "：", ":", "。"];
+  function bulkAskNames(text){
+    // a list of places to place, not a sentence that happens to say 加
+    if (!BULK_ASK.test(text) || /我揀/.test(text)) return [];
+    const strip = x => BULK_WORDS.reduce((t, w) => t.split(w).join(" "), x).replace(/\s+/g, " ").trim();
+    return bulkNames(text.split(/\n|[,，、;；]/).map(strip).join("\n")).filter(x => !/^(同埋|仲有|and)$/i.test(x));
+  }
+  function openBulkPlaces(prefill){
+    if (state.readonly) return;
+    let found = [], root = null, smap = null, busy = false;
+    const walkMin = m => Math.max(1, Math.round(m * 1.3 / 80));
+    const paint = () => {
+      root.innerHTML = `<h3>加幾間地方</h3>
+        <p class="sec-sub">貼餐廳或者景點名（一行一間），我搵出佢哋喺邊，話你知邊日最順路。</p>
+        <textarea class="textarea" id="bk-in" rows="4" style="font-size:16px" placeholder="例如：\n一蘭 澀谷店\n叙々苑 新宿\nAFURI 恵比寿">${esc(prefill || "")}</textarea>
+        <button type="button" class="btn primary wide" id="bk-go"${busy ? " disabled" : ""}>${icon("search")}搵出嚟</button>
+        <div id="bk-map"></div>
+        <div id="bk-res">${busy ? loaderHtml("搵緊…", true) : found.length ? bulkListHtml() : ""}</div>`;
+      wire();
+    };
+    const bulkListHtml = () => {
+      const ok = found.filter(x => x.p);
+      return `<div class="sp-list">${found.map((x, k) => {
+        if (!x.p) return `<div class="sp-row"><span class="nr-num">${k + 1}</span><div class="sp-t"><b>${esc(x.q)}</b><small>Google 搵唔到，試吓寫當地名或者分店名</small></div></div>`;
+        const p = x.p, n = x.near;
+        const best = n ? (n.m <= 3000 ? `<span class="sp-other" style="--lc:${dayColorVar(n.day.id)}">最順路：D${esc(n.day.id.replace("day", ""))}，近「${esc(n.name)}」${n.m < 1200 ? `行 ${walkMin(n.m)} 分鐘` : `${(n.m / 1000).toFixed(1)} 公里`}</span>`
+          : `<small>離行程所有站都遠（最近係 D${esc(n.day.id.replace("day", ""))}「${esc(n.name)}」${(n.m / 1000).toFixed(0)} 公里）</small>`) : "";
+        const inTrip = findInItinerary(state.snapshot, { title: p.name, placeId: p.placeId });
+        const g = googlePlaceUrl({ title: p.name, placeId: p.placeId });
+        return `<div class="sp-row" data-bkrow="${k}"><span class="nr-num">${k + 1}</span>
+          <div class="sp-t"><b><a href="${esc(g)}" target="_blank" rel="noopener">${esc(p.name)}</a></b>
+            <small>${[Number.isFinite(p.rating) ? `★${p.rating.toFixed(1)}` : "", p.address ? esc(p.address).slice(0, 40) : ""].filter(Boolean).join("・")}</small>${best}</div>
+          ${inTrip ? `<span class="bk-in">已喺 D${esc(inTrip.id.replace("day", ""))}</span>` : x.added ? `<span class="bk-in">${esc(x.added)}</span>`
+            : n && n.m <= 3000 ? `<button type="button" class="btn primary sp-pick" data-bkday="${k}">加去 D${esc(n.day.id.replace("day", ""))}</button>` : ""}</div>`;
+      }).join("")}</div>
+      ${ok.length ? `<div class="bk-foot"><button type="button" class="btn wide" id="bk-list">${icon("list")}全部放入清單（${ok.length} 間）</button></div>` : ""}`;
+    };
+    const run = async () => {
+      const names = bulkNames(root.querySelector("#bk-in").value);
+      prefill = root.querySelector("#bk-in").value;
+      if (!names.length || busy) return;
+      busy = true; found = []; paint();
+      const res = await Promise.all(names.map(q => withTimeout(callAi({ action: "place-search", query: q }), 15000, null).catch(() => null)
+        .then(r => ({ q, p: ((r && r.places) || []).find(x => x.placeId && Number.isFinite(x.lat)) || null }))));
+      res.forEach(x => { if (x.p) x.near = nearestTripStop(x.p); });
+      busy = false; found = res;
+      if (root.isConnected){ paint(); const m = root.querySelector("#bk-map"); if (m) m.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    };
+    const wire = () => {
+      root.querySelector("#bk-go").addEventListener("click", run);
+      root.querySelectorAll("[data-bkday]").forEach(b => b.addEventListener("click", async () => {
+        const x = found[+b.dataset.bkday]; if (!x || !x.near) return;
+        const day = x.near.day, units = toUnits(day.items);
+        b.disabled = true;
+        await insertPlaceAt(day, x.near.ui + 1, { name: x.p.name, placeId: x.p.placeId, lat: x.p.lat, lng: x.p.lng, rating: x.p.rating, ratingCount: x.p.ratingCount }, "eat");
+        x.added = `加咗去 D${day.id.replace("day", "")}`;
+        if (root.isConnected) paint();
+      }));
+      root.querySelector("#bk-list")?.addEventListener("click", () => {
+        const items = found.filter(x => x.p);
+        const boards = state.snapshot.boards = state.snapshot.boards || [];
+        openSheet(`<h3>放入邊個清單？</h3>
+          <div class="daypick">${boards.map(bd => `<button data-bklist="${esc(bd.id)}" style="--lc:var(--bookmark)"><span class="bullet"></span><span class="dcode">${icon("pin")}</span><span>${esc(bd.name)}（${bd.items.length}）</span></button>`).join("")}
+          <button class="daypick-new" data-bklist="" style="--lc:var(--bookmark)">${icon("plus")}<span>開個新清單</span></button></div>
+          <input class="input" id="bk-newname" style="font-size:16px;margin-top:10px" value="想去嘅餐廳" aria-label="新清單個名">`, sh => {
+          sh.querySelectorAll("[data-bklist]").forEach(b => b.addEventListener("click", async () => {
+            let bd = b.dataset.bklist ? boardById(b.dataset.bklist) : null;
+            if (!bd){ bd = newBoard(sh.querySelector("#bk-newname").value.trim() || "想去嘅餐廳"); boards.push(bd); }
+            items.forEach(x => {
+              if (bd.items.some(it => it.placeId && it.placeId === x.p.placeId)) return;
+              const st = Object.assign(blankBoardItem(), { title: x.p.name, placeId: x.p.placeId, lat: x.p.lat, lng: x.p.lng, type: "eat",
+                mapUrl: googlePlaceUrl({ title: x.p.name, placeId: x.p.placeId }) });
+              if (Number.isFinite(x.p.rating)){ st.rating = x.p.rating; st.ratingCount = x.p.ratingCount; }
+              bd.items.push(st);
+            });
+            closeLayer(); state.view = bd.id; render(); window.scrollTo({ top: 0 });
+            await saveNow(`加咗 ${items.length} 間落「${bd.name}」`);
+          }));
+        });
+      });
+      const box = root.querySelector("#bk-map");
+      if (box && found.some(x => x.p)){
+        smap = tripSearchMap(box, i => {
+          const r = root.querySelector(`[data-bkrow="${i}"]`); if (!r) return;
+          r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.remove("flashrow"); void r.offsetWidth; r.classList.add("flashrow");
+        }, null);
+        if (smap){
+          // pins numbered as the list (a name Google missed keeps its number free)
+          const pins = found.map(x => x.p ? Object.assign({}, x.p) : { name: "", lat: NaN, lng: NaN });
+          smap.set(pins, true);
+          box.querySelector(".ism-here")?.remove();
+        }
+      }
+      if (!found.length && !busy) setTimeout(() => root.querySelector("#bk-in")?.focus(), 50);
+    };
+    openSheet(`<div id="bk"></div>`, sheet => { root = sheet.querySelector("#bk"); paint(); if (prefill && bulkNames(prefill).length >= 2) run(); });
+  }
   // ---------- 一站一站排 ----------
   // A day planned the way you would with a friend: what next (breakfast? a
   // sight? shopping?), what kind, for how long — then a few real places
@@ -15375,6 +15495,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
               + tile('data-hub="add"', "plus", `Day ${n} 加地點`) : ""}
         ${tile('data-ai="weather"', "sun", "實時天氣")}
         ${tile('data-ai="foliage"', "leaf", "紅葉／季節")}
+        ${tile('data-bulk', "list", "加幾間地方")}
         ${tile('data-askfill="附近有咩好食推介？"', "eat", "附近食咩好")}
         ${tile('data-ai="suggest"', "check", "執一執行程")}
       </div>`;
@@ -15393,8 +15514,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       <p class="aihub-ctx" style="--lc:${dayColorVar(ctx.id)}"><span class="dcode">Day ${esc(ctx.id.replace("day", ""))}</span>${esc(plain(ctx.title))}</p>`
       // one line: who, which day you are on, when it last looked
       : `<h3 class="aih">${eleAvatar("sm")}<span class="aih-t"><b>${esc(aiName())}</b><small id="aih-meta">${esc(aiHeadMeta())}</small></span>${aiHubDay() ? `<span class="aih-day" style="--lc:${dayColorVar(aiHubDay().id)}">D${esc(aiHubDay().id.replace("day", ""))}</span>` : ""}</h3>`}
-      ${ctx ? "" : `<div id="sec-brief"></div>`}
-      ${ctx ? "" : `<div id="ai-feed">${aiChat.turns.length ? "" : aiFeedHtml()}</div>`}
+      ${ctx ? "" : `<div id="sec-line">${secLineHtml()}</div>`}
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
       ${ctx ? `<div class="dai-form">
         ${others.length ? `
@@ -15420,7 +15540,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       <div class="ask-top">
         ${ctx ? "" : aiHubHtml(aiHubDay(), "chips")}
         <div class="askrow">
-          <input class="input" id="ai-q" placeholder="${askHint}" enterkeyhint="send">
+          <textarea class="input" id="ai-q" rows="1" placeholder="${askHint}" enterkeyhint="send"></textarea>
           <button class="btn primary" data-ai="ask">問</button>
         </div>
       </div>
@@ -15461,7 +15581,10 @@ ${stayBlock}${dayBlocks}${secBlocks}
       // the secretary speaks first; opening the sheet is reading it
       if (!ctx){ secMarkSeen(); if (!secBrief() && !sec.busy) secCheck(); }
       fresh.addEventListener("click", () => { aiChatReset(); paintChat(); out.innerHTML = ""; q.focus(); });
-      q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); layer.querySelector('[data-ai="ask"]').click(); } });
+      q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); layer.querySelector('[data-ai="ask"]').click(); } });
+      // grows with what is typed or pasted (a list of names keeps its lines)
+      const grow = () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 160) + "px"; };
+      q.addEventListener("input", grow);
       // was a static 「諗緊…」, which after 20 seconds reads as a hang
       let stopBusy = () => {};
       const busy = (what) => {
@@ -15495,6 +15618,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         });
       };
       // a suggestion that is a question: written in, and asked
+      layer.querySelectorAll("[data-bulk]").forEach(b => b.addEventListener("click", () => { closeLayer(); openBulkPlaces(""); }));
       layer.querySelectorAll("[data-askfill]").forEach(b => b.addEventListener("click", () => {
         q.value = b.dataset.askfill;
         layer.querySelector('[data-ai="ask"]').click();
@@ -15536,6 +15660,12 @@ ${stayBlock}${dayBlocks}${secBlocks}
             if (b.disabled) return;
             if (ctx && wantsDayPlan(question, ctx)){ await planDay(question); return; }
             if (!question){ q.focus(); return; }
+            // several names and 「加／順路」: found on Google and shown on a map
+            // in a second, instead of a long AI answer
+            {
+              const names = bulkAskNames(question);
+              if (!ctx && names.length >= 2){ q.value = ""; closeLayer(); openBulkPlaces(names.join("\n")); return; }
+            }
             const history = [...(ctx ? [] : secHistory()), ...aiChat.turns].slice(-6).map(t => ({ q: t.q, a: t.a }));
             foldOld();
             const el = document.createElement("div"); el.className = "ai-turn";
@@ -16105,7 +16235,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     if (show && !pill){
       pill = document.createElement("div"); pill.id = "secpill"; pill.className = "secpill";
       pill.innerHTML = `<button type="button" class="secpill-go"></button><button type="button" class="secpill-x" aria-label="收埋">${icon("close")}</button>`;
-      pill.querySelector(".secpill-go").addEventListener("click", () => openAiSheet());
+      pill.querySelector(".secpill-go").addEventListener("click", () => { secMarkSeen(); openSecSheet(); });
       pill.querySelector(".secpill-x").addEventListener("click", secMarkSeen);
       document.body.append(pill);
     }
@@ -16115,10 +16245,29 @@ ${stayBlock}${dayBlocks}${secBlocks}
     }
     const box = document.getElementById("sec-brief");
     if (box) secBriefIn(box);
+    const line = document.getElementById("sec-line");
+    if (line) line.innerHTML = secLineHtml();
   }
   const SEC_ACT = { day: "去睇", problems: "睇點改", history: "睇改咗咩", prep: "去清單", stays: "去住宿", watches: "管理" };
   const SEC_IC = { next: "pin", tomorrow: "clock", problem: "warn", changes: "clock", weather: "umbrella", prep: "check", book: "warn", hotel: "bed", watch: "search" };
   // the secretary's turn at the top of 問 AI
+  // 問 AI opens on one line about the secretary; the briefing and the
+  // suggestions are a page of their own (openSecSheet)
+  function secLineHtml(){
+    const b = secBrief(), n = b ? b.items.length : 0;
+    const sugs = (() => { const d = state.snapshot, rv = d.review; return rv ? (rv.passes || []).filter(x => x.verdict !== "skip").length + reviewNearby(d).length + (rv.tips || []).length : 0; })();
+    if (!n && !sugs) return "";
+    const warn = b ? b.items.filter(x => x.lv === "warn").length : 0;
+    return `<button type="button" class="secline${warn ? " warn" : ""}" data-secsheet>${icon(warn ? "warn" : "sparkle")}<span>${[n ? `${n} 樣要你處理` : "", sugs ? `${sugs} 個建議` : ""].filter(Boolean).join("・")}</span>${icon("chevron")}</button>`;
+  }
+  function openSecSheet(){
+    openSheet(`<h3 class="aih">${eleAvatar("sm")}<span class="aih-t"><b>${esc(aiName())}</b><small id="aih-meta">${esc(aiHeadMeta())}</small></span></h3>
+      <div id="sec-brief"></div><div id="ai-feed">${aiFeedHtml()}</div>`, sh => {
+      secBriefIn(sh.querySelector("#sec-brief"));
+      if (!secBrief() && !sec.busy) secCheck();
+    });
+  }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-secsheet]")){ closeLayer(); openSecSheet(); } });
   function aiHeadMeta(){
     const b = secBrief();
     if (!b) return "問我嘢、叫我改行程都得";
@@ -17543,7 +17692,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const group = (t, items) => `<p class="allsec">${t}</p><div class="allgrid">${items.join("")}</div>`;
     openSheet(`<h3>全部功能</h3>
       ${group("行程", [
-        state.readonly ? "" : it("add", "plus", "加地點"),
+        state.readonly ? "" : it("add", "plus", "加地點"), state.readonly ? "" : it("bulk", "list", "加幾間地方"),
         state.readonly ? "" : it("dates", "clock", "改日期"), state.readonly ? "" : it("tripinfo", "pencil", "行程名／目的地"),
         it("stays", "bed", "酒店"), it("boards", "list", "心水清單")].filter(Boolean))}
       ${group("資料", [it("info", "note", "旅行資料"), it("offline", "down", "準備離線"), it("notes", "sparkle", "AI 紀錄"), it("memory", "star", "AI 記得嘅嘢")])}
@@ -17552,6 +17701,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         const k = b.dataset.all;
         const go = view => { closeLayer(); state.view = view; render(); window.scrollTo({ top: 0 }); };
         if (k === "add"){ closeLayer(); pickDayThen("加去邊日？", d => { state.view = d.id; render(); openInsertSheet(d, lastStopIndex(d) + 1, { tab: "ai" }); }); }
+        else if (k === "bulk"){ closeLayer(); openBulkPlaces(""); }
         else if (k === "stays") go("stays");
         else if (k === "info") go("info");
         else if (k === "display"){ closeLayer(); openDisplaySheet(); }

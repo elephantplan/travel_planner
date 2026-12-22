@@ -118,6 +118,9 @@ ADVICE.actions = ADVICE.advice.flatMap(x => x.actions);
   await p.locator('#ai-chat .ai-turn').last().locator('[data-sec-go]').click(); await p.waitForTimeout(2500);
   const s3 = [...saved].reverse().find(v => v.snapshot);
   ok('開咗個留意', s3 && (s3.snapshot.watches || []).some(w => w.what === 'weather' && w.day === 'day2'));
+  await p.locator('.sheet-close').click(); await p.waitForTimeout(250);
+  await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
+  await p.locator('[data-secsheet]').click(); await p.waitForTimeout(1500);
   let items = await p.locator('#sec-brief .secb-list li').allInnerTexts();
   ok('秘書即刻 check 咗，講現況', items.some(t => /留意緊「Day 2 天氣」：晴/.test(t)), items);
   wxSummary = '10-24: 大雨，8–15°C，降雨機率90%\n10-25: 晴，9–17°C，降雨機率10%';
@@ -127,6 +130,8 @@ ADVICE.actions = ADVICE.advice.flatMap(x => x.actions);
   ok('天氣變咗，秘書話你知「有變」', items.some(t => /留意緊「Day 2 天氣」：有變！大雨/.test(t)), items);
   ok('秘書都係用建議卡', await p.locator('#sec-brief .adv').count() >= 1);
 
+  await p.locator('.sheet-close').click(); await p.waitForTimeout(250);
+  await p.locator('#btn-ai').click(); await p.waitForTimeout(300);
   console.log('\nF. 舊格式照用得');
   next = { ok: true, reply: '好，幫你搞掂。', actions: [{ do: 'rename_day', day: 'day1', title: '落機慢慢嚟' }] };
   await ask('Day 1 改名');

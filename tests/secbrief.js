@@ -64,7 +64,10 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('每樣有掣處理', await box.locator('.secb-list li .btn').count() >= 3);
   ok('佢建議嘅改動等你撳照做', await box.locator('.sec-plan [data-sec-go]').count() === 1 && /北村韓屋村/.test(await box.locator('.sec-plan').innerText()));
   ok('睇咗就冇咗紅點同提示', await p.locator('#btn-ai .secdot').count() === 0 && await p.locator('#secpill').count() === 0);
-  ok('打字格仲喺度，可以接住問', await p.locator('#ai-q').isVisible());
+  await p.locator('.sheet-close').click(); await p.waitForTimeout(250);
+  await p.locator('#btn-ai').click(); await p.waitForTimeout(400);
+  ok('問 AI 一開得一行秘書提示，唔會塞滿字', await p.locator('.sheet #sec-line .secline').count() === 1 && await p.locator('.sheet .secb-list').count() === 0);
+  ok('打字格喺度，可以接住問', await p.locator('#ai-q').isVisible());
 
   console.log('\nC. 接住問，佢記得自己講過咩');
   await p.locator('#ai-q').fill('好，照你講');
@@ -78,6 +81,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await p.waitForTimeout(800);
   ok('啱啱 check 完，返嚟 app 唔會即刻再 check', calls.filter(c => c.action === 'assistant' && /自動 check/.test(c.question)).length === n0);
+  await p.locator('[data-secsheet]').click(); await p.waitForTimeout(400);
   await p.locator('[data-sec-re]').click(); await p.waitForTimeout(1500);
   ok('撳「再 check」就即刻再 check', calls.filter(c => c.action === 'assistant' && /自動 check/.test(c.question)).length === n0 + 1);
   ok('天氣三個鐘內唔使再問', calls.filter(c => c.action === 'weather').length === 1, calls.filter(c => c.action === 'weather').length);

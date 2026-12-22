@@ -53,8 +53,10 @@ const REVIEW = { ok: true, summary: '行程排得幾好，D2 景福宮隔籬嘅�
   ok('順路景點寫明近邊個站、行幾耐', /通仁市場/.test(txt) && /近「景福宮」・行 10 分鐘/.test(txt), txt);
   ok('要訂嘅嘢', /南山塔要早買飛/.test(txt));
 
-  console.log('\nA2. 一開問 AI 就主動建議，唔使問');
+  console.log('\nA2. 問 AI 一行提你有建議，撳入去睇');
   await p.locator('#btn-ai').click(); await p.waitForTimeout(500);
+  ok('問 AI 一開只係一行「N 個建議」', /個建議/.test(await p.locator('.sheet .secline').innerText().catch(() => '')) && await p.locator('.sheet #ai-feed').count() === 0);
+  await p.locator('[data-secsheet]').click(); await p.waitForTimeout(500);
   const feed = p.locator('#ai-feed');
   const ft = await feed.innerText().catch(() => '');
   ok('問 AI 一開就有建議', /我建議/.test(ft), ft.slice(0, 60));
@@ -65,6 +67,7 @@ const REVIEW = { ok: true, summary: '行程排得幾好，D2 景福宮隔籬嘅�
   await fc.locator('.adv-h').click(); await p.waitForTimeout(150);
   ok('撳張建議會打開睇晒全文', await fc.evaluate(e => e.classList.contains('open') && getComputedStyle(e.querySelector('.adv-d')).webkitLineClamp !== '2'));
   const before = calls.filter(c => c.action === 'assistant' && !c.proactive).length;
+  // 問多啲 goes back to 問 AI and asks
   await feed.locator('[data-feedask]').first().click(); await p.waitForTimeout(900);
   const q = calls.filter(c => c.action === 'assistant' && !c.proactive);
   ok('撳「問多啲」就問 AI 嗰樣嘢', q.length === before + 1 && /T-money/.test(q[q.length - 1].question), q.length && q[q.length - 1].question);
