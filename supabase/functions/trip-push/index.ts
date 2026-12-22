@@ -162,28 +162,37 @@ async function morningBrief() {
   return { sent };
 }
 
-// Every morning: the nearest trip that starts within 20 days (or today),
-// to every phone that ticked the countdown and has not had it today.
+// Every morning: each phone that ticked the countdown hears about ITS OWN
+// trip (the one it signed up from), if that trip starts within 20 days.
+// It used to take the nearest trip of anyone's in the whole table and send
+// that to every phone, so people got other families' trips.
 // Safe to call more than once a day.
 async function countdown() {
   const hk = new Date(Date.now() + 8 * 3600e3), today = hk.toISOString().slice(0, 10);
   const until = new Date(hk.getTime() + 20 * 864e5).toISOString().slice(0, 10);
-  const trips = await (await db(`trips?select=id,name,destination_local,date_start&date_start=gte.${today}&date_start=lte.${until}&order=date_start.asc&limit=1`)).json();
-  const t = Array.isArray(trips) && trips[0];
-  if (!t) return { sent: 0, note: "冇 20 日內出發嘅行程" };
-  const subs = await (await db(`push_subs?countdown=eq.true&or=(last_countdown.is.null,last_countdown.lt.${today})&select=endpoint,p256dh,auth`)).json();
+  const subs = await (await db(`push_subs?countdown=eq.true&or=(last_countdown.is.null,last_countdown.lt.${today})&select=trip_id,endpoint,p256dh,auth`)).json();
   if (!Array.isArray(subs) || !subs.length) return { sent: 0 };
-  const n = Math.round((new Date(t.date_start + "T00:00:00Z").getTime() - new Date(today + "T00:00:00Z").getTime()) / 864e5);
-  const where = str(t.destination_local, 20) || str(t.name, 30);
-  const md = `${+t.date_start.slice(5, 7)}/${+t.date_start.slice(8, 10)}`;
-  const sent = await sendTo(subs, {
-    title: n === 0 ? `今日出發去${where}！` : `仲有 ${n} 日去${where}`,
-    body: n === 0 ? `「${str(t.name, 40)}」今日開始，一路順風！` : n === 1 ? `聽日出發！「${str(t.name, 40)}」，記得執埋行李。` : `「${str(t.name, 40)}」${md} 出發。`,
-    url: "/trip.html?trip=" + t.id,
-  });
+  const ids = [...new Set(subs.map((x: any) => Number(x.trip_id)).filter(Boolean))];
+  if (!ids.length) return { sent: 0 };
+  const trips = await (await db(`trips?select=id,name,destination_local,date_start&deleted_at=is.null&id=in.(${ids.join(",")})&date_start=gte.${today}&date_start=lte.${until}`)).json();
+  let sent = 0;
+  const done: number[] = [];
+  for (const t of Array.isArray(trips) ? trips : []) {
+    const mine = subs.filter((x: any) => Number(x.trip_id) === t.id);
+    if (!mine.length) continue;
+    const n = Math.round((new Date(t.date_start + "T00:00:00Z").getTime() - new Date(today + "T00:00:00Z").getTime()) / 864e5);
+    const where = str(t.destination_local, 20) || str(t.name, 30);
+    const md = `${+t.date_start.slice(5, 7)}/${+t.date_start.slice(8, 10)}`;
+    sent += await sendTo(mine.map(({ endpoint, p256dh, auth }: any) => ({ endpoint, p256dh, auth })), {
+      title: n === 0 ? `今日出發去${where}！` : `仲有 ${n} 日去${where}`,
+      body: n === 0 ? `「${str(t.name, 40)}」今日開始，一路順風！` : n === 1 ? `聽日出發！「${str(t.name, 40)}」，記得執埋行李。` : `「${str(t.name, 40)}」${md} 出發。`,
+      url: "/trip.html?trip=" + t.id,
+    });
+    done.push(t.id);
+  }
   // marked even if one phone failed, so the schedule never repeats itself
-  await db(`push_subs?countdown=eq.true&or=(last_countdown.is.null,last_countdown.lt.${today})`, { method: "PATCH", body: JSON.stringify({ last_countdown: today }) });
-  return { sent, trip: t.id, days: n };
+  if (done.length) await db(`push_subs?trip_id=in.(${done.join(",")})&countdown=eq.true&or=(last_countdown.is.null,last_countdown.lt.${today})`, { method: "PATCH", body: JSON.stringify({ last_countdown: today }) });
+  return { sent, trips: done };
 }
 
 Deno.serve(async (req) => {
