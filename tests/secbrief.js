@@ -72,6 +72,7 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   const follow = calls.filter(c => c.action === 'assistant').pop();
   ok('跟住問嗰陣，秘書講過嘅一齊帶返去', (follow.history || []).some(t => /秘書主動匯報/.test(t.q) && /落大雨/.test(t.a)), follow.history);
 
+  ok('秘書 check 天氣唔使 AI 寫嘢', calls.filter(c => c.action === 'weather').every(c => c.noAi === true) && calls.some(c => c.action === 'weather'));
   console.log('\nD. 唔會亂嘥 AI');
   const n0 = calls.filter(c => c.action === 'assistant' && /自動 check/.test(c.question)).length;
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

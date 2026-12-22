@@ -61,6 +61,9 @@ const REVIEW = { ok: true, summary: '行程排得幾好，D2 景福宮隔籬嘅�
   ok('有交通卡建議', /要買：T-money 交通卡/.test(ft));
   ok('有順路地方，撳得加', /順路：(通仁市場|明洞聖堂)/.test(ft) && await feed.locator('[data-rvadd]').count() >= 1);
   ok('每張都有「問多啲」', await feed.locator('[data-feedask]').count() >= 2);
+  const fc = feed.locator('.feed-card').first();
+  await fc.locator('.adv-h').click(); await p.waitForTimeout(150);
+  ok('撳張建議會打開睇晒全文', await fc.evaluate(e => e.classList.contains('open') && getComputedStyle(e.querySelector('.adv-d')).webkitLineClamp !== '2'));
   const before = calls.filter(c => c.action === 'assistant' && !c.proactive).length;
   await feed.locator('[data-feedask]').first().click(); await p.waitForTimeout(900);
   const q = calls.filter(c => c.action === 'assistant' && !c.proactive);
@@ -85,6 +88,7 @@ const REVIEW = { ok: true, summary: '行程排得幾好，D2 景福宮隔籬嘅�
   console.log('\nC. 行程改咗會再睇');
   await p.evaluate(() => document.querySelector('[data-go="overview"]').click()); await p.waitForTimeout(500);
   ok('講明行程改過，可以再睇', /行程改過，撳我再睇/.test(await card.innerText()));
+  ok('行程改咗唔會自己再睇（慳 token）', calls.filter(c => c.action === 'trip-review').length === 1);
   await card.locator('.rv-stale').click(); await p.waitForTimeout(1200);
   ok('撳咗再睇', calls.filter(c => c.action === 'trip-review').length === 2);
   await p.locator('#btn-ai').click(); await p.waitForTimeout(400);

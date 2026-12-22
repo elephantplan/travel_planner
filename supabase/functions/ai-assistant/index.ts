@@ -1101,6 +1101,9 @@ async function handle(req: Request): Promise<Response> {
       } else {
         summary = "而家距離出發日仲遠，Open-Meteo暫時未有呢幾日嘅短期預報（一般得16日內），下面沿用歷史同期平均值作參考，出發前一週請再check。";
       }
+      // the secretary's background check only needs the numbers (noAi):
+      // no AI write-up, no tokens
+      if (body?.noAi === true) return json({ ok: true, raw: weather, summary, aiSummary: null });
       if (apiKeys.length) {
         try {
           const prompt = `${brief}\n\n根據以下天氣資料，用廣東話（香港口語）寫一段簡短（3-4句）嘅穿搭同行程提示俾佢哋參考：\n${summary}`;

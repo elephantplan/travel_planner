@@ -3015,6 +3015,8 @@ body{background:
 .feed .ai-sec + .feed-card.adv{border-top:0;}
 .feed-card .adv-h b{font-size:14.5px;}
 .feed-card .adv-d{font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.feed-card,.secb-list li{cursor:pointer;}
+.feed-card.open .adv-d,.secb-list li.open > span{display:block;-webkit-line-clamp:unset;overflow:visible;}
 .feed-acts{margin-top:8px;}
 .feed-acts .btn.primary{min-height:34px;padding:0 16px;box-shadow:none;}
 #ai-feed .ai-fail{margin:6px 0 0;font-size:12.5px;color:var(--ink-faint);}
@@ -3087,7 +3089,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-21-2";
+  const BUILD = "2026-12-22-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -6667,6 +6669,12 @@ body{background:
     return `<div class="feed"><p class="ai-sec">我建議</p>${out.join("")}
       ${reviewNearby(d).length > near.length ? `<button type="button" class="linkbtn" data-feed-all>睇晒全部建議（${reviewNearby(d).length} 個順路地方）</button>` : ""}</div>`;
   }
+  // a line cut at two rows opens in place when tapped (not when a button is)
+  document.addEventListener("click", e => {
+    const c = e.target.closest && e.target.closest(".feed-card, .secb-list li");
+    if (!c || e.target.closest("button, a")) return;
+    c.classList.toggle("open");
+  });
   function paintFeed(err){
     const f = document.getElementById("ai-feed"); if (!f) return;
     f.innerHTML = aiFeedHtml() + (err ? `<p class="ai-fail">${esc(err)}</p>` : "");
@@ -6697,8 +6705,9 @@ body{background:
     // by itself only in the month before the trip and during it; before
     // that it waits for 幫我睇成個行程
     if (rvState.tried || state.readonly || state.offline || !c || c.past || (c.toGo && c.toGo > 30) || tripStopCount(d) < 3) return;
-    const rv = d.review;
-    if (rv && rv.sig === reviewSig(d)) return;
+    // only the first time by itself; after the plan changes it says so
+    // (行程改過，撳我再睇) and waits for a tap, so edits don't cost a review each
+    if (d.review) return;
     let last = 0; try { last = +localStorage.getItem(RV_TRY()) || 0; } catch (_){}
     if (Date.now() - last < 6 * 3600e3) return;
     rvState.tried = true;
@@ -15799,7 +15808,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
   async function secWeather(){
     const c = secGet(SEC_WX());
     if (c && Date.now() - c.at < SEC_WX_AGE) return c.r;
-    const r = await withTimeout(callAi({ action: "weather" }), 40000, null).catch(() => null);
+    const r = await withTimeout(callAi({ action: "weather", noAi: true }), 40000, null).catch(() => null);
     if (r && r.summary){ secPut(SEC_WX(), { at: Date.now(), r: { summary: r.summary, aiSummary: r.aiSummary || "" } }); return r; }
     return c ? c.r : null;
   }
