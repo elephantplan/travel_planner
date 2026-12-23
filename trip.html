@@ -3123,7 +3123,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-22-3";
+  const BUILD = "2026-12-23-1";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -5249,6 +5249,7 @@ body{background:
   // each with the fix that already exists for it on the page.
   function dayProblems(day){
     const units = toUnits(day.items), out = [];
+    const far = new Set();     // a stop already out of the way doesn't make the next one look it
     units.forEach((u, i) => {
       const s = u.stop;
       if (!s || !plain(s.title)) return;
@@ -5258,12 +5259,31 @@ body{background:
       else if (stopShutThen(s, day) === "time") out.push({ i, name, text: plain(hoursClashChip(s, day).join("")) || "到嗰陣未開或者就收", fix: eat ? "swap" : "findopen" });
       const tl = legTight(units, i);
       if (tl) out.push({ i, name, text: `交通要 ${tl.need} 分鐘，但同上一站只隔 ${tl.gap} 分鐘`, fix: "later", to: Math.ceil((tl.from + tl.need) / 5) * 5 });
+      // out of the way: going there and on costs far more than going straight
+      const off = detourOf(units, i, far);
+      if (off) far.add(i);
+      if (off) out.push({ i, name, text: `唔順路：要由「${off.prev}」兜 ${(off.extra / 1000).toFixed(1)} 公里先去「${off.next}」`, fix: eat ? "swap" : "" });
     });
     if (!state.readonly && !state.offline){
       const n = missingTransitFor(day, units).count;
       if (n) out.push({ i: -1, name: "交通", text: `${n} 段交通未計到`, fix: "transit" });
     }
     return out;
+  }
+  // how much further a stop takes the day than going from the stop before
+  // to the stop after directly; a meal more than 2 km out of the way, or any
+  // stop more than 5 km, is out of the way (the hotel at either end counts)
+  function detourOf(units, i, skip = new Set()){
+    const s = units[i] && units[i].stop;
+    if (!s || !hasCoord(s)) return null;
+    let a = null, b = null;
+    for (let j = i - 1; j >= 0; j--) if (!skip.has(j) && units[j].stop && hasCoord(units[j].stop)){ a = units[j].stop; break; }
+    for (let j = i + 1; j < units.length; j++) if (units[j].stop && hasCoord(units[j].stop)){ b = units[j].stop; break; }
+    if (!a || !b) return null;
+    const extra = metersBetween(a, s) + metersBetween(s, b) - metersBetween(a, b);
+    const eat = s.type === "eat" || s.isFood;
+    if (!Number.isFinite(extra) || extra < (eat ? 2000 : 5000)) return null;
+    return { extra, prev: cleanPlaceName(plain(a.title)), next: cleanPlaceName(plain(b.title)) };
   }
   function openDayProblems(day){
     const list = dayProblems(day);
@@ -5274,8 +5294,8 @@ body{background:
       <div class="issues">${list.map((x, k) => `<div class="issue">
         <div class="is-t">${icon("warn")}<div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div></div>
         <div class="is-acts">
-          ${state.readonly ? "" : x.fix === "later" ? `<button type="button" class="btn primary" data-fix="${k}">推後到 ${esc(fmtMin(x.to))}</button>`
-            : `<button type="button" class="btn primary" data-fix="${k}">${esc(FIX[x.fix])}</button>`}
+          ${state.readonly || !x.fix ? "" : x.fix === "later" ? `<button type="button" class="btn primary" data-fix="${k}">推後到 ${esc(fmtMin(x.to))}</button>`
+            : `<button type="button" class="btn primary" data-fix="${k}">${esc(/^唔順路/.test(x.text) ? "換一間近啲嘅" : FIX[x.fix])}</button>`}
           ${x.i >= 0 ? `<button type="button" class="btn" data-look="${k}">去睇</button>` : ""}
         </div></div>`).join("")}</div>
     `, sheet => {
@@ -5288,6 +5308,7 @@ body{background:
       }));
       sheet.querySelectorAll("[data-fix]").forEach(b => b.addEventListener("click", async () => {
         const x = list[+b.dataset.fix];
+        if (x.fix === "swap" && /^唔順路/.test(x.text)){ const st = toUnits(day.items)[x.i]?.stop; closeLayer(); if (st) openSwapEat(day, st, { between: true }); return; }
         if (x.fix === "swap") return viaCard(x, "[data-swapeat]");
         if (x.fix === "findopen") return viaCard(x, "[data-findopen]");
         if (x.fix === "transit"){ closeLayer(); return fillMissingTransit(day); }
@@ -6629,7 +6650,8 @@ body{background:
   // the nearby places not on the trip yet
   function reviewNearby(d, dayId){
     const rv = d.review; if (!rv || !Array.isArray(rv.nearby)) return [];
-    return rv.nearby.map((x, k) => ({ x, k })).filter(({ x }) => (!dayId || x.day === dayId)
+    // 順路 means a short walk (about 12 minutes), not across the district
+    return rv.nearby.map((x, k) => ({ x, k })).filter(({ x }) => (!dayId || x.day === dayId) && !(Number.isFinite(x.meters) && x.meters > 900)
       && !findInItinerary(d, { title: x.name, kr: x.kr || "", placeId: x.placeId }));
   }
   function rvNearRow({ x, k }, withDay){
@@ -9640,7 +9662,8 @@ body{background:
     let prev = null, next = null;
     for (let j = i - 1; j >= 0; j--) if (units[j].stop && pt(units[j].stop)){ prev = units[j].stop; break; }
     for (let j = i + 1; j < units.length; j++) if (units[j].stop && pt(units[j].stop)){ next = units[j].stop; break; }
-    const anchors = [pt(st) || pt(prev), pt(st) ? null : pt(next)].filter(Boolean);
+    // out of the way: look between the stops either side, not where it is
+    const anchors = (opts.between ? [pt(prev), pt(next)] : [pt(st) || pt(prev), pt(st) ? null : pt(next)]).filter(Boolean);
     const cur = cuisineOf(st), t = clockMin(st.time);
     const meal = t == null ? "" : t < 10.5 * 60 ? "早餐" : t < 15 * 60 ? "午餐" : t < 17.5 * 60 ? "下午茶" : t < 21.5 * 60 ? "晚餐" : "宵夜";
     openSheet(`
