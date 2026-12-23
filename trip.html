@@ -2030,6 +2030,19 @@ button.sgplan-row{width:100%;text-align:left;font:inherit;color:inherit;border:0
 }
 .sheet-wide{max-width:720px;margin:0 auto;}
 .sheet.tall{height:92dvh;max-height:92dvh;}
+/* 問 AI: a whole page, the ask box at the bottom of the screen */
+.sheet.page{top:0;height:100dvh;max-height:none;border-radius:0;border-top:0;animation:pagein .2s ease-out;
+  padding-top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;}
+.sheet.page .sheet-wide{flex:1 0 auto;width:100%;display:flex;flex-direction:column;}
+.sheet.page .grabber{display:none;}
+.sheet.page .sheet-close{top:calc(10px + env(safe-area-inset-top));}
+.sheet.page .ai-foot{margin-top:auto;padding-top:12px;}
+@keyframes pagein{from{opacity:0;transform:translateX(12px);}to{opacity:1;transform:none;}}
+.secsay{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;}
+.secsay .ele-av{margin-top:2px;}
+.secsay-b{flex:1;min-width:0;padding:10px 12px;border-radius:4px 16px 16px 16px;background:var(--surface);border:1px solid var(--rule);}
+.secsay-b p{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--ink-soft);}
+.secsay .secline{margin:0;background:var(--paper);}
 @keyframes rise{from{transform:translateY(14px);opacity:.4;}to{transform:none;opacity:1;}}
 .grabber{width:34px;height:3px;border-radius:2px;background:var(--rule);margin:0 auto 14px;}
 .sheet h3{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.015em;padding-right:52px;}
@@ -3155,7 +3168,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-23-5";
+  const BUILD = "2026-12-23-6";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -14026,7 +14039,7 @@ body{background:
   function openSheet(inner, after, opts){
     const layer = $("#layer");
     layer.innerHTML = `<div class="scrim" data-close></div>
-      <div class="sheet${opts && opts.tall ? " tall" : ""}" role="dialog" aria-modal="true"><div class="sheet-wide">
+      <div class="sheet${opts && opts.tall ? " tall" : ""}${opts && opts.page ? " page" : ""}" role="dialog" aria-modal="true"><div class="sheet-wide">
         <div class="grabber"></div>
         <button class="iconbtn sheet-close" data-close aria-label="收埋" title="收埋">${icon("close")}</button>
         ${inner}
@@ -15714,8 +15727,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
       <p class="aihub-ctx" style="--lc:${dayColorVar(ctx.id)}"><span class="dcode">Day ${esc(ctx.id.replace("day", ""))}</span>${esc(plain(ctx.title))}</p>`
       // one line: who, which day you are on, when it last looked
       : `<h3 class="aih">${eleAvatar("sm")}<span class="aih-t"><b>${esc(aiName())}</b><small id="aih-meta">${esc(aiHeadMeta())}</small></span>${aiHubDay() ? `<span class="aih-day" style="--lc:${dayColorVar(aiHubDay().id)}">D${esc(aiHubDay().id.replace("day", ""))}</span>` : ""}</h3>`}
-      ${ctx ? "" : `<div id="sec-line">${secLineHtml()}</div>`}
       ${ctx ? "" : aiHubHtml(aiHubDay(), false)}
+      ${ctx ? "" : `<div id="sec-line">${secLineHtml()}</div>`}
       ${ctx ? `<div class="dai-form">
         ${others.length ? `
           <p class="picker-label">仲想埋埋邊幾日一齊諗？</p>
@@ -15745,6 +15758,8 @@ ${stayBlock}${dayBlocks}${secBlocks}
         </div>
       </div>
     `, layer => {
+      // 問 AI is a page of its own, not a sheet over the day
+      if (!ctx) layer.querySelector(".sheet").classList.add("page");
       const out = layer.querySelector("#ai-out");
       const q = layer.querySelector("#ai-q");
       const chat = layer.querySelector("#ai-chat"), fresh = layer.querySelector("#ai-new");
@@ -16458,7 +16473,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
     const sugs = (() => { const d = state.snapshot, rv = d.review; return rv ? (rv.passes || []).filter(x => x.verdict !== "skip").length + reviewNearby(d).length + (rv.tips || []).length : 0; })();
     if (!n && !sugs) return "";
     const warn = b ? b.items.filter(x => x.lv === "warn").length : 0;
-    return `<button type="button" class="secline${warn ? " warn" : ""}" data-secsheet>${icon(warn ? "warn" : "sparkle")}<span>${[n ? `${n} 樣要你處理` : "", sugs ? `${sugs} 個建議` : ""].filter(Boolean).join("・")}</span>${icon("chevron")}</button>`;
+    return `<div class="secsay">${eleAvatar("sm")}<div class="secsay-b">
+      <p>${warn ? "我睇過你個行程，有啲嘢要你睇吓：" : "我睇過你個行程，有啲建議："}</p>
+      <button type="button" class="secline${warn ? " warn" : ""}" data-secsheet>${icon(warn ? "warn" : "sparkle")}<span>${[n ? `${n} 樣要你處理` : "", sugs ? `${sugs} 個建議` : ""].filter(Boolean).join("・")}</span>${icon("chevron")}</button></div></div>`;
   }
   function openSecSheet(){
     openSheet(`<h3 class="aih">${eleAvatar("sm")}<span class="aih-t"><b>${esc(aiName())}</b><small id="aih-meta">${esc(aiHeadMeta())}</small></span></h3>
