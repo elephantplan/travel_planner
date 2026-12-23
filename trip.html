@@ -2660,6 +2660,37 @@ h3.memh{margin:24px 0 4px;}
 .ov-info .i:last-child{margin-left:auto;}
 .evlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;}
 .rv-who{display:inline-flex;align-items:center;gap:8px;}
+.ov-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
+.ov-link{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--rule);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0;}
+.ov-link svg{width:18px;height:18px;flex:none;color:var(--gold);}
+.ov-link span{display:grid;gap:1px;min-width:0;}
+.ov-link b{font-size:14px;} .ov-link small{font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fdpage{padding:8px 0 40px;}
+.fd-h{margin:8px 0 2px;font-size:24px;}
+.fd-kinds{display:flex;flex-wrap:wrap;gap:6px;}
+.fd-kind{display:inline-flex;align-items:baseline;gap:4px;padding:6px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--rule);font-size:13.5px;font-weight:600;}
+.fd-kind b{font-size:12.5px;color:var(--gold);}
+.fd-kind small{font-size:11.5px;color:var(--ink-faint);font-weight:500;}
+.fd-kind.warn{border-color:color-mix(in srgb,var(--warn,#E0533D) 60%,var(--rule));}
+.fd-note{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--ink-soft);}
+.fd-note svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--gold);}
+.fd-days{display:grid;gap:12px;margin-top:18px;}
+.fd-day{padding:12px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--lc);}
+.fd-dh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+.fd-dh .dcode{background:var(--lc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;}
+.fd-dh b{font-size:15px;} .fd-dh small{font-size:12px;color:var(--ink-faint);}
+.fd-meal{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--rule);}
+.fd-meal:first-of-type{border-top:0;}
+.fd-ml{flex:none;width:46px;padding-top:6px;font-size:12px;font-weight:700;color:var(--ink-faint);}
+.fd-list{flex:1;min-width:0;display:grid;gap:6px;}
+.fd-eat{display:flex;align-items:center;gap:10px;width:100%;padding:6px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+.fd-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);font-size:16px;}
+.fd-t{min-width:0;display:grid;gap:1px;}
+.fd-t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fd-t small{font-size:12px;color:var(--ink-faint);}
+.fd-add{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:7px 12px;border:1px dashed var(--rule);border-radius:999px;background:none;color:var(--ink-soft);font:inherit;font-size:13px;cursor:pointer;}
+.fd-add svg{width:14px;height:14px;}
+.fd-none{margin:4px 0 0;font-size:13px;color:var(--ink-faint);}
 .feed{display:grid;gap:8px;margin:4px 0 12px;}
 .feed-h{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-faint);}
 .feed-card .adv-d{margin-left:36px;}
@@ -3123,7 +3154,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-23-3";
+  const BUILD = "2026-12-23-4";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -3958,7 +3989,7 @@ body{background:
       undoStore();
       state.snapshot = normalizeSnapshot(JSON.parse(e.json));
       state.open.clear(); state.expanded.clear();
-      if (state.view !== "overview" && state.view !== "notes" && state.view !== "info" && state.view !== "ai-picks" && state.view !== "stays" && !dayById(state.view) && !boardById(state.view)) state.view = "overview";
+      if (state.view !== "overview" && state.view !== "notes" && state.view !== "info" && state.view !== "food" && state.view !== "ai-picks" && state.view !== "stays" && !dayById(state.view) && !boardById(state.view)) state.view = "overview";
       render();
       saveNow(`返上一步：取消「${e.summary || "上一個改動"}」`);
       await flushSaves("undo");
@@ -4274,7 +4305,7 @@ body{background:
     syncAccommodation(snap);
 
     // a view/selection pointing at a day that no longer exists
-    if (!dayById(state.view) && state.view !== "overview" && state.view !== "notes" && state.view !== "info" && state.view !== "ai-picks" && !boardById(state.view)) state.view = "overview";
+    if (!dayById(state.view) && state.view !== "overview" && state.view !== "notes" && state.view !== "info" && state.view !== "food" && state.view !== "ai-picks" && !boardById(state.view)) state.view = "overview";
     state.open.clear(); state.expanded.clear(); state.mapsShut.clear(); state.mapsOpen.clear(); state.selectMode = null;
 
     const bits = [];
@@ -5972,6 +6003,9 @@ body{background:
       ${state.view === "info" ? `<button class="linebtn" role="tab" data-go="info" aria-selected="true" style="--lc:var(--info)">
         <span class="bullet"></span><span>旅行資料</span>
       </button>` : ""}
+      ${state.view === "food" ? `<button class="linebtn" role="tab" data-go="food" aria-selected="true" style="--lc:var(--gold)">
+        <span class="bullet"></span><span>食咩總覽</span>
+      </button>` : ""}
       ${state.view === "notes" ? `<button class="linebtn" role="tab" data-go="notes" aria-selected="true" style="--lc:var(--info)">
         <span class="bullet"></span><span>問過啲咩</span>
       </button>` : ""}
@@ -6077,6 +6111,7 @@ body{background:
     }
     if (state.view === "notes"){ app.innerHTML = notesPageHtml(); wireNotes(); return; }
     if (state.view === "info"){ app.innerHTML = infoHtml(); wireOverview(); rememberPlace(); return; }
+    if (state.view === "food"){ app.innerHTML = foodHtml(); wireFood(); rememberPlace(); return; }
     if (state.view === "stays"){ app.innerHTML = staysPageHtml(state.snapshot); wireStaysPage(); rememberPlace(); return; }
     const board = boardById(state.view);
     if (board){ app.innerHTML = boardHtml(board); wireBoard(board); markClampedDescs(); return; }
@@ -6844,10 +6879,11 @@ body{background:
     addReviewPlace(+t.dataset.rvadd);
   });
   document.addEventListener("click", async e => {
-    const t = e.target.closest && e.target.closest("[data-ev-refresh], [data-evadd], [data-evwatch], [data-go-info], #ck-go, [data-ckall]");
-    if (!t || state.readonly && !t.matches("[data-go-info], [data-ckall]")) return;
+    const t = e.target.closest && e.target.closest("[data-ev-refresh], [data-evadd], [data-evwatch], [data-go-info], [data-go-food], #ck-go, [data-ckall]");
+    if (!t || state.readonly && !t.matches("[data-go-info], [data-go-food], [data-ckall]")) return;
     const d = state.snapshot;
     if (t.matches("[data-go-info]")){ state.view = "info"; window.scrollTo({ top: 0 }); render(); return; }
+    if (t.matches("[data-go-food]")){ state.view = "food"; window.scrollTo({ top: 0 }); render(); return; }
     if (t.id === "ck-go"){ addChecklistItem(); return; }
     if (t.matches("[data-ckall]")){ state.ckAll = !state.ckAll; render(); return; }
     if (t.matches("[data-ev-refresh]")){ fetchEvents(true); return; }
@@ -6879,6 +6915,81 @@ body{background:
   // Everything the overview used to carry beyond the trip itself: the map,
   // transport, money, tips, the groups the family added. Same blocks, same
   // editors, one tap away (全部功能 → 旅行資料, or the button on the overview).
+  // ---------- 食咩總覽 ----------
+  // Every meal of the trip on one page: each day's breakfast, lunch, tea,
+  // dinner and late bite, what kind and when; which kinds come up how often
+  // (and back to back); and which day has no lunch or dinner yet.
+  const MEALS = [["breakfast", "早餐"], ["lunch", "午餐"], ["tea", "下午茶"], ["dinner", "晚餐"], ["late", "宵夜"]];
+  function mealOf(st, idx, count){
+    let m = roughMinutes(st.time);
+    // no time: where it sits in the day
+    if (m == null) m = count <= 1 ? 12.5 * 60 : 8 * 60 + Math.round(idx / Math.max(1, count - 1) * 12 * 60);
+    return m < 10.5 * 60 ? "breakfast" : m < 15 * 60 ? "lunch" : m < 17.5 * 60 ? "tea" : m < 21.5 * 60 ? "dinner" : "late";
+  }
+  function tripMeals(d){
+    return (d.days || []).map(day => {
+      const units = toUnits(day.items), stops = units.filter(u => u.stop).map(u => u.stop);
+      const eats = [];
+      units.forEach((u, ui) => {
+        const st = u.stop; if (!st || !(st.type === "eat" || st.isFood) || !plain(st.title)) return;
+        eats.push({ st, ui, meal: mealOf(st, stops.indexOf(st), stops.length), c: cuisineOf(st) });
+      });
+      return { day, eats, busy: stops.length >= 3 };
+    });
+  }
+  function foodHtml(){
+    const d = state.snapshot, rows = tripMeals(d), days = d.days || [];
+    const last = days[days.length - 1], first = days[0];
+    // how often each kind comes up, and on which days
+    const kinds = new Map();
+    rows.forEach(({ day, eats }) => eats.forEach(e => {
+      const k = e.c ? e.c.name : "未分類";
+      const v = kinds.get(k) || { icon: e.c ? e.c.icon : "🍽️", days: [] };
+      v.days.push(day.id.replace("day", "")); kinds.set(k, v);
+    }));
+    const kindList = [...kinds.entries()].sort((a, b) => b[1].days.length - a[1].days.length);
+    const backToBack = kindList.filter(([k, v]) => k !== "未分類" && v.days.some((n, i) => i && +n - +v.days[i - 1] === 1));
+    const total = rows.reduce((n, r) => n + r.eats.length, 0);
+    const gaps = rows.filter(r => r.busy && r.day !== first && r.day !== last).flatMap(r => ["lunch", "dinner"].filter(m => !r.eats.some(e => e.meal === m)).map(m => ({ day: r.day, m })));
+    const cell = (e) => {
+      const g = e.st.placeId ? googlePlaceUrl(e.st) : "";
+      return `<button type="button" class="fd-eat" data-fdgo="${esc(e.st && e.ui)}" data-fdday="${esc(e.dayId)}">
+        <span class="fd-ic">${esc(e.c ? e.c.icon : "🍽️")}</span>
+        <span class="fd-t"><b>${esc(cleanPlaceName(plain(e.st.title)))}</b><small>${esc([e.c ? e.c.name : "", plain(e.st.time).replace(/^約\s*/, "")].filter(Boolean).join("・"))}</small></span></button>`;
+    };
+    return `<section class="fdpage">
+      <h2 class="fd-h">食咩總覽</h2>
+      <p class="sec-sub">${total ? `成個行程排咗 ${total} 餐。撳一間就去嗰日睇。` : "行程未有餐廳。"}</p>
+      ${kindList.length ? `<p class="ai-sec">食過咩類型</p>
+        <div class="fd-kinds">${kindList.map(([k, v]) => `<span class="fd-kind${backToBack.some(([b]) => b === k) ? " warn" : ""}">${esc(v.icon)} ${esc(k)}<b>×${v.days.length}</b><small>D${esc([...new Set(v.days)].join("、D"))}</small></span>`).join("")}</div>
+        ${backToBack.length ? `<p class="fd-note">${icon("warn")}${backToBack.map(([k]) => esc(k)).join("、")} 連續兩日都有，想換吓口味可以撳嗰間換。</p>` : ""}` : ""}
+      ${gaps.length ? `<p class="fd-note">${icon("eat")}${gaps.map(g => `D${esc(g.day.id.replace("day", ""))} 未有${g.m === "lunch" ? "午餐" : "晚餐"}`).join("、")}</p>` : ""}
+      <div class="fd-days">${rows.map(({ day, eats, busy }) => `<div class="fd-day" style="--lc:${dayColorVar(day.id)}">
+        <div class="fd-dh"><span class="dcode">D${esc(day.id.replace("day", ""))}</span><b>${esc(plain(day.title))}</b><small>${esc(plain(day.date))}</small></div>
+        ${MEALS.map(([m, label]) => {
+          const here = eats.filter(e => e.meal === m).map(e => Object.assign(e, { dayId: day.id }));
+          const missing = !here.length && busy && day !== first && day !== last && (m === "lunch" || m === "dinner");
+          if (!here.length && !missing) return "";
+          return `<div class="fd-meal"><span class="fd-ml">${label}</span><div class="fd-list">${here.map(cell).join("")}${missing && !state.readonly ? `<button type="button" class="fd-add" data-fdadd="${esc(day.id)}|${m}">${icon("plus")}搵間${label}</button>` : ""}</div></div>`;
+        }).join("") || `<p class="fd-none">呢日未有餐廳</p>`}
+      </div>`).join("")}</div>
+    </section>`;
+  }
+  function wireFood(){
+    app.querySelectorAll("[data-fdgo]").forEach(b => b.addEventListener("click", () => {
+      const day = dayById(b.dataset.fdday); if (!day) return;
+      state.view = day.id; render();
+      const el = document.querySelector(`.unit[data-i="${b.dataset.fdgo}"]`);
+      if (el){ el.scrollIntoView({ block: "center" }); el.classList.add("flashhi"); setTimeout(() => el.classList.remove("flashhi"), 1600); }
+      else window.scrollTo({ top: 0 });
+    }));
+    app.querySelectorAll("[data-fdadd]").forEach(b => b.addEventListener("click", () => {
+      const [id, m] = b.dataset.fdadd.split("|"), day = dayById(id); if (!day) return;
+      state.view = day.id; render(); window.scrollTo({ top: 0 });
+      const at = slotForTime(toUnits(day.items), m === "lunch" ? "約 12:30" : "約 19:00");
+      openInsertSheet(day, at, { tab: "ai", kind: "eat" });
+    }));
+  }
   function infoHtml(){
     const d = state.snapshot;
     const prep = [groupToolsHtml(d, "prep"), addSectionBtn(d, "prep"), `<div class="prepblocks" data-prepblocks>${prepBlocksHtml(d)}</div>`].join("");
@@ -7017,7 +7128,10 @@ body{background:
 
       ${flightFoldHtml(d)}
       ${stayFoldHtml(d)}
-      <button type="button" class="btn wide ov-info" data-go-info>${icon("note")}旅行資料<span>交通、預算、貼士、地圖…</span>${icon("chevron")}</button>
+      <div class="ov-links">
+        <button type="button" class="ov-link" data-go-food>${icon("eat")}<span><b>食咩總覽</b><small>每日食咩、幾時食</small></span></button>
+        <button type="button" class="ov-link" data-go-info>${icon("note")}<span><b>旅行資料</b><small>交通、預算、貼士</small></span></button>
+      </div>
 
       <footer>
         <div class="fbrand">${esc(m.title || "我嘅行程")}</div>
@@ -17787,7 +17901,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         state.readonly ? "" : it("add", "plus", "加地點"), state.readonly ? "" : it("bulk", "list", "加幾間地方"),
         state.readonly ? "" : it("dates", "clock", "改日期"), state.readonly ? "" : it("tripinfo", "pencil", "行程名／目的地"),
         it("stays", "bed", "酒店"), it("boards", "list", "心水清單")].filter(Boolean))}
-      ${group("資料", [it("info", "note", "旅行資料"), it("offline", "down", "準備離線"), it("notes", "sparkle", "AI 紀錄"), it("memory", "star", "AI 記得嘅嘢")])}
+      ${group("資料", [it("food", "eat", "食咩總覽"), it("info", "note", "旅行資料"), it("offline", "down", "準備離線"), it("notes", "sparkle", "AI 紀錄"), it("memory", "star", "AI 記得嘅嘢")])}
       ${group("設定", [it("display", "contrast", "顯示設定"), it("history", "clock", "改動紀錄"), it("share", "share", "分享")])}`, sheet => {
       sheet.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.all;
@@ -17796,6 +17910,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
         else if (k === "bulk"){ closeLayer(); openBulkPlaces(""); }
         else if (k === "stays") go("stays");
         else if (k === "info") go("info");
+        else if (k === "food") go("food");
         else if (k === "display"){ closeLayer(); openDisplaySheet(); }
         else if (k === "picks") go("ai-picks");
         else if (k === "notes") go("notes");
@@ -19185,7 +19300,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
     setTimeout(syncTripOwner, 1200);
     const back = readPlace();
     const resumeY = (back && back.trip === tripId) ? back.y : 0;
-    if (back && back.trip === tripId && (back.view === "overview" || back.view === "notes" || back.view === "info" || back.view === "stays"
+    if (back && back.trip === tripId && (back.view === "overview" || back.view === "notes" || back.view === "info" || back.view === "food" || back.view === "stays"
         || dayById(back.view) || boardById(back.view))) state.view = back.view;
     else if (todayDay()) state.view = todayDay().id;
     try {

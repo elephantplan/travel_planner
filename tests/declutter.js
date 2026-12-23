@@ -49,7 +49,7 @@ const EVENTS = { ok: true, items: [
   // measured on its own, the rest of the overview stays under 3 screens
   const rvh = await p.evaluate(() => { const c = document.querySelector('[data-ovcard="review"]'); return c ? c.getBoundingClientRect().height + 12 : 0; });
   const h = await p.evaluate(() => document.documentElement.scrollHeight) - rvh;
-  ok('總覽短咗（≤ 3 個畫面，未計行程顧問）', h <= 844 * 3, (h / 844).toFixed(1));
+  ok('總覽短咗（≤ 3 個畫面，未計行程顧問）', h <= 844 * 3, Math.round(h) + 'px');
   ok('未睇行程時，行程顧問卡細細張', rvh <= 230, rvh);
   ok('總覽掣少咗（≤ 35）', await visBtns('#app button, #app a.btn, #app input, #app textarea') <= 35, await visBtns('#app button, #app a.btn, #app input, #app textarea'));
   ok('有出發前清單、天氣同著衫、期間活動三張卡', await p.locator('[data-ovcard="checklist"]').count() === 1 && await p.locator('[data-ovcard="weather"]').count() === 1 && await p.locator('[data-ovcard="events"]').count() === 1);
@@ -76,7 +76,7 @@ const EVENTS = { ok: true, items: [
   console.log('\nD. 旅行資料');
   await p.locator('#btn-all').click(); await p.waitForTimeout(300);
   const allN = await p.locator('.sheet [data-all]').count();
-  ok('全部功能 ≤ 13 項', allN <= 13, allN);
+  ok('全部功能 ≤ 14 項（加咗「加幾間地方」「食咩總覽」）', allN <= 14, allN);
   await p.locator('[data-all="info"]').click(); await p.waitForTimeout(500);
   ok('旅行資料有交通同其他參考', /旅行資料/.test(await p.locator('#app h2').first().innerText()) && await p.locator('#app [data-hskey="transit"]').count() === 1);
   ok('清單同天氣唔會喺度重複', await p.locator('#app [data-hskey="checklist"]').count() === 0);

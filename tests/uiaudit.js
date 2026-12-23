@@ -87,6 +87,7 @@ const problems = [];
     // pages
     await go('overview'); await check('overview');
     await p.evaluate(() => document.querySelector('[data-go-info]') && document.querySelector('[data-go-info]').click()); await p.waitForTimeout(500); await check('info');
+    await go('overview'); await p.evaluate(() => document.querySelector('[data-go-food]') && document.querySelector('[data-go-food]').click()); await p.waitForTimeout(400); await check('food');
     await go('stays'); await check('stays');
     for (const d of ['day1', 'day2', 'day3']){ await go(d); await check(d); }
     // day sheets
