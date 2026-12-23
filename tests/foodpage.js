@@ -9,6 +9,7 @@ const snap = JSON.parse(JSON.stringify(base));
 const E = (title, time, cuisine) => ({ kind: 'stop', title, time, type: 'eat', cuisine });
 snap.days[0].items = snap.days[0].items.filter(i => i.title !== '明洞餃子').concat([E('明洞餃子', '約 19:00', '餃子')]);
 snap.days[1].items = snap.days[1].items.map(i => i.title === '南山塔 韓牛燒肉' ? { ...i, type: 'eat', cuisine: '燒肉', time: '約 19:00' } : i);
+snap.days[0].items = snap.days[0].items.map(i => i.title === '明洞餃子' ? { ...i, photoUrl: 'https://example.com/p.jpg' } : i);
 snap.days[2].items = [{ kind: 'stop', title: '聖水洞咖啡街', time: '約 10:00' }, E('廣藏市場', '約 12:30', '市場小食'), { kind: 'stop', title: '東大門', time: '約 15:00' }, E('麻浦燒肉', '約 19:30', '燒肉')];
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
@@ -28,6 +29,9 @@ const ok = (n, c, x) => { if (c){ pass++; console.log('  ok   ' + n); }
   ok('總覽有「食咩總覽」', await p.locator('[data-go-food]').count() === 1);
   await p.locator('[data-go-food]').click(); await p.waitForTimeout(400);
   const txt = await p.locator('#app').innerText();
+  const ics = await p.$$eval('.fd-ic', els => els.map(e => e.tagName === 'IMG' ? 'img' : (e.querySelector('svg') ? 'svg' : 'empty')));
+  ok('每間餐廳都有相或者圖示', ics.length && !ics.includes('empty'), ics);
+  ok('有相嘅就顯示相', ics.includes('img'), ics);
   ok('開到食咩總覽', /食咩總覽/.test(txt) && /排咗 4 餐/.test(txt), txt.slice(0, 200));
   ok('統計類型同次數', /燒肉×2/.test(txt.replace(/\s/g, '')) && /D2、D3/.test(txt), txt);
   ok('連續兩日同一類型會提', /燒肉 連續兩日都有/.test(txt));

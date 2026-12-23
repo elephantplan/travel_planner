@@ -2684,7 +2684,8 @@ h3.memh{margin:24px 0 4px;}
 .fd-ml{flex:none;width:46px;padding-top:6px;font-size:12px;font-weight:700;color:var(--ink-faint);}
 .fd-list{flex:1;min-width:0;display:grid;gap:6px;}
 .fd-eat{display:flex;align-items:center;gap:10px;width:100%;padding:6px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
-.fd-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);font-size:16px;}
+.fd-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink-faint);object-fit:cover;}
+.fd-ic svg{width:18px;height:18px;}
 .fd-t{min-width:0;display:grid;gap:1px;}
 .fd-t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .fd-t small{font-size:12px;color:var(--ink-faint);}
@@ -3154,7 +3155,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-23-4";
+  const BUILD = "2026-12-23-5";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -6954,14 +6955,14 @@ body{background:
     const cell = (e) => {
       const g = e.st.placeId ? googlePlaceUrl(e.st) : "";
       return `<button type="button" class="fd-eat" data-fdgo="${esc(e.st && e.ui)}" data-fdday="${esc(e.dayId)}">
-        <span class="fd-ic">${esc(e.c ? e.c.icon : "🍽️")}</span>
+        ${e.st.photoUrl ? `<img class="fd-ic" src="${esc(e.st.photoUrl)}" alt="" loading="lazy">` : `<span class="fd-ic">${icon("eat")}</span>`}
         <span class="fd-t"><b>${esc(cleanPlaceName(plain(e.st.title)))}</b><small>${esc([e.c ? e.c.name : "", plain(e.st.time).replace(/^約\s*/, "")].filter(Boolean).join("・"))}</small></span></button>`;
     };
     return `<section class="fdpage">
       <h2 class="fd-h">食咩總覽</h2>
       <p class="sec-sub">${total ? `成個行程排咗 ${total} 餐。撳一間就去嗰日睇。` : "行程未有餐廳。"}</p>
       ${kindList.length ? `<p class="ai-sec">食過咩類型</p>
-        <div class="fd-kinds">${kindList.map(([k, v]) => `<span class="fd-kind${backToBack.some(([b]) => b === k) ? " warn" : ""}">${esc(v.icon)} ${esc(k)}<b>×${v.days.length}</b><small>D${esc([...new Set(v.days)].join("、D"))}</small></span>`).join("")}</div>
+        <div class="fd-kinds">${kindList.map(([k, v]) => `<span class="fd-kind${backToBack.some(([b]) => b === k) ? " warn" : ""}">${esc(k)}<b>×${v.days.length}</b><small>D${esc([...new Set(v.days)].join("、D"))}</small></span>`).join("")}</div>
         ${backToBack.length ? `<p class="fd-note">${icon("warn")}${backToBack.map(([k]) => esc(k)).join("、")} 連續兩日都有，想換吓口味可以撳嗰間換。</p>` : ""}` : ""}
       ${gaps.length ? `<p class="fd-note">${icon("eat")}${gaps.map(g => `D${esc(g.day.id.replace("day", ""))} 未有${g.m === "lunch" ? "午餐" : "晚餐"}`).join("、")}</p>` : ""}
       <div class="fd-days">${rows.map(({ day, eats, busy }) => `<div class="fd-day" style="--lc:${dayColorVar(day.id)}">
