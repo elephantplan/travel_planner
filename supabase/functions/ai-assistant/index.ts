@@ -1241,6 +1241,7 @@ actions 可以用（app 照住做，用戶撳「照做」先會做）：
 - {"do":"remove_stop","day":"day2","title":"照抄現有站名"}
 - {"do":"set_time","day":"day2","title":"照抄現有站名","time":"約 10:00"}
 - {"do":"add_stop","day":"day2","name":"地點中文名","kr":"當地語言名","time":"約 12:00","after":"照抄行程入面放喺邊個站之後（放第一個就留空）","type":"normal|eat|rest","desc":"一句介紹"}：只加用戶講明咗名、或者你好肯定存在嘅具體地點。after 同 time 要同你 summary 講嘅次序一致（例如講「食完再去睇燈飾」，晚餐就要放喺燈飾之前）
+- {"do":"relocate_stop","day":"day2","title":"照抄現有站名"}：app 標錯咗個站嘅位置（例如搵咗東京同名分店、或者同其他站隔幾十公里）就一定要出呢個，等佢喺嗰日嘅地區重新搵；唔好淨係講「其實佢喺附近，唔使擔心」
 - {"do":"rename_day","day":"day2","title":"新標題（最多 12 字）"}
 - {"do":"plan_days","days":["day2"],"ask":"將要求寫清楚","clear":false}：叫行程 AI 幫某幾日補地點；clear:true 即清空重排（用戶話重新排先用）
 - {"do":"redo_trip","ask":"要求"}：成個行程重排（只有用戶明確要求先用）
@@ -1289,6 +1290,7 @@ ${JSON.stringify(compactItinerary(itinerary))?.slice(0, 12000)}
         if (d === "set_time" && ok(a.day) && s(a.title) && s(a.time, 20)) return { do: d, day: a.day, title: s(a.title), time: s(a.time, 20) };
         if (d === "add_stop" && ok(a.day) && s(a.name)) return { do: d, day: a.day, name: s(a.name, 80), kr: s(a.kr, 80), time: s(a.time, 20), after: s(a.after, 80), type: ["eat", "rest"].includes(a.type) ? a.type : "normal", desc: s(a.desc, 200) };
         if (d === "rename_day" && ok(a.day) && s(a.title, 40)) return { do: d, day: a.day, title: s(a.title, 40) };
+        if (d === "relocate_stop" && ok(a.day) && s(a.title)) return { do: d, day: a.day, title: s(a.title) };
         if (d === "plan_days") {
           const ds = (Array.isArray(a.days) ? a.days : [a.days]).filter(ok);
           if (ds.length) return { do: d, days: [...new Set(ds)], ask: s(a.ask, 600) || question, clear: a.clear === true };

@@ -3123,7 +3123,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-23-2";
+  const BUILD = "2026-12-23-3";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -5303,6 +5303,30 @@ body{background:
     if (!Number.isFinite(extra) || extra < (eat ? 2000 : 5000)) return null;
     return { extra, prev: cleanPlaceName(plain(a.title)), next: cleanPlaceName(plain(b.title)) };
   }
+  // look a stop up again with the area rules (the day's town, the stops
+  // around it); keeps the old match when nothing better turns up
+  async function relocateStop(st){
+    const was = { placeId: st.placeId, lat: st.lat, lng: st.lng, photoUrl: st.photoUrl, rating: st.rating, ratingCount: st.ratingCount, weekdayText: st.weekdayText };
+    Object.assign(st, { placeId: "", lat: null, lng: null, photoUrl: "", placeTried: false });
+    delete st.weekdayText;
+    await enrichStop(st).catch(() => {});
+    const moved = !!st.placeId && st.placeId !== was.placeId;
+    if (!moved) Object.assign(st, was);
+    st.relocTried = true;
+    return moved;
+  }
+  // stops far from the rest of their day, on a day named for a town: looked
+  // up again there by themselves, once, and said what was changed
+  async function autoRelocate(day){
+    const town = districtOf(plain(day.title));
+    const todo = dayProblems(day).filter(x => x.fix === "relocate").map(x => ({ x, st: toUnits(day.items)[x.i]?.stop }))
+      .filter(({ st }) => st && !st.relocTried && (town >= 0 || districtOf(plain(st.title)) >= 0));
+    const fixed = [];
+    for (const { x, st } of todo){ if (await relocateStop(st)) fixed.push(x.name); }
+    if (todo.length){ if (state.view === day.id) render(); }
+    if (fixed.length){ await saveNow(`自動改正咗 ${fixed.map(n => `「${n}」`).join("、")} 嘅位置`); flash(`${fixed.join("、")} 之前搵錯咗位置，已經改做${town >= 0 ? DISTRICTS[town][0] : "附近"}嗰間`); }
+    else if (todo.length) await saveNow("記低搵唔到近啲位置嘅站", true);
+  }
   function openDayProblems(day){
     const list = dayProblems(day);
     const FIX = { swap: "換一間有開嘅", findopen: "搵有開嘅", transit: "補返交通" };
@@ -5333,11 +5357,7 @@ body{background:
         if (x.fix === "relocate"){
           const st = toUnits(day.items)[x.i]?.stop; if (!st) return;
           b.disabled = true; b.textContent = "搵緊…";
-          const was = { placeId: st.placeId, lat: st.lat, lng: st.lng, photoUrl: st.photoUrl, rating: st.rating, ratingCount: st.ratingCount };
-          Object.assign(st, { placeId: "", lat: null, lng: null, photoUrl: "", placeTried: false });
-          await enrichStop(st).catch(() => {});
-          const moved = st.placeId && st.placeId !== was.placeId;
-          if (!moved) Object.assign(st, was);
+          const moved = await relocateStop(st);
           closeLayer(); render();
           if (moved){ await saveNow(`重新搵咗「${x.name}」嘅位置`); flash(`「${x.name}」改咗做附近嗰間`); }
           else flash(`搵唔到近啲嘅「${x.name}」，可以刪咗或者搬去第二日`);
@@ -8900,6 +8920,7 @@ body{background:
       const units = toUnits(day.items);
       try { if (missingTransitFor(day, units).count && !missingTransitBusy.has(day.id)) await fillMissingTransit(day); } catch (_){}
       try { const stops = toUnits(day.items).map(u => u.stop).filter(Boolean); if (ratableCount(stops)) await fetchRatings(stops, day.title); } catch (_){}
+      try { await autoRelocate(day); } catch (_){}
     }, 1500);
   }
   function wireDay(day){
@@ -14968,6 +14989,7 @@ ${stayBlock}${dayBlocks}${secBlocks}
       case "set_time": return `${dn(a.day)} ${q(a.title)} 改做 ${a.time}`;
       case "add_stop": return `${dn(a.day)} 加${q(a.name)}${a.time ? `（${a.time}）` : ""}`;
       case "rename_day": return `${dn(a.day)} 標題改做${q(a.title)}`;
+      case "relocate_stop": return `${dn(a.day)} 重新搵${q(a.title)}嘅位置`;
       case "plan_days": return `${a.days.map(dn).join("、")} ${a.clear ? "清空再由頭排" : "叫 AI 補地點"}：${a.ask.slice(0, 40)}`;
       case "redo_trip": return `成個行程由頭排過：${a.ask.slice(0, 40)}`;
       case "change_hotel": return `${a.from ? stayRangeWords({ from: a.from, to: a.to || a.from }) : "成個行程"}住宿換做${a.name ? q(a.name) : `啱「${a.ask.slice(0, 30)}」嘅酒店`}`;
@@ -15045,6 +15067,15 @@ ${stayBlock}${dayBlocks}${secBlocks}
       case "remove_stop": return applyAiChange({ op: "remove", dayId: a.day, matchTitle: a.title, reason: `刪走咗「${plain(a.title)}」` });
       case "set_time": return applyAiChange({ op: "edit", dayId: a.day, matchTitle: a.title, stop: { time: a.time, timeAuto: false }, reason: `「${plain(a.title)}」改咗做 ${a.time}` });
       case "add_stop": return applyAiChange({ op: "add", dayId: a.day, afterTitle: a.after || "", stop: { title: a.name, kr: a.kr, time: a.time, type: a.type, desc: a.desc }, reason: `${dn(a.day)} 加咗「${a.name}」` });
+      case "relocate_stop": {
+        const d = dayById(a.day); if (!d) return "搵唔到嗰日";
+        const want = loose(a.title);
+        const st = toUnits(d.items).map(u => u.stop).find(x => x && (loose(x.title) === want || loose(cleanPlaceName(x.title)) === loose(cleanPlaceName(a.title))));
+        if (!st) return `搵唔到「${plain(a.title)}」`;
+        if (!(await relocateStop(st))) return `搵唔到近啲嘅「${plain(a.title)}」`;
+        render(); await saveNow(`重新搵咗「${plain(a.title)}」嘅位置`);
+        return "";
+      }
       case "rename_day": {
         const d = dayById(a.day); if (!d) return "搵唔到嗰日";
         d.title = a.title; delete d.fresh; delete d.oldTitle; render();
