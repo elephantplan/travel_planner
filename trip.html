@@ -3123,7 +3123,7 @@ body{background:
   // There is no build step here, so this is the one thing that has to be
   // changed by hand — and forgetting it means the family stops getting
   // updates, silently, which is exactly the failure this is here to end.
-  const BUILD = "2026-12-23-1";
+  const BUILD = "2026-12-23-2";
   const NEW_GOOGLE = true;
 
   const SUPABASE_URL = "https://aczykqleoamxdekfsgqh.supabase.co";
@@ -5250,6 +5250,23 @@ body{background:
   function dayProblems(day){
     const units = toUnits(day.items), out = [];
     const far = new Set();     // a stop already out of the way doesn't make the next one look it
+    // a stop far from where the rest of the day is: most likely matched to a
+    // same-named place elsewhere, or left over from another day. A dinner
+    // back near that night's hotel is fine (and is never out of the way).
+    const hotel = stayForDay(state.snapshot, day);
+    const homeward = st => hotel && hasCoord(hotel) && metersBetween(hotel, st) <= 3000;
+    const away = new Map();
+    {
+      const pts = units.map((u, i) => ({ u, i })).filter(x => x.u.stop && hasCoord(x.u.stop));
+      if (pts.length >= 3){
+        const mid = { lat: pts.map(x => +x.u.stop.lat).sort((a, b) => a - b)[pts.length >> 1], lng: pts.map(x => +x.u.stop.lng).sort((a, b) => a - b)[pts.length >> 1] };
+        if (pts.filter(x => metersBetween(mid, x.u.stop) <= 25000).length >= 3) pts.forEach(({ u, i }) => {
+          const m = metersBetween(mid, u.stop);
+          if (m > 25000 && !airportOf(u.stop.title) && !homeward(u.stop)) away.set(i, m);
+        });
+      }
+    }
+
     units.forEach((u, i) => {
       const s = u.stop;
       if (!s || !plain(s.title)) return;
@@ -5260,9 +5277,10 @@ body{background:
       const tl = legTight(units, i);
       if (tl) out.push({ i, name, text: `交通要 ${tl.need} 分鐘，但同上一站只隔 ${tl.gap} 分鐘`, fix: "later", to: Math.ceil((tl.from + tl.need) / 5) * 5 });
       // out of the way: going there and on costs far more than going straight
-      const off = detourOf(units, i, far);
+      if (away.has(i)){ out.push({ i, name, text: `離呢日其他站好遠（約 ${Math.round(away.get(i) / 1000)} 公里）：可能搵錯咗位置，或者係另一日嘅`, fix: "relocate" }); return; }
+      const off = homeward(s) ? null : detourOf(units, i, new Set([...far, ...away.keys()]));
       if (off) far.add(i);
-      if (off) out.push({ i, name, text: `唔順路：要由「${off.prev}」兜 ${(off.extra / 1000).toFixed(1)} 公里先去「${off.next}」`, fix: eat ? "swap" : "" });
+      if (off) out.push({ i, name, text: `唔順路：要由「${off.prev}」兜 ${(off.extra / 1000).toFixed(1)} 公里先去「${off.next}」`, fix: eat && off.extra < 25000 ? "swap" : "relocate" });
     });
     if (!state.readonly && !state.offline){
       const n = missingTransitFor(day, units).count;
@@ -5295,7 +5313,7 @@ body{background:
         <div class="is-t">${icon("warn")}<div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div></div>
         <div class="is-acts">
           ${state.readonly || !x.fix ? "" : x.fix === "later" ? `<button type="button" class="btn primary" data-fix="${k}">推後到 ${esc(fmtMin(x.to))}</button>`
-            : `<button type="button" class="btn primary" data-fix="${k}">${esc(/^唔順路/.test(x.text) ? "換一間近啲嘅" : FIX[x.fix])}</button>`}
+            : `<button type="button" class="btn primary" data-fix="${k}">${esc(x.fix === "relocate" ? "重新搵位置" : /^唔順路/.test(x.text) ? "換一間近啲嘅" : FIX[x.fix])}</button>`}
           ${x.i >= 0 ? `<button type="button" class="btn" data-look="${k}">去睇</button>` : ""}
         </div></div>`).join("")}</div>
     `, sheet => {
@@ -5312,6 +5330,19 @@ body{background:
         if (x.fix === "swap") return viaCard(x, "[data-swapeat]");
         if (x.fix === "findopen") return viaCard(x, "[data-findopen]");
         if (x.fix === "transit"){ closeLayer(); return fillMissingTransit(day); }
+        if (x.fix === "relocate"){
+          const st = toUnits(day.items)[x.i]?.stop; if (!st) return;
+          b.disabled = true; b.textContent = "搵緊…";
+          const was = { placeId: st.placeId, lat: st.lat, lng: st.lng, photoUrl: st.photoUrl, rating: st.rating, ratingCount: st.ratingCount };
+          Object.assign(st, { placeId: "", lat: null, lng: null, photoUrl: "", placeTried: false });
+          await enrichStop(st).catch(() => {});
+          const moved = st.placeId && st.placeId !== was.placeId;
+          if (!moved) Object.assign(st, was);
+          closeLayer(); render();
+          if (moved){ await saveNow(`重新搵咗「${x.name}」嘅位置`); flash(`「${x.name}」改咗做附近嗰間`); }
+          else flash(`搵唔到近啲嘅「${x.name}」，可以刪咗或者搬去第二日`);
+          return;
+        }
         const st = toUnits(day.items)[x.i]?.stop;
         if (!st) return;
         st.time = `約 ${fmtMin(x.to)}`; st.timeAuto = false;
@@ -16811,6 +16842,11 @@ ${stayBlock}${dayBlocks}${secBlocks}
     ["新世界", "shinsekai"], ["祇園", "gion"], ["河原町", "kawaramachi"], ["嵐山", "arashiyama"], ["京都站", "京都駅", "kyoto station"],
     ["明洞", "명동", "myeongdong"], ["弘大", "홍대", "hongdae"], ["江南", "강남", "gangnam"], ["東大門", "동대문", "dongdaemun"],
     ["聖水", "성수", "seongsu"], ["梨泰院", "이태원", "itaewon"], ["西門", "ximen"], ["信義", "xinyi"],
+    // towns a day trip goes to: 「長谷寺」 on a 鎌倉 day is the one in 鎌倉
+    ["鎌倉", "kamakura"], ["江之島", "江の島", "江ノ島", "enoshima"], ["輕井澤", "軽井沢", "轻井泽", "karuizawa"], ["日光", "nikko"],
+    ["箱根", "hakone"], ["河口湖", "kawaguchiko"], ["川越", "kawagoe"], ["宮島", "miyajima"], ["小樽", "otaru"],
+    ["富良野", "furano"], ["美瑛", "biei"], ["熱海", "atami"], ["九份", "jiufen"],
+    // (not 神戶／伊豆／宇治 and the like: they are also in dish and shop names)
   ];
   function districtOf(text){
     const t = String(text || "").toLowerCase();
@@ -16828,7 +16864,9 @@ ${stayBlock}${dayBlocks}${secBlocks}
   async function findPlaceNear(s, query, plainQuery, refAt){
     const ap = airportOf([s && s.title, s && s.kr, query, plainQuery].filter(Boolean).join(" "));
     if (ap) return findAirport(ap);
-    const want = districtOf([s && s.title, query, plainQuery].filter(Boolean).join(" "));
+    let want = districtOf([s && s.title, query, plainQuery].filter(Boolean).join(" "));
+    // the stop's name says no area: the day's title may (「鎌倉江之電海岸一日遊」)
+    if (want < 0 && s){ const d = (state.snapshot.days || []).find(x => (x.items || []).includes(s)); if (d) want = districtOf(plain(d.title)); }
     // a chain asked for by brand and area: search by those two words alone
     const brand = (String(plainQuery || query || "").match(/[A-Za-z][A-Za-z0-9&'.\- ]{1,30}/) || [""])[0].trim();
     const short = want >= 0 && brand ? `${brand} ${DISTRICTS[want][1] || DISTRICTS[want][0]}` : "";
